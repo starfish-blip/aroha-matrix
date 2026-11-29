@@ -1,4 +1,4 @@
-﻿export const DEFAULT_SSE_URL = 'http://100.64.150.117:8000/api/v1/portal/telemetry/stream';
+export const DEFAULT_SSE_URL = 'http://100.64.150.117:8000/api/v1/portal/telemetry/stream';
 
 export class PortalUBOBridge {
   constructor(gl, program, engine, options = {}) {
@@ -113,7 +113,7 @@ export class PortalUBOBridge {
     const res = state.resonance || {};
     const sse = this.sseTelemetry || {};
 
-    const unlocked = (sse.status === 'unlocked' || sse.portal_unlocked || state.status === 'unlocked') ? 1.0 : 0.0;
+    const unlocked = (sse.unlocked === true || sse.status === 'unlocked' || sse.portal_unlocked || state.status === 'unlocked') ? 1.0 : 0.0;
 
     const mode = Array.isArray(sse.chladni_mode)
       ? sse.chladni_mode
