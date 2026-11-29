@@ -1,3 +1,5 @@
+﻿export const DEFAULT_SSE_URL = 'http://100.64.150.117:8000/api/v1/portal/telemetry/stream';
+
 export class PortalUBOBridge {
   constructor(gl, program, engine, options = {}) {
     this.gl = gl;
@@ -11,6 +13,9 @@ export class PortalUBOBridge {
     this.timeBuf = null;
     this.freqBuf = null;
     this.startTimeMs = performance.now();
+    this.sseSource = null;
+    this.sseTelemetry = null;
+    this._sseReconnectTimer = null;
 
     this.ubo = gl.createBuffer();
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.ubo);
@@ -24,6 +29,55 @@ export class PortalUBOBridge {
     } else {
       console.warn(`[PortalUBOBridge] Uniform block "${this.blockName}" not active in shader.`);
     }
+
+    if (options.sseUrl) {
+      this.connectSSE(options.sseUrl);
+    }
+  }
+
+  connectSSE(url = DEFAULT_SSE_URL, reconnectMs = 3000) {
+    this.disconnectSSE();
+    if (typeof EventSource === 'undefined') return null;
+
+    const es = new EventSource(url);
+    this.sseSource = es;
+
+    const handleFrame = (raw) => {
+      try {
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        const payload = parsed?.telemetry && typeof parsed.telemetry === 'object'
+          ? parsed.telemetry
+          : parsed;
+        if (payload && typeof payload === 'object') {
+          this.sseTelemetry = { ...(this.sseTelemetry || {}), ...payload };
+        }
+      } catch (_) {}
+    };
+
+    es.onmessage = (evt) => handleFrame(evt.data);
+    es.addEventListener('telemetry', (evt) => handleFrame(evt.data));
+    es.addEventListener('ubo', (evt) => handleFrame(evt.data));
+    es.onerror = () => {
+      if (this._sseReconnectTimer) clearTimeout(this._sseReconnectTimer);
+      this._sseReconnectTimer = setTimeout(() => {
+        if (this.sseSource === es) {
+          this.connectSSE(url, reconnectMs);
+        }
+      }, reconnectMs);
+    };
+
+    return es;
+  }
+
+  disconnectSSE() {
+    if (this._sseReconnectTimer) {
+      clearTimeout(this._sseReconnectTimer);
+      this._sseReconnectTimer = null;
+    }
+    if (this.sseSource && typeof this.sseSource.close === 'function') {
+      this.sseSource.close();
+    }
+    this.sseSource = null;
   }
 
   sampleAnalyser() {
@@ -45,11 +99,9 @@ export class PortalUBOBridge {
       const s = this.timeBuf[i];
       sumSq += s * s;
     }
-    // Scale normalized sine RMS (~0.15 at 0.22 gain) into [0.0, 1.0] visual range
     const rms = Math.min(1.0, Math.sqrt(sumSq / this.timeBuf.length) * 5.0);
 
     analyser.getByteFrequencyData(this.freqBuf);
-    // Bin 1 covers ~93.75 - 281.25 Hz at 48 kHz / fftSize 256 (captures 136.1 Hz carrier)
     const carrierEnergy = (this.freqBuf[1] ?? 0) / 255.0;
 
     return { rms, carrierEnergy };
@@ -59,20 +111,23 @@ export class PortalUBOBridge {
     const elapsedSec = (nowMs - this.startTimeMs) * 0.001;
     const state = this.engine?.lastState || {};
     const res = state.resonance || {};
-    const unlocked = state.status === 'unlocked' ? 1.0 : 0.0;
+    const sse = this.sseTelemetry || {};
 
-    const mode = Array.isArray(res.chladni_mode) ? res.chladni_mode : [5, 7];
-    const m = Number(mode[0] ?? 5);
-    const n = Number(mode[1] ?? 7);
-    const carrierHz = Number(res.carrier_hz ?? 136.1);
-    const offsetHz = Number(res.binaural_offset_hz ?? 4.0);
-    const focusState = Number(res.focus_state ?? 12);
-    const vertebraeNorm = Number(res.vertebrae_count ?? 33) / 33.0;
+    const unlocked = (sse.status === 'unlocked' || sse.portal_unlocked || state.status === 'unlocked') ? 1.0 : 0.0;
+
+    const mode = Array.isArray(sse.chladni_mode)
+      ? sse.chladni_mode
+      : (Array.isArray(res.chladni_mode) ? res.chladni_mode : [5, 7]);
+    const m = Number(sse.chladniM ?? mode[0] ?? 5);
+    const n = Number(sse.chladniN ?? mode[1] ?? 7);
+    const carrierHz = Number(sse.carrier_hz ?? sse.carrierHz ?? sse.ubo_harmonic ?? res.carrier_hz ?? 136.1);
+    const offsetHz = Number(sse.binaural_offset_hz ?? sse.beatDeltaHz ?? res.binaural_offset_hz ?? 4.0);
+    const focusState = Number(sse.focus_state ?? res.focus_state ?? 12);
+    const vertebraeNorm = Number(sse.vertebrae_count ?? res.vertebrae_count ?? 33) / 33.0;
 
     const { rms, carrierEnergy } = this.sampleAnalyser();
     const beatPhase = (elapsedSec * offsetHz) % 1.0;
 
-    // Deeper Focus states (10 -> 21) tighten nodal line sharpness and resonance gain
     const focusGainMap = { 10: 1.0, 12: 1.35, 15: 1.75, 21: 2.2 };
     const sharpness = (focusGainMap[focusState] ?? 1.2) + rms * 1.4;
 
@@ -109,6 +164,7 @@ export class PortalUBOBridge {
   }
 
   dispose() {
+    this.disconnectSSE();
     if (this.ubo) {
       this.gl.deleteBuffer(this.ubo);
       this.ubo = null;

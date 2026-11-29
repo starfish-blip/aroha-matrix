@@ -298,6 +298,9 @@ export class ArohaPortalHud extends HTMLElement {
     this.uboBridge = new PortalUBOBridge(gl, program, this.engine, {
       blockName: 'ArohaHarmonicBlock',
       bindingPoint: 0,
+      sseUrl: (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost')
+        ? 'http://127.0.0.1:8000/api/v1/portal/telemetry/stream'
+        : 'http://100.64.150.117:8000/api/v1/portal/telemetry/stream',
     });
 
     let midiLine = 'MIDI: none';
