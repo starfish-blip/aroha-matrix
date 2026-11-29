@@ -1,5 +1,5 @@
-/**
- * ArohaTelemetryUBO — 48-byte (12 x float32) WebGL2 std140 Uniform Buffer Object
+﻿/**
+ * ArohaTelemetryUBO â€” 48-byte (12 x float32) WebGL2 std140 Uniform Buffer Object
  * Shared state bus across all 8 AROHA ES modules + FastAPI SSE stream over Tailscale/local.
  *
  * std140 Layout (3 x vec4 = 48 bytes):
@@ -10,7 +10,7 @@
 export const UBO_BYTE_LENGTH = 48;
 export const UBO_FLOAT_COUNT = 12;
 export const UBO_BINDING_POINT = 0;
-export const TAILSCALE_SSE_URL = "http://100.104.121.111:8000/api/v1/portal/telemetry/stream";
+export const TAILSCALE_SSE_URL = "http://100.64.150.117:8000/api/v1/portal/telemetry/stream";
 export const LOCAL_SSE_URL = "http://127.0.0.1:8000/api/v1/portal/telemetry/stream";
 
 export const UBO_SLOTS = Object.freeze({
