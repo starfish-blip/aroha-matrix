@@ -144,7 +144,7 @@
       currentState = { ...currentState, ...payload };
       syncHudControls();
 
-      postStatusEl.textContent = `[${sourceTag}] POST [${payload.chladni_mode.join(",")}]...`;
+      postStatusEl.textContent = `[${sourceTag}] POST [${payload.chladni_mode.join(",")}] ${payload.ubo_harmonic}Hz...`;
       postStatusEl.className = "warn";
 
       try {
@@ -163,12 +163,55 @@
           return;
         }
 
-        postStatusEl.textContent = `[${sourceTag}] synced [${payload.chladni_mode.join(",")}] lock=${payload.harmonic_lock}`;
+        postStatusEl.textContent = `[${sourceTag}] synced [${payload.chladni_mode.join(",")}] ${payload.ubo_harmonic}Hz lock=${payload.harmonic_lock}`;
         postStatusEl.className = "ok";
       } catch (err) {
         if (seq !== postSeq) return;
         postStatusEl.textContent = `POST err: ${err.message}`;
         postStatusEl.className = "err";
+      }
+    }
+
+    // --- Leading + Trailing Throttle for Carrier Fader -> ubo_harmonic POST ---
+    const HARMONIC_POST_INTERVAL_MS = 180;
+    let lastHarmonicPostMs = 0;
+    let harmonicPostTimer = null;
+    let pendingHarmonicHz = null;
+    let pendingHarmonicSource = "cc";
+    let lastSentHarmonicHz = null;
+    let lastLocalHarmonicInputMs = 0;
+
+    function flushHarmonicSync() {
+      harmonicPostTimer = null;
+      if (pendingHarmonicHz === null) return;
+      const hz = pendingHarmonicHz;
+      const src = pendingHarmonicSource;
+      pendingHarmonicHz = null;
+      if (lastSentHarmonicHz !== null && Math.abs(hz - lastSentHarmonicHz) < 0.05) return;
+      lastSentHarmonicHz = hz;
+      lastHarmonicPostMs = performance.now();
+      postTelemetryState({ ubo_harmonic: hz }, src);
+    }
+
+    function scheduleHarmonicSync(rawHz, sourceTag = "cc") {
+      const hz = Math.round(rawHz * 10) / 10;
+      lastLocalHarmonicInputMs = performance.now();
+      currentState.ubo_harmonic = hz;
+
+      const elapsed = lastLocalHarmonicInputMs - lastHarmonicPostMs;
+      if (elapsed >= HARMONIC_POST_INTERVAL_MS && !harmonicPostTimer) {
+        if (lastSentHarmonicHz !== null && Math.abs(hz - lastSentHarmonicHz) < 0.05) return;
+        lastSentHarmonicHz = hz;
+        lastHarmonicPostMs = lastLocalHarmonicInputMs;
+        postTelemetryState({ ubo_harmonic: hz }, sourceTag);
+        return;
+      }
+
+      pendingHarmonicHz = hz;
+      pendingHarmonicSource = sourceTag;
+      if (!harmonicPostTimer) {
+        const waitMs = Math.max(10, HARMONIC_POST_INTERVAL_MS - elapsed);
+        harmonicPostTimer = setTimeout(flushHarmonicSync, waitMs);
       }
     }
 
@@ -234,6 +277,7 @@
     carrierSlider.addEventListener("input", () => {
       carrierHz = Number(carrierSlider.value);
       syncAudioFrequencies(0.02);
+      scheduleHarmonicSync(carrierHz, "ui:carrier");
     });
 
     deltaSlider.addEventListener("input", () => {
@@ -245,6 +289,7 @@
       carrierHz = 136.1;
       deltaHz = 4.0;
       syncAudioFrequencies(0.05);
+      scheduleHarmonicSync(carrierHz, "ui:zenith");
     });
 
     async function toggleDichoticAudio() {
@@ -317,7 +362,6 @@
       "cc:64": "toggle_lock",
     };
 
-    // Oxygen 61 standard continuous knobs/faders (Mod Wheel CC1, Knob1 CC74, Knob2 CC71, Master Fader CC7)
     const DEFAULT_AXIS_MAP = {
       "cc:1": "carrier",
       "cc:74": "carrier",
@@ -343,7 +387,7 @@
 
     let midiMap = loadMidiState();
     let midiLearnActive = false;
-    let pendingLearnTarget = null; // { kind: "trigger" | "axis", id: string }
+    let pendingLearnTarget = null;
     let lastTriggerKey = "";
     let lastTriggerTs = 0;
 
@@ -416,7 +460,8 @@
       if (axisId === "carrier") {
         carrierHz = CARRIER_MIN + norm * (CARRIER_MAX - CARRIER_MIN);
         syncAudioFrequencies(0.035);
-        midiStatusEl.textContent = `MIDI ${ccKey} -> carrier ${carrierHz.toFixed(1)} Hz`;
+        scheduleHarmonicSync(carrierHz, `midi:${ccKey}`);
+        midiStatusEl.textContent = `MIDI ${ccKey} -> carrier ${carrierHz.toFixed(1)} Hz (UBO synced)`;
       } else if (axisId === "delta") {
         deltaHz = DELTA_MIN + norm * (DELTA_MAX - DELTA_MIN);
         syncAudioFrequencies(0.035);
@@ -432,7 +477,6 @@
       const d1 = data[1];
       const d2 = data.length > 2 ? data[2] : 0;
 
-      // 1. Handle active MIDI Learn capture first
       if (midiLearnActive && pendingLearnTarget) {
         if (pendingLearnTarget.kind === "axis" && status === 0xb0) {
           const ccKey = `cc:${d1}`;
@@ -463,7 +507,6 @@
         }
       }
 
-      // 2. Route continuous CC faders/knobs with zero debounce for smooth pitch sweeps
       if (status === 0xb0) {
         const ccKey = `cc:${d1}`;
         const axisId = midiMap.axes[ccKey];
@@ -473,7 +516,6 @@
         }
       }
 
-      // 3. Route discrete note/CC triggers with switch-bounce debounce
       let triggerKey = null;
       if (status === 0x90 && d2 > 0) {
         triggerKey = `note:${d1}`;
@@ -515,7 +557,7 @@
       }
 
       const names = activeInputs.map((i) => i.name || "USB MIDI").join(", ");
-      midiStatusEl.textContent = `MIDI: ${names} (CC1/74 Carrier, CC71/7 Delta)`;
+      midiStatusEl.textContent = `MIDI: ${names} (CC1/74 Carrier->UBO, CC71/7 Delta)`;
     }
 
     if (typeof navigator.requestMIDIAccess === "function") {
@@ -593,7 +635,9 @@ void main() {
         }
         if (f.focus_state !== undefined) currentState.focus_state = Number(f.focus_state);
         if (f.harmonic_lock !== undefined) currentState.harmonic_lock = Boolean(f.harmonic_lock);
-        if (f.ubo_harmonic !== undefined) currentState.ubo_harmonic = Number(f.ubo_harmonic);
+        if (f.ubo_harmonic !== undefined && performance.now() - lastLocalHarmonicInputMs > 600) {
+          currentState.ubo_harmonic = Number(f.ubo_harmonic);
+        }
 
         syncHudControls();
         syncAudioGain();
