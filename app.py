@@ -216,7 +216,7 @@ def build_phase3_crown_payload(resonance: dict, unlocked_utc: str) -> dict:
             "dec_deg": -41.21,
             "azimuth_deg": 33.0,
             "elevation_deg": 26.0,
-            "maramataka_phase": "RÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¼kaunui Waxing Gibbous Ascent",
+            "maramataka_phase": "R\u0101kaunui Waxing Gibbous Ascent",
             "next_supermoon_utc": "2026-11-24T14:53:00Z",
             "resonance_node": "starmaps13://zenith-26/vertebrae-33",
         },
