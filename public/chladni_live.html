@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AROHA Live Chladni UBO + Oxygen 61 MIDI</title>
+  <title>AROHA Live Chladni UBO + Oxygen 61 Dichotic Synth</title>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #05070a; overflow: hidden; font-family: monospace; color: #d8f3ff; }
     canvas { display: block; width: 100vw; height: 100vh; }
     #hud {
-      position: fixed; top: 12px; left: 12px; right: 12px; max-width: 660px; padding: 10px 14px;
-      background: rgba(5, 10, 18, 0.85); border: 1px solid rgba(56, 189, 248, 0.35);
+      position: fixed; top: 12px; left: 12px; right: 12px; max-width: 700px; padding: 10px 14px;
+      background: rgba(5, 10, 18, 0.86); border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 6px; font-size: 12px; line-height: 1.55;
       pointer-events: none; user-select: none;
     }
@@ -24,6 +24,7 @@
     button.active { background: rgba(22, 163, 74, 0.35); border-color: #4ade80; color: #bbf7d0; }
     button.amber { background: rgba(217, 119, 6, 0.32); border-color: #fbbf24; color: #fde68a; }
     button.learn-armed { background: rgba(168, 85, 247, 0.35); border-color: #c084fc; color: #f3e8ff; }
+    input[type="range"] { accent-color: #38bdf8; width: 120px; cursor: pointer; }
     .ok { color: #4ade80; }
     .warn { color: #fbbf24; }
     .err { color: #f87171; }
@@ -52,8 +53,21 @@
     </div>
 
     <div class="row">
-      <button id="audio-btn" type="button">AUDIO: OFF (ARM 134.1L / 138.1R)</button>
-      <span id="audio-info">Δ 4.0 Hz binaural | carrier 136.1 Hz</span>
+      <button id="audio-btn" type="button">AUDIO: OFF (ARM DICHOTIC)</button>
+      <button id="zenith-pitch-btn" type="button">ZENITH 136.1 / Δ4.0</button>
+      <span id="audio-info">134.10 Hz L | 138.10 Hz R (Δ 4.00 Hz)</span>
+    </div>
+
+    <div class="row">
+      <label for="carrier-slider">CARRIER:</label>
+      <input id="carrier-slider" type="range" min="108" max="432" step="0.1" value="136.1" />
+      <span id="carrier-val">136.1 Hz</span>
+      <button type="button" class="axis-learn-btn" data-axis="carrier">LEARN CC</button>
+
+      <label for="delta-slider">DELTA:</label>
+      <input id="delta-slider" type="range" min="0.5" max="40" step="0.05" value="4.0" />
+      <span id="delta-val">4.00 Hz</span>
+      <button type="button" class="axis-learn-btn" data-axis="delta">LEARN CC</button>
     </div>
   </div>
 
@@ -67,11 +81,17 @@
     const metricsEl = document.getElementById("metrics");
     const lockBtn = document.getElementById("lock-btn");
     const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
+    const axisLearnButtons = Array.from(document.querySelectorAll(".axis-learn-btn"));
     const midiLearnBtn = document.getElementById("midi-learn-btn");
     const midiResetBtn = document.getElementById("midi-reset-btn");
     const midiStatusEl = document.getElementById("midi-status");
     const audioBtn = document.getElementById("audio-btn");
+    const zenithPitchBtn = document.getElementById("zenith-pitch-btn");
     const audioInfo = document.getElementById("audio-info");
+    const carrierSlider = document.getElementById("carrier-slider");
+    const carrierValEl = document.getElementById("carrier-val");
+    const deltaSlider = document.getElementById("delta-slider");
+    const deltaValEl = document.getElementById("delta-val");
 
     const gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) {
@@ -93,6 +113,7 @@
       harmonic_lock: true,
       ubo_harmonic: 449.5,
     };
+    let postSeq = 0;
 
     function syncHudControls() {
       const activeKey = `${currentState.chladni_mode[0]},${currentState.chladni_mode[1]}`;
@@ -112,12 +133,16 @@
     }
 
     async function postTelemetryState(patch, sourceTag = "ui") {
+      const seq = ++postSeq;
       const payload = {
         chladni_mode: patch.chladni_mode ?? currentState.chladni_mode,
         focus_state: patch.focus_state ?? currentState.focus_state,
         harmonic_lock: patch.harmonic_lock ?? currentState.harmonic_lock,
         ubo_harmonic: patch.ubo_harmonic ?? currentState.ubo_harmonic,
       };
+
+      currentState = { ...currentState, ...payload };
+      syncHudControls();
 
       postStatusEl.textContent = `[${sourceTag}] POST [${payload.chladni_mode.join(",")}]...`;
       postStatusEl.className = "warn";
@@ -129,6 +154,8 @@
           body: JSON.stringify(payload),
         });
 
+        if (seq !== postSeq) return;
+
         if (!res.ok) {
           const errText = await res.text();
           postStatusEl.textContent = `HTTP ${res.status}: ${errText.slice(0, 60)}`;
@@ -136,11 +163,10 @@
           return;
         }
 
-        currentState = { ...currentState, ...payload };
-        syncHudControls();
         postStatusEl.textContent = `[${sourceTag}] synced [${payload.chladni_mode.join(",")}] lock=${payload.harmonic_lock}`;
         postStatusEl.className = "ok";
       } catch (err) {
+        if (seq !== postSeq) return;
         postStatusEl.textContent = `POST err: ${err.message}`;
         postStatusEl.className = "err";
       }
@@ -157,16 +183,127 @@
       }
     }
 
-    // --- Web MIDI / M-Audio Oxygen 61 Binding & MIDI Learn ---
-    const MIDI_STORAGE_KEY = "aroha_oxygen61_bindings_v1";
-    const DEFAULT_MIDI_MAP = {
-      // Notes C4, D4, E4, F4, G4
+    // --- Hard-Split Dichotic Web Audio Engine (Zenith-26 Default) ---
+    const CARRIER_MIN = 108.0;
+    const CARRIER_MAX = 432.0;
+    const DELTA_MIN = 0.5;
+    const DELTA_MAX = 40.0;
+    const BASE_GAIN = 0.14;
+
+    let carrierHz = 136.1;
+    let deltaHz = 4.0;
+    let audioCtx = null;
+    let oscLeft = null;
+    let oscRight = null;
+    let masterGain = null;
+    let audioRunning = false;
+
+    function syncAudioFrequencies(timeConstant = 0.035) {
+      const leftHz = Math.max(20.0, carrierHz - deltaHz * 0.5);
+      const rightHz = Math.max(20.0, carrierHz + deltaHz * 0.5);
+
+      carrierSlider.value = carrierHz.toFixed(1);
+      carrierValEl.textContent = `${carrierHz.toFixed(1)} Hz`;
+      deltaSlider.value = deltaHz.toFixed(2);
+      deltaValEl.textContent = `${deltaHz.toFixed(2)} Hz`;
+
+      if (audioRunning) {
+        audioInfo.textContent = `${leftHz.toFixed(2)} Hz L | ${rightHz.toFixed(2)} Hz R (Δ ${deltaHz.toFixed(2)} Hz)`;
+      } else {
+        audioInfo.textContent = `armed ${leftHz.toFixed(2)}L / ${rightHz.toFixed(2)}R (Δ ${deltaHz.toFixed(2)} Hz)`;
+      }
+
+      if (audioCtx && oscLeft && oscRight) {
+        const now = audioCtx.currentTime;
+        oscLeft.frequency.setTargetAtTime(leftHz, now, timeConstant);
+        oscRight.frequency.setTargetAtTime(rightHz, now, timeConstant);
+      }
+    }
+
+    function computeTargetGain() {
+      if (!audioRunning || !currentState.unlocked) return 0.0;
+      const clampedRes = Math.min(Math.max(currentState.resonance, 0.0), 1.0);
+      return BASE_GAIN * (0.45 + 0.55 * clampedRes);
+    }
+
+    function syncAudioGain() {
+      if (!audioCtx || !masterGain) return;
+      masterGain.gain.setTargetAtTime(computeTargetGain(), audioCtx.currentTime, 0.08);
+    }
+
+    carrierSlider.addEventListener("input", () => {
+      carrierHz = Number(carrierSlider.value);
+      syncAudioFrequencies(0.02);
+    });
+
+    deltaSlider.addEventListener("input", () => {
+      deltaHz = Number(deltaSlider.value);
+      syncAudioFrequencies(0.02);
+    });
+
+    zenithPitchBtn.addEventListener("click", () => {
+      carrierHz = 136.1;
+      deltaHz = 4.0;
+      syncAudioFrequencies(0.05);
+    });
+
+    async function toggleDichoticAudio() {
+      if (!audioCtx) {
+        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextCtor();
+
+        oscLeft = audioCtx.createOscillator();
+        oscRight = audioCtx.createOscillator();
+        oscLeft.type = "sine";
+        oscRight.type = "sine";
+        oscLeft.frequency.value = carrierHz - deltaHz * 0.5;
+        oscRight.frequency.value = carrierHz + deltaHz * 0.5;
+
+        const merger = audioCtx.createChannelMerger(2);
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.0;
+
+        oscLeft.connect(merger, 0, 0);
+        oscRight.connect(merger, 0, 1);
+        merger.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+
+        oscLeft.start();
+        oscRight.start();
+      }
+
+      if (audioCtx.state === "suspended") {
+        await audioCtx.resume();
+      }
+
+      audioRunning = !audioRunning;
+      syncAudioFrequencies(0.035);
+      syncAudioGain();
+
+      if (audioRunning) {
+        audioBtn.textContent = "AUDIO: LIVE (MUTE)";
+        audioBtn.classList.add("active");
+      } else {
+        audioBtn.textContent = "AUDIO: MUTED (UNMUTE)";
+        audioBtn.classList.remove("active");
+        audioInfo.textContent = "output ramped to 0.0";
+      }
+    }
+
+    audioBtn.addEventListener("click", () => {
+      toggleDichoticAudio().catch((err) => {
+        audioInfo.textContent = `audio err: ${err.message}`;
+      });
+    });
+
+    // --- Web MIDI / M-Audio Oxygen 61 Triggers + Continuous CC Faders/Knobs ---
+    const MIDI_STORAGE_KEY = "aroha_oxygen61_bindings_v2";
+    const DEFAULT_TRIGGER_MAP = {
       "note:60": "mode:5,7",
       "note:62": "mode:6,8",
       "note:64": "mode:7,9",
       "note:65": "mode:4,9",
       "note:67": "toggle_lock",
-      // Oxygen 61 direct buttons / transport CCs & sustain pedal
       "cc:20": "mode:5,7",
       "cc:21": "mode:6,8",
       "cc:22": "mode:7,9",
@@ -180,40 +317,58 @@
       "cc:64": "toggle_lock",
     };
 
-    function loadMidiBindings() {
+    // Oxygen 61 standard continuous knobs/faders (Mod Wheel CC1, Knob1 CC74, Knob2 CC71, Master Fader CC7)
+    const DEFAULT_AXIS_MAP = {
+      "cc:1": "carrier",
+      "cc:74": "carrier",
+      "cc:71": "delta",
+      "cc:7": "delta",
+    };
+
+    function loadMidiState() {
       try {
         const raw = localStorage.getItem(MIDI_STORAGE_KEY);
-        if (!raw) return { ...DEFAULT_MIDI_MAP };
-        return { ...DEFAULT_MIDI_MAP, ...JSON.parse(raw) };
+        if (!raw) {
+          return { triggers: { ...DEFAULT_TRIGGER_MAP }, axes: { ...DEFAULT_AXIS_MAP } };
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          triggers: { ...DEFAULT_TRIGGER_MAP, ...(parsed.triggers || {}) },
+          axes: { ...DEFAULT_AXIS_MAP, ...(parsed.axes || {}) },
+        };
       } catch {
-        return { ...DEFAULT_MIDI_MAP };
+        return { triggers: { ...DEFAULT_TRIGGER_MAP }, axes: { ...DEFAULT_AXIS_MAP } };
       }
     }
 
-    let midiBindings = loadMidiBindings();
+    let midiMap = loadMidiState();
     let midiLearnActive = false;
-    let pendingLearnAction = null;
-    let lastMidiKey = "";
-    let lastMidiTs = 0;
+    let pendingLearnTarget = null; // { kind: "trigger" | "axis", id: string }
+    let lastTriggerKey = "";
+    let lastTriggerTs = 0;
 
-    function saveMidiBindings() {
+    function saveMidiState() {
       try {
-        localStorage.setItem(MIDI_STORAGE_KEY, JSON.stringify(midiBindings));
-      } catch {
-        // Ignore storage quota errors
-      }
+        localStorage.setItem(MIDI_STORAGE_KEY, JSON.stringify(midiMap));
+      } catch {}
     }
 
-    function setMidiLearnState(active, action = null) {
+    function setMidiLearnState(active, target = null) {
       midiLearnActive = active;
-      pendingLearnAction = action;
+      pendingLearnTarget = target;
       midiLearnBtn.classList.toggle("learn-armed", active);
+      for (const btn of axisLearnButtons) {
+        btn.classList.toggle("learn-armed", active && target?.kind === "axis" && target?.id === btn.dataset.axis);
+      }
+
       if (!active) {
         midiLearnBtn.textContent = "MIDI LEARN: OFF";
-      } else if (!action) {
-        midiLearnBtn.textContent = "MIDI LEARN: CLICK A TARGET";
+      } else if (!target) {
+        midiLearnBtn.textContent = "MIDI LEARN: CLICK BUTTON OR LEARN CC";
+      } else if (target.kind === "axis") {
+        midiLearnBtn.textContent = `MOVE FADER/KNOB FOR ${target.id.toUpperCase()}`;
       } else {
-        midiLearnBtn.textContent = `PRESS KEY/CC FOR ${action}`;
+        midiLearnBtn.textContent = `PRESS KEY/PAD FOR ${target.id}`;
       }
     }
 
@@ -222,19 +377,19 @@
     });
 
     midiResetBtn.addEventListener("click", () => {
-      midiBindings = { ...DEFAULT_MIDI_MAP };
+      midiMap = { triggers: { ...DEFAULT_TRIGGER_MAP }, axes: { ...DEFAULT_AXIS_MAP } };
       try {
         localStorage.removeItem(MIDI_STORAGE_KEY);
       } catch {}
       setMidiLearnState(false, null);
-      midiStatusEl.textContent = "MIDI: default Oxygen 61 map restored";
+      midiStatusEl.textContent = "MIDI: default Oxygen 61 keys & CC1/74/71/7 restored";
     });
 
     for (const btn of modeButtons) {
       btn.addEventListener("click", () => {
         const action = btn.dataset.action;
         if (midiLearnActive) {
-          setMidiLearnState(true, action);
+          setMidiLearnState(true, { kind: "trigger", id: action });
           return;
         }
         executeAction(action, "ui");
@@ -244,11 +399,30 @@
     lockBtn.addEventListener("click", () => {
       const action = lockBtn.dataset.action;
       if (midiLearnActive) {
-        setMidiLearnState(true, action);
+        setMidiLearnState(true, { kind: "trigger", id: action });
         return;
       }
       executeAction(action, "ui");
     });
+
+    for (const btn of axisLearnButtons) {
+      btn.addEventListener("click", () => {
+        setMidiLearnState(true, { kind: "axis", id: btn.dataset.axis });
+      });
+    }
+
+    function applyContinuousAxis(axisId, ccValue, ccKey) {
+      const norm = Math.min(Math.max(ccValue / 127.0, 0.0), 1.0);
+      if (axisId === "carrier") {
+        carrierHz = CARRIER_MIN + norm * (CARRIER_MAX - CARRIER_MIN);
+        syncAudioFrequencies(0.035);
+        midiStatusEl.textContent = `MIDI ${ccKey} -> carrier ${carrierHz.toFixed(1)} Hz`;
+      } else if (axisId === "delta") {
+        deltaHz = DELTA_MIN + norm * (DELTA_MAX - DELTA_MIN);
+        syncAudioFrequencies(0.035);
+        midiStatusEl.textContent = `MIDI ${ccKey} -> delta Δ ${deltaHz.toFixed(2)} Hz`;
+      }
+    }
 
     function handleMidiMessage(event) {
       const data = event.data;
@@ -258,6 +432,48 @@
       const d1 = data[1];
       const d2 = data.length > 2 ? data[2] : 0;
 
+      // 1. Handle active MIDI Learn capture first
+      if (midiLearnActive && pendingLearnTarget) {
+        if (pendingLearnTarget.kind === "axis" && status === 0xb0) {
+          const ccKey = `cc:${d1}`;
+          delete midiMap.triggers[ccKey];
+          midiMap.axes[ccKey] = pendingLearnTarget.id;
+          saveMidiState();
+          const axisId = pendingLearnTarget.id;
+          setMidiLearnState(false, null);
+          applyContinuousAxis(axisId, d2, ccKey);
+          return;
+        }
+
+        if (pendingLearnTarget.kind === "trigger") {
+          let learnKey = null;
+          if (status === 0x90 && d2 > 0) learnKey = `note:${d1}`;
+          else if (status === 0xb0 && d2 >= 64) learnKey = `cc:${d1}`;
+
+          if (learnKey) {
+            delete midiMap.axes[learnKey];
+            midiMap.triggers[learnKey] = pendingLearnTarget.id;
+            saveMidiState();
+            const boundAction = pendingLearnTarget.id;
+            setMidiLearnState(false, null);
+            midiStatusEl.textContent = `MIDI bound ${learnKey} -> ${boundAction}`;
+            executeAction(boundAction, `midi:${learnKey}`);
+            return;
+          }
+        }
+      }
+
+      // 2. Route continuous CC faders/knobs with zero debounce for smooth pitch sweeps
+      if (status === 0xb0) {
+        const ccKey = `cc:${d1}`;
+        const axisId = midiMap.axes[ccKey];
+        if (axisId) {
+          applyContinuousAxis(axisId, d2, ccKey);
+          return;
+        }
+      }
+
+      // 3. Route discrete note/CC triggers with switch-bounce debounce
       let triggerKey = null;
       if (status === 0x90 && d2 > 0) {
         triggerKey = `note:${d1}`;
@@ -268,26 +484,16 @@
       if (!triggerKey) return;
 
       const now = performance.now();
-      if (triggerKey === lastMidiKey && now - lastMidiTs < 120) return;
-      lastMidiKey = triggerKey;
-      lastMidiTs = now;
+      if (triggerKey === lastTriggerKey && now - lastTriggerTs < 120) return;
+      lastTriggerKey = triggerKey;
+      lastTriggerTs = now;
 
-      if (midiLearnActive && pendingLearnAction) {
-        midiBindings[triggerKey] = pendingLearnAction;
-        saveMidiBindings();
-        const boundAction = pendingLearnAction;
-        setMidiLearnState(false, null);
-        midiStatusEl.textContent = `MIDI bound ${triggerKey} -> ${boundAction}`;
-        executeAction(boundAction, `midi:${triggerKey}`);
-        return;
-      }
-
-      const mappedAction = midiBindings[triggerKey];
+      const mappedAction = midiMap.triggers[triggerKey];
       if (mappedAction) {
         midiStatusEl.textContent = `MIDI rx ${triggerKey} -> ${mappedAction}`;
         executeAction(mappedAction, `midi:${triggerKey}`);
       } else {
-        midiStatusEl.textContent = `MIDI unmapped (${triggerKey})`;
+        midiStatusEl.textContent = `MIDI unmapped (${triggerKey}=${d2})`;
       }
     }
 
@@ -309,7 +515,7 @@
       }
 
       const names = activeInputs.map((i) => i.name || "USB MIDI").join(", ");
-      midiStatusEl.textContent = `MIDI: ${names} (C4-G4 / CC20-24)`;
+      midiStatusEl.textContent = `MIDI: ${names} (CC1/74 Carrier, CC71/7 Delta)`;
     }
 
     if (typeof navigator.requestMIDIAccess === "function") {
@@ -324,75 +530,6 @@
     } else {
       midiStatusEl.textContent = "MIDI: unsupported in this browser";
     }
-
-    // --- Hard-Split Dichotic Web Audio Engine (Zenith-26 Preset) ---
-    const LEFT_HZ = 134.1;
-    const RIGHT_HZ = 138.1;
-    const BASE_GAIN = 0.14;
-
-    let audioCtx = null;
-    let masterGain = null;
-    let audioRunning = false;
-
-    function computeTargetGain() {
-      if (!audioRunning || !currentState.unlocked) return 0.0;
-      const clampedRes = Math.min(Math.max(currentState.resonance, 0.0), 1.0);
-      return BASE_GAIN * (0.45 + 0.55 * clampedRes);
-    }
-
-    function syncAudioGain() {
-      if (!audioCtx || !masterGain) return;
-      masterGain.gain.setTargetAtTime(computeTargetGain(), audioCtx.currentTime, 0.08);
-    }
-
-    async function toggleDichoticAudio() {
-      if (!audioCtx) {
-        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContextCtor();
-
-        const oscLeft = audioCtx.createOscillator();
-        const oscRight = audioCtx.createOscillator();
-        oscLeft.type = "sine";
-        oscRight.type = "sine";
-        oscLeft.frequency.value = LEFT_HZ;
-        oscRight.frequency.value = RIGHT_HZ;
-
-        const merger = audioCtx.createChannelMerger(2);
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.0;
-
-        oscLeft.connect(merger, 0, 0);
-        oscRight.connect(merger, 0, 1);
-        merger.connect(masterGain);
-        masterGain.connect(audioCtx.destination);
-
-        oscLeft.start();
-        oscRight.start();
-      }
-
-      if (audioCtx.state === "suspended") {
-        await audioCtx.resume();
-      }
-
-      audioRunning = !audioRunning;
-      syncAudioGain();
-
-      if (audioRunning) {
-        audioBtn.textContent = "AUDIO: LIVE (MUTE)";
-        audioBtn.classList.add("active");
-        audioInfo.textContent = `${LEFT_HZ} Hz L | ${RIGHT_HZ} Hz R (Δ 4.0 Hz)`;
-      } else {
-        audioBtn.textContent = "AUDIO: MUTED (UNMUTE)";
-        audioBtn.classList.remove("active");
-        audioInfo.textContent = "output ramped to 0.0";
-      }
-    }
-
-    audioBtn.addEventListener("click", () => {
-      toggleDichoticAudio().catch((err) => {
-        audioInfo.textContent = `audio err: ${err.message}`;
-      });
-    });
 
     // --- WebGL2 Setup ---
     const vertSrc = `#version 300 es
@@ -440,6 +577,7 @@ void main() {
     gl.useProgram(program);
     const uboBuffer = initArohaUBO(gl, program);
     syncHudControls();
+    syncAudioFrequencies(0.01);
 
     connectArohaTelemetryStream({
       url: streamUrl,
