@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AROHA Live Chladni UBO + Oxygen 61 Dichotic Synth</title>
+  <title>AROHA Live Chladni UBO + Oxygen 61 Dichotic & Morse Synth</title>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #05070a; overflow: hidden; font-family: monospace; color: #d8f3ff; }
     canvas { display: block; width: 100vw; height: 100vh; }
     #hud {
-      position: fixed; top: 12px; left: 12px; right: 12px; max-width: 700px; padding: 10px 14px;
+      position: fixed; top: 12px; left: 12px; right: 12px; max-width: 820px; padding: 10px 14px;
       background: rgba(5, 10, 18, 0.86); border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 6px; font-size: 12px; line-height: 1.55;
       pointer-events: none; user-select: none;
@@ -24,7 +24,11 @@
     button.active { background: rgba(22, 163, 74, 0.35); border-color: #4ade80; color: #bbf7d0; }
     button.amber { background: rgba(217, 119, 6, 0.32); border-color: #fbbf24; color: #fde68a; }
     button.learn-armed { background: rgba(168, 85, 247, 0.35); border-color: #c084fc; color: #f3e8ff; }
-    input[type="range"] { accent-color: #38bdf8; width: 120px; cursor: pointer; }
+    input[type="range"] { accent-color: #38bdf8; width: 115px; cursor: pointer; }
+    .pill {
+      padding: 2px 7px; border-radius: 4px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.28);
+    }
     .ok { color: #4ade80; }
     .warn { color: #fbbf24; }
     .err { color: #f87171; }
@@ -49,13 +53,26 @@
     <div class="row">
       <button id="midi-learn-btn" type="button">MIDI LEARN: OFF</button>
       <button id="midi-reset-btn" type="button">RESET MAP</button>
+      <button id="midi-rescan-btn" type="button">RESCAN MIDI</button>
       <span id="midi-status" class="midi">MIDI: scanning...</span>
+      <span id="midi-port-details" class="pill midi">PORT: scanning...</span>
     </div>
 
     <div class="row">
       <button id="audio-btn" type="button">AUDIO: OFF (ARM DICHOTIC)</button>
       <button id="zenith-pitch-btn" type="button">ZENITH 136.1 / Δ4.0</button>
+      <button id="reset-synth-btn" type="button">RESET SYNTH</button>
       <span id="audio-info">134.10 Hz L | 138.10 Hz R (Δ 4.00 Hz)</span>
+    </div>
+
+    <div class="row">
+      <button id="overtone-btn" type="button" data-action="toggle_overtone">OVERTONE 408.3Hz: OFF</button>
+      <button id="morse-mode-btn" type="button" data-action="toggle_morse_mode">KEYING: DRONE</button>
+      <label for="overtone-gain-slider">GAIN:</label>
+      <input id="overtone-gain-slider" type="range" min="0" max="100" step="1" value="35" />
+      <span id="overtone-gain-val">35%</span>
+      <button type="button" class="axis-learn-btn" data-axis="overtone">LEARN CC</button>
+      <span id="overtone-info">3rd harmonic (136.1 × 3) | independent bus</span>
     </div>
 
     <div class="row">
@@ -68,6 +85,8 @@
       <input id="delta-slider" type="range" min="0.5" max="40" step="0.05" value="4.0" />
       <span id="delta-val">4.00 Hz</span>
       <button type="button" class="axis-learn-btn" data-axis="delta">LEARN CC</button>
+
+      <span id="pitch-pair-val" class="pill warn">CARRIER 136.1 Hz | UBO 449.5 Hz</span>
     </div>
   </div>
 
@@ -84,14 +103,23 @@
     const axisLearnButtons = Array.from(document.querySelectorAll(".axis-learn-btn"));
     const midiLearnBtn = document.getElementById("midi-learn-btn");
     const midiResetBtn = document.getElementById("midi-reset-btn");
+    const midiRescanBtn = document.getElementById("midi-rescan-btn");
     const midiStatusEl = document.getElementById("midi-status");
+    const midiPortDetailsEl = document.getElementById("midi-port-details");
     const audioBtn = document.getElementById("audio-btn");
     const zenithPitchBtn = document.getElementById("zenith-pitch-btn");
+    const resetSynthBtn = document.getElementById("reset-synth-btn");
     const audioInfo = document.getElementById("audio-info");
+    const overtoneBtn = document.getElementById("overtone-btn");
+    const morseModeBtn = document.getElementById("morse-mode-btn");
+    const overtoneGainSlider = document.getElementById("overtone-gain-slider");
+    const overtoneGainValEl = document.getElementById("overtone-gain-val");
+    const overtoneInfo = document.getElementById("overtone-info");
     const carrierSlider = document.getElementById("carrier-slider");
     const carrierValEl = document.getElementById("carrier-val");
     const deltaSlider = document.getElementById("delta-slider");
     const deltaValEl = document.getElementById("delta-val");
+    const pitchPairValEl = document.getElementById("pitch-pair-val");
 
     const gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) {
@@ -143,6 +171,7 @@
 
       currentState = { ...currentState, ...payload };
       syncHudControls();
+      syncPitchComparisonHud();
 
       postStatusEl.textContent = `[${sourceTag}] POST [${payload.chladni_mode.join(",")}] ${payload.ubo_harmonic}Hz...`;
       postStatusEl.className = "warn";
@@ -197,6 +226,7 @@
       const hz = Math.round(rawHz * 10) / 10;
       lastLocalHarmonicInputMs = performance.now();
       currentState.ubo_harmonic = hz;
+      syncPitchComparisonHud();
 
       const elapsed = lastLocalHarmonicInputMs - lastHarmonicPostMs;
       if (elapsed >= HARMONIC_POST_INTERVAL_MS && !harmonicPostTimer) {
@@ -220,26 +250,307 @@
         postTelemetryState({ harmonic_lock: !currentState.harmonic_lock }, sourceTag);
         return;
       }
+      if (action === "toggle_overtone") {
+        toggleOvertoneVoice().catch((err) => {
+          overtoneInfo.textContent = `overtone err: ${err.message}`;
+        });
+        return;
+      }
+      if (action === "toggle_morse_mode") {
+        toggleMorseKeyingMode().catch((err) => {
+          overtoneInfo.textContent = `morse err: ${err.message}`;
+        });
+        return;
+      }
       if (action.startsWith("mode:")) {
         const [m, n] = action.slice(5).split(",").map(Number);
         postTelemetryState({ chladni_mode: [m, n] }, sourceTag);
       }
     }
 
-    // --- Hard-Split Dichotic Web Audio Engine (Zenith-26 Default) ---
+    // --- 16 WPM CW Morse Timeline Builder (ZENITH 26 CROWN UNLOCKED) ---
+    const MORSE_PHRASE = "ZENITH 26 CROWN UNLOCKED";
+    const MORSE_WPM = 16;
+    const DIT_SEC = 1.2 / MORSE_WPM;
+    const MORSE_TABLE = {
+      A: ".-",    B: "-...",  C: "-.-.",  D: "-..",   E: ".",     F: "..-.",
+      G: "--.",   H: "....",  I: "..",    J: ".---",  K: "-.-",   L: ".-..",
+      M: "--",    N: "-.",    O: "---",   P: ".--.",  Q: "--.-",  R: ".-.",
+      S: "...",   T: "-",     U: "..-",   V: "...-",  W: ".--",   X: "-..-",
+      Y: "-.--",  Z: "--..",
+      0: "-----", 1: ".----", 2: "..---", 3: "...--", 4: "....-",
+      5: ".....", 6: "-....", 7: "--...", 8: "---..", 9: "----.",
+    };
+
+    function buildMorseSegments(phrase) {
+      const segments = [];
+      let cursor = 0.0;
+      const chars = phrase.toUpperCase().split("");
+
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        if (ch === " ") {
+          const dur = 7 * DIT_SEC;
+          segments.push({ on: false, start: cursor, end: cursor + dur, char: "SPC", code: "/" });
+          cursor += dur;
+          continue;
+        }
+
+        const code = MORSE_TABLE[ch];
+        if (!code) continue;
+
+        for (let s = 0; s < code.length; s++) {
+          const sym = code[s];
+          const toneDur = (sym === "-" ? 3 : 1) * DIT_SEC;
+          segments.push({ on: true, start: cursor, end: cursor + toneDur, char: ch, code });
+          cursor += toneDur;
+
+          if (s < code.length - 1) {
+            const intraDur = 1 * DIT_SEC;
+            segments.push({ on: false, start: cursor, end: cursor + intraDur, char: ch, code });
+            cursor += intraDur;
+          }
+        }
+
+        const nextCh = chars[i + 1];
+        if (nextCh && nextCh !== " ") {
+          const interDur = 3 * DIT_SEC;
+          segments.push({ on: false, start: cursor, end: cursor + interDur, char: ch, code });
+          cursor += interDur;
+        }
+      }
+
+      const loopPause = 14 * DIT_SEC;
+      segments.push({ on: false, start: cursor, end: cursor + loopPause, char: "LOOP", code: "//" });
+      cursor += loopPause;
+
+      return { segments, totalDuration: cursor };
+    }
+
+    const CW_TIMELINE = buildMorseSegments(MORSE_PHRASE);
+
+    // --- Hard-Split Dichotic + 408.3 Hz Morse Overtone Engine + localStorage Prefs ---
+    const SYNTH_STORAGE_KEY = "aroha_chladni_synth_prefs_v1";
+    const DEFAULT_CARRIER_HZ = 136.1;
+    const DEFAULT_DELTA_HZ = 4.0;
+    const DEFAULT_OVERTONE_TRIM = 0.35;
+    const DEFAULT_KEYING_MODE = "drone";
+
     const CARRIER_MIN = 108.0;
     const CARRIER_MAX = 432.0;
     const DELTA_MIN = 0.5;
     const DELTA_MAX = 40.0;
     const BASE_GAIN = 0.14;
 
-    let carrierHz = 136.1;
-    let deltaHz = 4.0;
+    const MORSE_OVERTONE_HZ = 408.3;
+    const OVERTONE_MAX_GAIN = 0.11;
+    const CW_CLICK_FILTER_TC = 0.005;
+    const CW_LOOKAHEAD_SEC = 0.16;
+
+    function clampNum(val, min, max, fallback) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(Math.max(n, min), max);
+    }
+
+    function loadSynthPrefs() {
+      const defaults = {
+        carrierHz: DEFAULT_CARRIER_HZ,
+        deltaHz: DEFAULT_DELTA_HZ,
+        overtoneTrim: DEFAULT_OVERTONE_TRIM,
+        morseKeyingMode: DEFAULT_KEYING_MODE,
+      };
+      try {
+        const raw = localStorage.getItem(SYNTH_STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          carrierHz: clampNum(parsed.carrierHz, CARRIER_MIN, CARRIER_MAX, defaults.carrierHz),
+          deltaHz: clampNum(parsed.deltaHz, DELTA_MIN, DELTA_MAX, defaults.deltaHz),
+          overtoneTrim: clampNum(parsed.overtoneTrim, 0.0, 1.0, defaults.overtoneTrim),
+          morseKeyingMode: parsed.morseKeyingMode === "cw" ? "cw" : "drone",
+        };
+      } catch {
+        return defaults;
+      }
+    }
+
+    const savedSynth = loadSynthPrefs();
+    let carrierHz = savedSynth.carrierHz;
+    let deltaHz = savedSynth.deltaHz;
     let audioCtx = null;
     let oscLeft = null;
     let oscRight = null;
     let masterGain = null;
     let audioRunning = false;
+
+    let oscOvertone = null;
+    let overtoneKeyGain = null;
+    let overtoneGain = null;
+    let overtoneEnabled = false;
+    let overtoneTrim = savedSynth.overtoneTrim;
+
+    let morseKeyingMode = savedSynth.morseKeyingMode;
+    let cwSchedulerTimer = null;
+    let cwSegmentIndex = 0;
+    let cwNextEventTime = 0;
+    let cwLoopAnchorTime = 0;
+    let lastRenderedCwLabel = "";
+
+    function syncPitchComparisonHud() {
+      const cStr = carrierHz.toFixed(1);
+      const uboNum = Number(currentState.ubo_harmonic);
+      const uStr = Number.isFinite(uboNum) ? uboNum.toFixed(1) : String(currentState.ubo_harmonic);
+      const locked = Number.isFinite(uboNum) && Math.abs(carrierHz - uboNum) < 0.05;
+
+      pitchPairValEl.textContent = locked
+        ? `CARRIER ${cStr} Hz = UBO ${uStr} Hz`
+        : `CARRIER ${cStr} Hz | UBO ${uStr} Hz`;
+      pitchPairValEl.className = locked ? "pill ok" : "pill warn";
+
+      metricsEl.textContent =
+        `res=${currentState.resonance.toFixed(4)} | carrier=${cStr}Hz | ubo=${uStr}Hz | mode=[${currentState.chladni_mode.join(",")}] | focus=${currentState.focus_state} | lock=${currentState.harmonic_lock}`;
+    }
+
+    function saveSynthPrefs() {
+      try {
+        localStorage.setItem(
+          SYNTH_STORAGE_KEY,
+          JSON.stringify({
+            carrierHz: Math.round(carrierHz * 10) / 10,
+            deltaHz: Math.round(deltaHz * 100) / 100,
+            overtoneTrim: Math.round(overtoneTrim * 100) / 100,
+            morseKeyingMode,
+          })
+        );
+      } catch {}
+    }
+
+    function ensureAudioGraph() {
+      if (audioCtx) return;
+      const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContextCtor();
+
+      oscLeft = audioCtx.createOscillator();
+      oscRight = audioCtx.createOscillator();
+      oscLeft.type = "sine";
+      oscRight.type = "sine";
+      oscLeft.frequency.value = carrierHz - deltaHz * 0.5;
+      oscRight.frequency.value = carrierHz + deltaHz * 0.5;
+
+      const merger = audioCtx.createChannelMerger(2);
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0;
+
+      oscLeft.connect(merger, 0, 0);
+      oscRight.connect(merger, 0, 1);
+      merger.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      oscOvertone = audioCtx.createOscillator();
+      oscOvertone.type = "sine";
+      oscOvertone.frequency.value = MORSE_OVERTONE_HZ;
+
+      overtoneKeyGain = audioCtx.createGain();
+      overtoneKeyGain.gain.value = 1.0;
+
+      overtoneGain = audioCtx.createGain();
+      overtoneGain.gain.value = 0.0;
+
+      oscOvertone.connect(overtoneKeyGain);
+      overtoneKeyGain.connect(overtoneGain);
+      overtoneGain.connect(audioCtx.destination);
+
+      oscLeft.start();
+      oscRight.start();
+      oscOvertone.start();
+    }
+
+    function stopCwScheduler(resetToDroneGate = true) {
+      if (cwSchedulerTimer !== null) {
+        clearInterval(cwSchedulerTimer);
+        cwSchedulerTimer = null;
+      }
+      lastRenderedCwLabel = "";
+      if (audioCtx && overtoneKeyGain) {
+        const now = audioCtx.currentTime;
+        overtoneKeyGain.gain.cancelScheduledValues(now);
+        overtoneKeyGain.gain.setTargetAtTime(resetToDroneGate ? 1.0 : 0.0, now, CW_CLICK_FILTER_TC);
+      }
+    }
+
+    function pumpCwLookahead() {
+      if (!audioCtx || !overtoneKeyGain || !overtoneEnabled || morseKeyingMode !== "cw") return;
+      const horizon = audioCtx.currentTime + CW_LOOKAHEAD_SEC;
+
+      while (cwNextEventTime < horizon) {
+        const seg = CW_TIMELINE.segments[cwSegmentIndex];
+        overtoneKeyGain.gain.setTargetAtTime(seg.on ? 1.0 : 0.0, cwNextEventTime, CW_CLICK_FILTER_TC);
+        cwNextEventTime += (seg.end - seg.start);
+        cwSegmentIndex = (cwSegmentIndex + 1) % CW_TIMELINE.segments.length;
+      }
+    }
+
+    function startCwScheduler() {
+      stopCwScheduler(false);
+      if (!audioCtx || !overtoneKeyGain) return;
+
+      const startAt = audioCtx.currentTime + 0.015;
+      cwSegmentIndex = 0;
+      cwNextEventTime = startAt;
+      cwLoopAnchorTime = startAt;
+
+      pumpCwLookahead();
+      cwSchedulerTimer = setInterval(pumpCwLookahead, 25);
+    }
+
+    function syncOvertoneHud() {
+      const trimPct = Math.round(overtoneTrim * 100);
+      overtoneGainSlider.value = String(trimPct);
+      overtoneGainValEl.textContent = `${trimPct}%`;
+
+      if (morseKeyingMode === "cw") {
+        morseModeBtn.textContent = "KEYING: 16 WPM CW";
+        morseModeBtn.classList.add("amber");
+      } else {
+        morseModeBtn.textContent = "KEYING: DRONE";
+        morseModeBtn.classList.remove("amber");
+      }
+
+      if (!overtoneEnabled) {
+        overtoneBtn.textContent = "OVERTONE 408.3Hz: OFF";
+        overtoneBtn.classList.remove("active");
+        overtoneInfo.textContent =
+          morseKeyingMode === "cw"
+            ? `16 WPM CW armed (${trimPct}% trim) | muted`
+            : `3rd harmonic (136.1 × 3, ${trimPct}% trim) | muted`;
+        return;
+      }
+
+      overtoneBtn.textContent = "OVERTONE 408.3Hz: ON";
+      overtoneBtn.classList.add("active");
+      if (morseKeyingMode === "drone") {
+        overtoneInfo.textContent = `${MORSE_OVERTONE_HZ} Hz continuous drone (${trimPct}% trim)`;
+      }
+    }
+
+    function updateLiveCwHud() {
+      if (!overtoneEnabled || morseKeyingMode !== "cw" || !audioCtx) return;
+      const elapsed = Math.max(0, audioCtx.currentTime - cwLoopAnchorTime) % CW_TIMELINE.totalDuration;
+      const segs = CW_TIMELINE.segments;
+      let active = segs[0];
+      for (let i = 0; i < segs.length; i++) {
+        if (elapsed >= segs[i].start && elapsed < segs[i].end) {
+          active = segs[i];
+          break;
+        }
+      }
+      const label = `16 WPM CW [${active.char}] ${active.code} (${Math.round(overtoneTrim * 100)}% trim)`;
+      if (label !== lastRenderedCwLabel) {
+        lastRenderedCwLabel = label;
+        overtoneInfo.textContent = label;
+      }
+    }
 
     function syncAudioFrequencies(timeConstant = 0.035) {
       const leftHz = Math.max(20.0, carrierHz - deltaHz * 0.5);
@@ -249,6 +560,7 @@
       carrierValEl.textContent = `${carrierHz.toFixed(1)} Hz`;
       deltaSlider.value = deltaHz.toFixed(2);
       deltaValEl.textContent = `${deltaHz.toFixed(2)} Hz`;
+      syncPitchComparisonHud();
 
       if (audioRunning) {
         audioInfo.textContent = `${leftHz.toFixed(2)} Hz L | ${rightHz.toFixed(2)} Hz R (Δ ${deltaHz.toFixed(2)} Hz)`;
@@ -269,54 +581,76 @@
       return BASE_GAIN * (0.45 + 0.55 * clampedRes);
     }
 
+    function computeOvertoneGain() {
+      if (!overtoneEnabled || !currentState.unlocked) return 0.0;
+      const clampedRes = Math.min(Math.max(currentState.resonance, 0.0), 1.0);
+      return OVERTONE_MAX_GAIN * overtoneTrim * (0.5 + 0.5 * clampedRes);
+    }
+
     function syncAudioGain() {
-      if (!audioCtx || !masterGain) return;
-      masterGain.gain.setTargetAtTime(computeTargetGain(), audioCtx.currentTime, 0.08);
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      if (masterGain) {
+        masterGain.gain.setTargetAtTime(computeTargetGain(), now, 0.08);
+      }
+      if (overtoneGain) {
+        overtoneGain.gain.setTargetAtTime(computeOvertoneGain(), now, 0.06);
+      }
+    }
+
+    function resetSynthDefaults() {
+      try {
+        localStorage.removeItem(SYNTH_STORAGE_KEY);
+      } catch {}
+
+      carrierHz = DEFAULT_CARRIER_HZ;
+      deltaHz = DEFAULT_DELTA_HZ;
+      overtoneTrim = DEFAULT_OVERTONE_TRIM;
+      morseKeyingMode = DEFAULT_KEYING_MODE;
+
+      stopCwScheduler(true);
+      syncAudioFrequencies(0.05);
+      syncAudioGain();
+      syncOvertoneHud();
+      scheduleHarmonicSync(carrierHz, "ui:reset-synth");
     }
 
     carrierSlider.addEventListener("input", () => {
       carrierHz = Number(carrierSlider.value);
+      saveSynthPrefs();
       syncAudioFrequencies(0.02);
       scheduleHarmonicSync(carrierHz, "ui:carrier");
     });
 
     deltaSlider.addEventListener("input", () => {
       deltaHz = Number(deltaSlider.value);
+      saveSynthPrefs();
       syncAudioFrequencies(0.02);
     });
 
     zenithPitchBtn.addEventListener("click", () => {
-      carrierHz = 136.1;
-      deltaHz = 4.0;
+      carrierHz = DEFAULT_CARRIER_HZ;
+      deltaHz = DEFAULT_DELTA_HZ;
+      saveSynthPrefs();
       syncAudioFrequencies(0.05);
       scheduleHarmonicSync(carrierHz, "ui:zenith");
     });
 
+    resetSynthBtn.addEventListener("click", () => {
+      resetSynthDefaults();
+    });
+
+    overtoneGainSlider.addEventListener("input", () => {
+      const pct = Number(overtoneGainSlider.value);
+      overtoneTrim = pct / 100.0;
+      saveSynthPrefs();
+      lastRenderedCwLabel = "";
+      syncAudioGain();
+      syncOvertoneHud();
+    });
+
     async function toggleDichoticAudio() {
-      if (!audioCtx) {
-        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AudioContextCtor();
-
-        oscLeft = audioCtx.createOscillator();
-        oscRight = audioCtx.createOscillator();
-        oscLeft.type = "sine";
-        oscRight.type = "sine";
-        oscLeft.frequency.value = carrierHz - deltaHz * 0.5;
-        oscRight.frequency.value = carrierHz + deltaHz * 0.5;
-
-        const merger = audioCtx.createChannelMerger(2);
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.0;
-
-        oscLeft.connect(merger, 0, 0);
-        oscRight.connect(merger, 0, 1);
-        merger.connect(masterGain);
-        masterGain.connect(audioCtx.destination);
-
-        oscLeft.start();
-        oscRight.start();
-      }
-
+      ensureAudioGraph();
       if (audioCtx.state === "suspended") {
         await audioCtx.resume();
       }
@@ -331,8 +665,46 @@
       } else {
         audioBtn.textContent = "AUDIO: MUTED (UNMUTE)";
         audioBtn.classList.remove("active");
-        audioInfo.textContent = "output ramped to 0.0";
+        audioInfo.textContent = "dichotic bed ramped to 0.0";
       }
+    }
+
+    async function toggleOvertoneVoice() {
+      ensureAudioGraph();
+      if (audioCtx.state === "suspended") {
+        await audioCtx.resume();
+      }
+
+      overtoneEnabled = !overtoneEnabled;
+      if (overtoneEnabled) {
+        if (morseKeyingMode === "cw") {
+          startCwScheduler();
+        } else {
+          stopCwScheduler(true);
+        }
+      } else {
+        stopCwScheduler(true);
+      }
+
+      syncAudioGain();
+      syncOvertoneHud();
+    }
+
+    async function toggleMorseKeyingMode() {
+      morseKeyingMode = morseKeyingMode === "drone" ? "cw" : "drone";
+      saveSynthPrefs();
+      if (overtoneEnabled) {
+        ensureAudioGraph();
+        if (audioCtx.state === "suspended") {
+          await audioCtx.resume();
+        }
+        if (morseKeyingMode === "cw") {
+          startCwScheduler();
+        } else {
+          stopCwScheduler(true);
+        }
+      }
+      syncOvertoneHud();
     }
 
     audioBtn.addEventListener("click", () => {
@@ -341,19 +713,41 @@
       });
     });
 
+    overtoneBtn.addEventListener("click", () => {
+      const action = overtoneBtn.dataset.action;
+      if (midiLearnActive) {
+        setMidiLearnState(true, { kind: "trigger", id: action });
+        return;
+      }
+      executeAction(action, "ui");
+    });
+
+    morseModeBtn.addEventListener("click", () => {
+      const action = morseModeBtn.dataset.action;
+      if (midiLearnActive) {
+        setMidiLearnState(true, { kind: "trigger", id: action });
+        return;
+      }
+      executeAction(action, "ui");
+    });
+
     // --- Web MIDI / M-Audio Oxygen 61 Triggers + Continuous CC Faders/Knobs ---
-    const MIDI_STORAGE_KEY = "aroha_oxygen61_bindings_v2";
+    const MIDI_STORAGE_KEY = "aroha_oxygen61_bindings_v5";
     const DEFAULT_TRIGGER_MAP = {
       "note:60": "mode:5,7",
       "note:62": "mode:6,8",
       "note:64": "mode:7,9",
       "note:65": "mode:4,9",
       "note:67": "toggle_lock",
+      "note:69": "toggle_overtone",
+      "note:71": "toggle_morse_mode",
       "cc:20": "mode:5,7",
       "cc:21": "mode:6,8",
       "cc:22": "mode:7,9",
       "cc:23": "mode:4,9",
       "cc:24": "toggle_lock",
+      "cc:25": "toggle_overtone",
+      "cc:26": "toggle_morse_mode",
       "cc:114": "mode:5,7",
       "cc:115": "mode:6,8",
       "cc:116": "mode:7,9",
@@ -367,6 +761,8 @@
       "cc:74": "carrier",
       "cc:71": "delta",
       "cc:7": "delta",
+      "cc:73": "overtone",
+      "cc:91": "overtone",
     };
 
     function loadMidiState() {
@@ -386,6 +782,7 @@
     }
 
     let midiMap = loadMidiState();
+    let midiAccessRef = null;
     let midiLearnActive = false;
     let pendingLearnTarget = null;
     let lastTriggerKey = "";
@@ -426,7 +823,7 @@
         localStorage.removeItem(MIDI_STORAGE_KEY);
       } catch {}
       setMidiLearnState(false, null);
-      midiStatusEl.textContent = "MIDI: default Oxygen 61 keys & CC1/74/71/7 restored";
+      midiStatusEl.textContent = "MIDI: default Oxygen 61 keys & CC1/74, CC71/7, CC73/91 restored";
     });
 
     for (const btn of modeButtons) {
@@ -451,7 +848,12 @@
 
     for (const btn of axisLearnButtons) {
       btn.addEventListener("click", () => {
-        setMidiLearnState(true, { kind: "axis", id: btn.dataset.axis });
+        const axis = btn.dataset.axis;
+        if (midiLearnActive && pendingLearnTarget?.kind === "axis" && pendingLearnTarget?.id === axis) {
+          setMidiLearnState(false, null);
+          return;
+        }
+        setMidiLearnState(true, { kind: "axis", id: axis });
       });
     }
 
@@ -459,13 +861,22 @@
       const norm = Math.min(Math.max(ccValue / 127.0, 0.0), 1.0);
       if (axisId === "carrier") {
         carrierHz = CARRIER_MIN + norm * (CARRIER_MAX - CARRIER_MIN);
+        saveSynthPrefs();
         syncAudioFrequencies(0.035);
         scheduleHarmonicSync(carrierHz, `midi:${ccKey}`);
         midiStatusEl.textContent = `MIDI ${ccKey} -> carrier ${carrierHz.toFixed(1)} Hz (UBO synced)`;
       } else if (axisId === "delta") {
         deltaHz = DELTA_MIN + norm * (DELTA_MAX - DELTA_MIN);
+        saveSynthPrefs();
         syncAudioFrequencies(0.035);
         midiStatusEl.textContent = `MIDI ${ccKey} -> delta Δ ${deltaHz.toFixed(2)} Hz`;
+      } else if (axisId === "overtone") {
+        overtoneTrim = norm;
+        saveSynthPrefs();
+        lastRenderedCwLabel = "";
+        syncAudioGain();
+        syncOvertoneHud();
+        midiStatusEl.textContent = `MIDI ${ccKey} -> overtone gain ${Math.round(overtoneTrim * 100)}%`;
       }
     }
 
@@ -539,10 +950,26 @@
       }
     }
 
-    function bindMidiInputs(access) {
+    function formatPortSummary(activeInputs, totalInputs) {
+      const details = activeInputs.map((inp) => {
+        const mfr = inp.manufacturer ? `${inp.manufacturer} ` : "";
+        const name = inp.name || "USB MIDI";
+        const idStr = inp.id ? `id:${inp.id}` : "id:unknown";
+        const stateStr = inp.state || "connected";
+        const connStr = inp.connection || "open";
+        return `${mfr}${name} [${idStr} | ${stateStr}/${connStr}]`;
+      });
+      return `PORT: ${details.join("; ")} (${activeInputs.length}/${totalInputs} in)`;
+    }
+
+    function bindMidiInputs(access, manualScan = false) {
       const inputs = Array.from(access.inputs.values());
       if (inputs.length === 0) {
-        midiStatusEl.textContent = "MIDI: no controller detected";
+        midiStatusEl.textContent = manualScan
+          ? "MIDI: rescan complete — no controller detected"
+          : "MIDI: no controller detected";
+        midiPortDetailsEl.textContent = "PORT: none (0/0 in)";
+        midiPortDetailsEl.className = "pill warn";
         return;
       }
 
@@ -553,25 +980,50 @@
         inp.onmidimessage = null;
       }
       for (const inp of activeInputs) {
+        if (typeof inp.open === "function" && inp.connection !== "open") {
+          inp.open().catch(() => {});
+        }
         inp.onmidimessage = handleMidiMessage;
       }
 
       const names = activeInputs.map((i) => i.name || "USB MIDI").join(", ");
-      midiStatusEl.textContent = `MIDI: ${names} (CC1/74 Carrier->UBO, CC71/7 Delta)`;
+      const scanSuffix = manualScan ? " [rescanned]" : "";
+      midiStatusEl.textContent = `MIDI: ${names} (A4 Overtone, B4 CW, CC73/91 Overtone Gain)${scanSuffix}`;
+      midiPortDetailsEl.textContent = formatPortSummary(activeInputs, inputs.length);
+      midiPortDetailsEl.className = oxygen ? "pill ok" : "pill midi";
     }
 
-    if (typeof navigator.requestMIDIAccess === "function") {
-      navigator.requestMIDIAccess({ sysex: false })
-        .then((access) => {
-          bindMidiInputs(access);
-          access.onstatechange = () => bindMidiInputs(access);
-        })
-        .catch((err) => {
-          midiStatusEl.textContent = `MIDI err: ${err.message}`;
-        });
-    } else {
-      midiStatusEl.textContent = "MIDI: unsupported in this browser";
+    async function rescanMidiPorts(manual = true) {
+      if (typeof navigator.requestMIDIAccess !== "function") {
+        midiStatusEl.textContent = "MIDI: unsupported in this browser";
+        midiPortDetailsEl.textContent = "PORT: Web MIDI unavailable";
+        midiPortDetailsEl.className = "pill err";
+        return;
+      }
+
+      if (manual) {
+        midiStatusEl.textContent = "MIDI: rescanning USB ports...";
+        midiPortDetailsEl.textContent = "PORT: probing...";
+        midiPortDetailsEl.className = "pill warn";
+      }
+
+      try {
+        const access = await navigator.requestMIDIAccess({ sysex: false });
+        midiAccessRef = access;
+        access.onstatechange = () => bindMidiInputs(access, false);
+        bindMidiInputs(access, manual);
+      } catch (err) {
+        midiStatusEl.textContent = `MIDI err: ${err.message}`;
+        midiPortDetailsEl.textContent = `PORT err: ${err.message}`;
+        midiPortDetailsEl.className = "pill err";
+      }
     }
+
+    midiRescanBtn.addEventListener("click", () => {
+      rescanMidiPorts(true);
+    });
+
+    rescanMidiPorts(false);
 
     // --- WebGL2 Setup ---
     const vertSrc = `#version 300 es
@@ -620,6 +1072,7 @@ void main() {
     const uboBuffer = initArohaUBO(gl, program);
     syncHudControls();
     syncAudioFrequencies(0.01);
+    syncOvertoneHud();
 
     connectArohaTelemetryStream({
       url: streamUrl,
@@ -641,14 +1094,13 @@ void main() {
 
         syncHudControls();
         syncAudioGain();
-
-        metricsEl.textContent =
-          `res=${currentState.resonance.toFixed(4)} | hz=${currentState.ubo_harmonic} | mode=[${currentState.chladni_mode.join(",")}] | focus=${currentState.focus_state} | lock=${currentState.harmonic_lock}`;
+        syncPitchComparisonHud();
       },
     });
 
     function render(now) {
       uploadArohaUBO(gl, uboBuffer, now);
+      updateLiveCwHud();
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       requestAnimationFrame(render);
     }

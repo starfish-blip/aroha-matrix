@@ -8,6 +8,26 @@ from pydantic import BaseModel
 
 app = FastAPI(title="AROHA Matrix Engine", version="2.6.0")
 
+from fastapi.middleware.cors import CORSMiddleware
+
+AROHA_ALLOWED_ORIGINS = [
+    "http://localhost:3013",
+    "http://localhost:8085",
+    "http://127.0.0.1:3013",
+    "http://127.0.0.1:8085",
+    "http://100.64.150.117:3013",
+    "http://100.64.150.117:8085",
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=AROHA_ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "Accept", "Cache-Control"],
+)
+
+
 portal_router = APIRouter(prefix="/api/v1/portal", tags=["portal"])
 
 STATE_FILE = Path(__file__).resolve().parent / "portal_gateway_state.json"
