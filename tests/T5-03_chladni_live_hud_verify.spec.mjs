@@ -47,7 +47,7 @@ function waitForPostRoundTrip(page, predicate = () => true) {
   return { reqPromise, resOrFailPromise };
 }
 
-test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, PANIC, Pitch Pair & Persistence", () => {
+test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, PANIC (UI/Esc/CC116/CC118), Pitch Pair & Persistence", () => {
   test.beforeEach(async ({ page, request }) => {
     // Ensure backend starts at default Zenith-26 datum (449.5 Hz) before page load
     await request.post(`http://127.0.0.1:8000${STATE_POST_PATH}`, {
@@ -117,7 +117,7 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, PANIC
     }).catch(() => {});
   });
 
-  test("verifies WebGL2 render, MIDI port details & RESCAN MIDI, telemetry POSTs, pitch-pair HUD, PANIC/Esc, and RESET SYNTH", async ({ page }) => {
+  test("verifies WebGL2 render, MIDI port details & RESCAN MIDI, telemetry POSTs, pitch-pair HUD, PANIC (UI/Esc/CC116/CC118), and RESET SYNTH", async ({ page }) => {
     const pageErrors = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
@@ -310,7 +310,63 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, PANIC
     await expect(deltaLearnBtn).not.toHaveClass(/learn-armed/);
     await expect(midiStatus).toHaveText("MIDI: PANIC reset (Learn OFF, All Sound Off)");
 
-    // 8. Verify persisted synth prefs & learned CC 77 axis map in localStorage before reload
+    // 8. Re-enable overtone voice and arm MIDI Learn on Carrier, then emit Oxygen 61 Stop CC 116 to verify PANIC override
+    await overtoneBtn.click();
+    await expect(overtoneBtn).toHaveText("OVERTONE 408.3Hz: ON");
+    await expect(overtoneBtn).toHaveClass(/active/);
+
+    await carrierLearnBtn.click();
+    await expect(carrierLearnBtn).toHaveClass(/learn-armed/);
+    await expect(midiLearnBtn).toHaveClass(/learn-armed/);
+    await expect(midiLearnBtn).toHaveText("MOVE FADER/KNOB FOR CARRIER");
+
+    await page.evaluate(() => {
+      window.__sentMidiMessages.length = 0;
+      window.__emitTestMidi([0xb0, 116, 127]);
+    });
+
+    await expect(overtoneBtn).toHaveText("OVERTONE 408.3Hz: OFF");
+    await expect(overtoneBtn).not.toHaveClass(/active/);
+    await expect(page.locator("#overtone-info")).toHaveText("16 WPM CW armed (80% trim) | muted");
+    await expect(page.locator("#audio-info")).toHaveText("PANIC [midi:cc:116]: dichotic & overtone buses ramped to 0.0");
+    await expect(midiLearnBtn).toHaveText("MIDI LEARN: OFF");
+    await expect(midiLearnBtn).not.toHaveClass(/learn-armed/);
+    await expect(carrierLearnBtn).not.toHaveClass(/learn-armed/);
+    await expect(midiStatus).toHaveText("MIDI: PANIC reset (Learn OFF, All Sound Off)");
+
+    const sentAfterCc116 = await page.evaluate(() => window.__sentMidiMessages);
+    expect(sentAfterCc116).toContainEqual([0xb0, 120, 0]);
+    expect(sentAfterCc116).toContainEqual([0xb0, 123, 0]);
+
+    // 9. Re-enable overtone voice and arm MIDI Learn on Overtone, then emit Oxygen 61 Stop CC 118 to verify PANIC override
+    await overtoneBtn.click();
+    await expect(overtoneBtn).toHaveText("OVERTONE 408.3Hz: ON");
+    await expect(overtoneBtn).toHaveClass(/active/);
+
+    await overtoneLearnBtn.click();
+    await expect(overtoneLearnBtn).toHaveClass(/learn-armed/);
+    await expect(midiLearnBtn).toHaveClass(/learn-armed/);
+    await expect(midiLearnBtn).toHaveText("MOVE FADER/KNOB FOR OVERTONE");
+
+    await page.evaluate(() => {
+      window.__sentMidiMessages.length = 0;
+      window.__emitTestMidi([0xb0, 118, 127]);
+    });
+
+    await expect(overtoneBtn).toHaveText("OVERTONE 408.3Hz: OFF");
+    await expect(overtoneBtn).not.toHaveClass(/active/);
+    await expect(page.locator("#overtone-info")).toHaveText("16 WPM CW armed (80% trim) | muted");
+    await expect(page.locator("#audio-info")).toHaveText("PANIC [midi:cc:118]: dichotic & overtone buses ramped to 0.0");
+    await expect(midiLearnBtn).toHaveText("MIDI LEARN: OFF");
+    await expect(midiLearnBtn).not.toHaveClass(/learn-armed/);
+    await expect(overtoneLearnBtn).not.toHaveClass(/learn-armed/);
+    await expect(midiStatus).toHaveText("MIDI: PANIC reset (Learn OFF, All Sound Off)");
+
+    const sentAfterCc118 = await page.evaluate(() => window.__sentMidiMessages);
+    expect(sentAfterCc118).toContainEqual([0xb0, 120, 0]);
+    expect(sentAfterCc118).toContainEqual([0xb0, 123, 0]);
+
+    // 10. Verify persisted synth prefs & learned CC 77 axis map in localStorage (and confirm CC 116/118 were not hijacked)
     const storedBeforeReload = await page.evaluate(
       ([synthKey, midiKey]) => ({
         synth: JSON.parse(localStorage.getItem(synthKey) || "null"),
@@ -326,8 +382,10 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, PANIC
       morseKeyingMode: "cw",
     });
     expect(storedBeforeReload.midi?.axes?.["cc:77"]).toBe("overtone");
+    expect(storedBeforeReload.midi?.axes?.["cc:116"]).toBeUndefined();
+    expect(storedBeforeReload.midi?.axes?.["cc:118"]).toBeUndefined();
 
-    // 9. Reload page and assert carrier, delta, pitch-pair ok lock, overtone trim, and CW keying restore
+    // 11. Reload page and assert carrier, delta, pitch-pair ok lock, overtone trim, and CW keying restore
     await page.reload({ waitUntil: "networkidle" });
 
     await expect(page.locator("#carrier-slider")).toHaveValue("216");
@@ -348,7 +406,7 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, PANIC
     await expect(page.locator("#overtone-gain-slider")).toHaveValue("40");
     await expect(page.locator("#overtone-gain-val")).toHaveText("40%");
 
-    // 10. Click #reset-synth-btn and assert localStorage key removal + default pitch-pair lock restoration
+    // 12. Click #reset-synth-btn and assert localStorage key removal + default pitch-pair lock restoration
     const resetTrip = waitForPostRoundTrip(
       page,
       (body) => body && Math.abs(Number(body.ubo_harmonic) - 136.1) < 0.05

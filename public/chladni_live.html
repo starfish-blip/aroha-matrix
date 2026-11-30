@@ -64,7 +64,7 @@
       <button id="audio-btn" type="button">AUDIO: OFF (ARM DICHOTIC)</button>
       <button id="zenith-pitch-btn" type="button">ZENITH 136.1 / Δ4.0</button>
       <button id="reset-synth-btn" type="button">RESET SYNTH</button>
-      <button id="panic-btn" type="button" class="danger" title="Mute dichotic and overtone buses, stop CW keying, and reset MIDI Learn (Esc)">PANIC (MUTE / STOP)</button>
+      <button id="panic-btn" type="button" class="danger" title="Mute dichotic and overtone buses, stop CW keying, and reset MIDI Learn (Esc or Oxygen 61 Stop CC 116/118)">PANIC (MUTE / STOP)</button>
       <span id="audio-info">134.10 Hz L | 138.10 Hz R (Δ 4.00 Hz)</span>
     </div>
 
@@ -250,6 +250,10 @@
     }
 
     function executeAction(action, sourceTag = "ui") {
+      if (action === "panic") {
+        triggerPanic(sourceTag);
+        return;
+      }
       if (action === "toggle_lock") {
         postTelemetryState({ harmonic_lock: !currentState.harmonic_lock }, sourceTag);
         return;
@@ -812,9 +816,9 @@
       "cc:26": "toggle_morse_mode",
       "cc:114": "mode:5,7",
       "cc:115": "mode:6,8",
-      "cc:116": "mode:7,9",
+      "cc:116": "panic",
       "cc:117": "mode:4,9",
-      "cc:118": "toggle_lock",
+      "cc:118": "panic",
       "cc:64": "toggle_lock",
     };
 
@@ -834,8 +838,11 @@
           return { triggers: { ...DEFAULT_TRIGGER_MAP }, axes: { ...DEFAULT_AXIS_MAP } };
         }
         const parsed = JSON.parse(raw);
+        const mergedTriggers = { ...DEFAULT_TRIGGER_MAP, ...(parsed.triggers || {}) };
+        if (parsed.triggers?.["cc:116"] === "mode:7,9") mergedTriggers["cc:116"] = "panic";
+        if (parsed.triggers?.["cc:118"] === "toggle_lock") mergedTriggers["cc:118"] = "panic";
         return {
-          triggers: { ...DEFAULT_TRIGGER_MAP, ...(parsed.triggers || {}) },
+          triggers: mergedTriggers,
           axes: { ...DEFAULT_AXIS_MAP, ...(parsed.axes || {}) },
         };
       } catch {
@@ -949,6 +956,12 @@
       const status = data[0] & 0xf0;
       const d1 = data[1];
       const d2 = data.length > 2 ? data[2] : 0;
+
+      // Oxygen 61 Stop button (CC 116 / CC 118) always executes immediate PANIC even during MIDI Learn
+      if (status === 0xb0 && d2 >= 64 && midiMap.triggers[`cc:${d1}`] === "panic") {
+        triggerPanic(`midi:cc:${d1}`);
+        return;
+      }
 
       if (midiLearnActive && pendingLearnTarget) {
         if (pendingLearnTarget.kind === "axis" && status === 0xb0) {
