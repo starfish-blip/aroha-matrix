@@ -62,10 +62,10 @@
 
     <div class="row">
       <button id="audio-btn" type="button">AUDIO: OFF (ARM DICHOTIC)</button>
-      <button id="zenith-pitch-btn" type="button">ZENITH 136.1 / Δ4.0</button>
+      <button id="zenith-pitch-btn" type="button">ZENITH 136.1 / Î”4.0</button>
       <button id="reset-synth-btn" type="button">RESET SYNTH</button>
       <button id="panic-btn" type="button" class="danger" title="Mute dichotic and overtone buses, stop CW keying, and reset MIDI Learn (Esc or Oxygen 61 Stop CC 116/118)">PANIC (MUTE / STOP)</button>
-      <span id="audio-info">134.10 Hz L | 138.10 Hz R (Δ 4.00 Hz)</span>
+      <span id="audio-info">134.10 Hz L | 138.10 Hz R (Î” 4.00 Hz)</span>
     </div>
 
     <div class="row">
@@ -571,9 +571,9 @@
       syncPitchComparisonHud();
 
       if (audioRunning) {
-        audioInfo.textContent = `${leftHz.toFixed(2)} Hz L | ${rightHz.toFixed(2)} Hz R (Δ ${deltaHz.toFixed(2)} Hz)`;
+        audioInfo.textContent = `${leftHz.toFixed(2)} Hz L | ${rightHz.toFixed(2)} Hz R (Î” ${deltaHz.toFixed(2)} Hz)`;
       } else {
-        audioInfo.textContent = `armed ${leftHz.toFixed(2)}L / ${rightHz.toFixed(2)}R (Δ ${deltaHz.toFixed(2)} Hz)`;
+        audioInfo.textContent = `armed ${leftHz.toFixed(2)}L / ${rightHz.toFixed(2)}R (Î” ${deltaHz.toFixed(2)} Hz)`;
       }
 
       if (audioCtx && oscLeft && oscRight) {
@@ -938,7 +938,7 @@
         deltaHz = DELTA_MIN + norm * (DELTA_MAX - DELTA_MIN);
         saveSynthPrefs();
         syncAudioFrequencies(0.035);
-        midiStatusEl.textContent = `MIDI ${ccKey} -> delta Δ ${deltaHz.toFixed(2)} Hz`;
+        midiStatusEl.textContent = `MIDI ${ccKey} -> delta Î” ${deltaHz.toFixed(2)} Hz`;
       } else if (axisId === "overtone") {
         overtoneTrim = norm;
         saveSynthPrefs();
@@ -1041,7 +1041,7 @@
       const inputs = Array.from(access.inputs.values());
       if (inputs.length === 0) {
         midiStatusEl.textContent = manualScan
-          ? "MIDI: rescan complete — no controller detected"
+          ? "MIDI: rescan complete â€” no controller detected"
           : "MIDI: no controller detected";
         midiPortDetailsEl.textContent = "PORT: none (0/0 in)";
         midiPortDetailsEl.className = "pill warn";
@@ -1139,6 +1139,7 @@ void main() {
     gl.attachShader(program, compile(gl.VERTEX_SHADER, vertSrc));
     gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragSrc));
     gl.linkProgram(program);
+    if (window.attachArohaTelemetryUBO) window.attachArohaTelemetryUBO(gl, program); // AROHA_UBO_ATTACH_HOOK
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       throw new Error(gl.getProgramInfoLog(program) || "Program link failed");
     }
