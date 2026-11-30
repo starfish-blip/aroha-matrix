@@ -24,6 +24,8 @@
     button.active { background: rgba(22, 163, 74, 0.35); border-color: #4ade80; color: #bbf7d0; }
     button.amber { background: rgba(217, 119, 6, 0.32); border-color: #fbbf24; color: #fde68a; }
     button.learn-armed { background: rgba(168, 85, 247, 0.35); border-color: #c084fc; color: #f3e8ff; }
+    button.danger { background: rgba(185, 28, 28, 0.34); border-color: #f87171; color: #fecaca; }
+    button.danger:hover { background: rgba(220, 38, 38, 0.56); }
     input[type="range"] { accent-color: #38bdf8; width: 115px; cursor: pointer; }
     .pill {
       padding: 2px 7px; border-radius: 4px;
@@ -62,6 +64,7 @@
       <button id="audio-btn" type="button">AUDIO: OFF (ARM DICHOTIC)</button>
       <button id="zenith-pitch-btn" type="button">ZENITH 136.1 / Δ4.0</button>
       <button id="reset-synth-btn" type="button">RESET SYNTH</button>
+      <button id="panic-btn" type="button" class="danger" title="Mute dichotic and overtone buses, stop CW keying, and reset MIDI Learn (Esc)">PANIC (MUTE / STOP)</button>
       <span id="audio-info">134.10 Hz L | 138.10 Hz R (Δ 4.00 Hz)</span>
     </div>
 
@@ -109,6 +112,7 @@
     const audioBtn = document.getElementById("audio-btn");
     const zenithPitchBtn = document.getElementById("zenith-pitch-btn");
     const resetSynthBtn = document.getElementById("reset-synth-btn");
+    const panicBtn = document.getElementById("panic-btn");
     const audioInfo = document.getElementById("audio-info");
     const overtoneBtn = document.getElementById("overtone-btn");
     const morseModeBtn = document.getElementById("morse-mode-btn");
@@ -615,6 +619,54 @@
       scheduleHarmonicSync(carrierHz, "ui:reset-synth");
     }
 
+    function sendMidiAllSoundOff() {
+      if (!midiAccessRef || !midiAccessRef.outputs) return;
+      for (const out of midiAccessRef.outputs.values()) {
+        if (typeof out.send !== "function") continue;
+        try {
+          for (let ch = 0; ch < 16; ch++) {
+            out.send([0xb0 | ch, 120, 0]);
+            out.send([0xb0 | ch, 123, 0]);
+          }
+        } catch {}
+      }
+    }
+
+    function triggerPanic(sourceTag = "ui:panic") {
+      audioRunning = false;
+      overtoneEnabled = false;
+      stopCwScheduler(true);
+
+      if (harmonicPostTimer !== null) {
+        clearTimeout(harmonicPostTimer);
+        harmonicPostTimer = null;
+      }
+      pendingHarmonicHz = null;
+
+      if (audioCtx) {
+        const now = audioCtx.currentTime;
+        if (masterGain) {
+          masterGain.gain.cancelScheduledValues(now);
+          masterGain.gain.setTargetAtTime(0.0, now, 0.012);
+        }
+        if (overtoneGain) {
+          overtoneGain.gain.cancelScheduledValues(now);
+          overtoneGain.gain.setTargetAtTime(0.0, now, 0.012);
+        }
+      }
+
+      setMidiLearnState(false, null);
+      lastTriggerKey = "";
+      lastTriggerTs = 0;
+      sendMidiAllSoundOff();
+
+      audioBtn.textContent = "AUDIO: OFF (ARM DICHOTIC)";
+      audioBtn.classList.remove("active");
+      audioInfo.textContent = `PANIC [${sourceTag}]: dichotic & overtone buses ramped to 0.0`;
+      syncOvertoneHud();
+      midiStatusEl.textContent = "MIDI: PANIC reset (Learn OFF, All Sound Off)";
+    }
+
     carrierSlider.addEventListener("input", () => {
       carrierHz = Number(carrierSlider.value);
       saveSynthPrefs();
@@ -638,6 +690,16 @@
 
     resetSynthBtn.addEventListener("click", () => {
       resetSynthDefaults();
+    });
+
+    panicBtn.addEventListener("click", () => {
+      triggerPanic("ui:panic");
+    });
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        triggerPanic("key:esc");
+      }
     });
 
     overtoneGainSlider.addEventListener("input", () => {

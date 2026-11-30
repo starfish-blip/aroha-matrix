@@ -47,7 +47,7 @@ function waitForPostRoundTrip(page, predicate = () => true) {
   return { reqPromise, resOrFailPromise };
 }
 
-test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, Pitch Pair & Persistence", () => {
+test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, PANIC, Pitch Pair & Persistence", () => {
   test.beforeEach(async ({ page, request }) => {
     // Ensure backend starts at default Zenith-26 datum (449.5 Hz) before page load
     await request.post(`http://127.0.0.1:8000${STATE_POST_PATH}`, {
@@ -57,6 +57,7 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, Pitch
     // Inject synthetic Web MIDI shim simulating an M-Audio Oxygen 61 controller across reloads
     await page.addInitScript(() => {
       window.__midiAccessCount = 0;
+      window.__sentMidiMessages = [];
       const mockInput = {
         id: "oxygen-61-mock-0",
         name: "Oxygen 61",
@@ -70,10 +71,22 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, Pitch
           return mockInput;
         },
       };
+      const mockOutput = {
+        id: "oxygen-61-out-0",
+        name: "Oxygen 61 Out",
+        manufacturer: "M-Audio",
+        state: "connected",
+        connection: "open",
+        type: "output",
+        send: (bytes) => {
+          window.__sentMidiMessages.push(Array.from(bytes));
+        },
+      };
       const inputsMap = new Map([[mockInput.id, mockInput]]);
+      const outputsMap = new Map([[mockOutput.id, mockOutput]]);
       const access = {
         inputs: inputsMap,
-        outputs: new Map(),
+        outputs: outputsMap,
         sysexEnabled: false,
         onstatechange: null,
       };
@@ -104,7 +117,7 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, Pitch
     }).catch(() => {});
   });
 
-  test("verifies WebGL2 render, MIDI port details & RESCAN MIDI, telemetry POSTs, pitch-pair lock HUD, MIDI Learn, 408.3Hz CW, and RESET SYNTH", async ({ page }) => {
+  test("verifies WebGL2 render, MIDI port details & RESCAN MIDI, telemetry POSTs, pitch-pair HUD, PANIC/Esc, and RESET SYNTH", async ({ page }) => {
     const pageErrors = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
@@ -222,6 +235,9 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, Pitch
     const morseModeBtn = page.locator("#morse-mode-btn");
     const overtoneGainSlider = page.locator("#overtone-gain-slider");
     const overtoneLearnBtn = page.locator('.axis-learn-btn[data-axis="overtone"]');
+    const carrierLearnBtn = page.locator('.axis-learn-btn[data-axis="carrier"]');
+    const deltaLearnBtn = page.locator('.axis-learn-btn[data-axis="delta"]');
+    const midiLearnBtn = page.locator("#midi-learn-btn");
 
     await overtoneBtn.click();
     await expect(overtoneBtn).toHaveText("OVERTONE 408.3Hz: ON");
@@ -229,13 +245,13 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, Pitch
 
     await overtoneLearnBtn.click();
     await expect(overtoneLearnBtn).toHaveClass(/learn-armed/);
-    await expect(page.locator("#midi-learn-btn")).toHaveText("MOVE FADER/KNOB FOR OVERTONE");
+    await expect(midiLearnBtn).toHaveText("MOVE FADER/KNOB FOR OVERTONE");
 
     // Emit CC 77 value 102 (102 / 127 = 0.8031 -> 80%) from synthetic Oxygen 61
     await page.evaluate(() => window.__emitTestMidi([0xb0, 77, 102]));
 
     await expect(overtoneLearnBtn).not.toHaveClass(/learn-armed/);
-    await expect(page.locator("#midi-learn-btn")).toHaveText("MIDI LEARN: OFF");
+    await expect(midiLearnBtn).toHaveText("MIDI LEARN: OFF");
     await expect(overtoneGainSlider).toHaveValue("80");
     await expect(page.locator("#overtone-gain-val")).toHaveText("80%");
     await expect(midiStatus).toHaveText("MIDI cc:77 -> overtone gain 80%");
@@ -246,7 +262,55 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, Pitch
     await expect(page.locator("#overtone-info")).toContainText("16 WPM CW [", { timeout: 3000 });
     await expect(page.locator("#overtone-info")).toContainText("(80% trim)");
 
-    // 6. Verify persisted synth prefs & learned CC 77 axis map in localStorage before reload
+    // 6. Arm MIDI Learn on Carrier, then click #panic-btn to verify immediate overtone mute, Learn disarm, and CC 120/123
+    await carrierLearnBtn.click();
+    await expect(carrierLearnBtn).toHaveClass(/learn-armed/);
+    await expect(midiLearnBtn).toHaveClass(/learn-armed/);
+    await expect(midiLearnBtn).toHaveText("MOVE FADER/KNOB FOR CARRIER");
+
+    await page.evaluate(() => {
+      window.__sentMidiMessages.length = 0;
+    });
+
+    await page.locator("#panic-btn").click();
+
+    await expect(overtoneBtn).toHaveText("OVERTONE 408.3Hz: OFF");
+    await expect(overtoneBtn).not.toHaveClass(/active/);
+    await expect(page.locator("#overtone-info")).toHaveText("16 WPM CW armed (80% trim) | muted");
+    await expect(page.locator("#audio-btn")).toHaveText("AUDIO: OFF (ARM DICHOTIC)");
+    await expect(page.locator("#audio-btn")).not.toHaveClass(/active/);
+    await expect(page.locator("#audio-info")).toHaveText("PANIC [ui:panic]: dichotic & overtone buses ramped to 0.0");
+    await expect(midiLearnBtn).toHaveText("MIDI LEARN: OFF");
+    await expect(midiLearnBtn).not.toHaveClass(/learn-armed/);
+    await expect(carrierLearnBtn).not.toHaveClass(/learn-armed/);
+    await expect(midiStatus).toHaveText("MIDI: PANIC reset (Learn OFF, All Sound Off)");
+
+    const sentAfterPanic = await page.evaluate(() => window.__sentMidiMessages);
+    expect(sentAfterPanic).toContainEqual([0xb0, 120, 0]);
+    expect(sentAfterPanic).toContainEqual([0xb0, 123, 0]);
+
+    // 7. Re-enable overtone voice and arm MIDI Learn on Delta, then press Escape to verify keyboard PANIC shortcut
+    await overtoneBtn.click();
+    await expect(overtoneBtn).toHaveText("OVERTONE 408.3Hz: ON");
+    await expect(overtoneBtn).toHaveClass(/active/);
+
+    await deltaLearnBtn.click();
+    await expect(deltaLearnBtn).toHaveClass(/learn-armed/);
+    await expect(midiLearnBtn).toHaveClass(/learn-armed/);
+    await expect(midiLearnBtn).toHaveText("MOVE FADER/KNOB FOR DELTA");
+
+    await page.keyboard.press("Escape");
+
+    await expect(overtoneBtn).toHaveText("OVERTONE 408.3Hz: OFF");
+    await expect(overtoneBtn).not.toHaveClass(/active/);
+    await expect(page.locator("#overtone-info")).toHaveText("16 WPM CW armed (80% trim) | muted");
+    await expect(page.locator("#audio-info")).toHaveText("PANIC [key:esc]: dichotic & overtone buses ramped to 0.0");
+    await expect(midiLearnBtn).toHaveText("MIDI LEARN: OFF");
+    await expect(midiLearnBtn).not.toHaveClass(/learn-armed/);
+    await expect(deltaLearnBtn).not.toHaveClass(/learn-armed/);
+    await expect(midiStatus).toHaveText("MIDI: PANIC reset (Learn OFF, All Sound Off)");
+
+    // 8. Verify persisted synth prefs & learned CC 77 axis map in localStorage before reload
     const storedBeforeReload = await page.evaluate(
       ([synthKey, midiKey]) => ({
         synth: JSON.parse(localStorage.getItem(synthKey) || "null"),
@@ -263,7 +327,7 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, Pitch
     });
     expect(storedBeforeReload.midi?.axes?.["cc:77"]).toBe("overtone");
 
-    // 7. Reload page and assert carrier, delta, pitch-pair ok lock, overtone trim, and CW keying restore
+    // 9. Reload page and assert carrier, delta, pitch-pair ok lock, overtone trim, and CW keying restore
     await page.reload({ waitUntil: "networkidle" });
 
     await expect(page.locator("#carrier-slider")).toHaveValue("216");
@@ -284,7 +348,7 @@ test.describe("T5-03: chladni_live.html WebGL2, HUD Controls, MIDI Rescan, Pitch
     await expect(page.locator("#overtone-gain-slider")).toHaveValue("40");
     await expect(page.locator("#overtone-gain-val")).toHaveText("40%");
 
-    // 8. Click #reset-synth-btn and assert localStorage key removal + default pitch-pair lock restoration
+    // 10. Click #reset-synth-btn and assert localStorage key removal + default pitch-pair lock restoration
     const resetTrip = waitForPostRoundTrip(
       page,
       (body) => body && Math.abs(Number(body.ubo_harmonic) - 136.1) < 0.05
