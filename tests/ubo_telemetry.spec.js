@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+import { test, expect } from '@playwright/test';
 
 test.describe('AROHA Matrix std140 UBO & Telemetry Pipeline', () => {
   test('should unlock portal and transmit UBO telemetry', async ({ page }) => {
