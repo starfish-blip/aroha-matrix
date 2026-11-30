@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -62,10 +62,10 @@
 
     <div class="row">
       <button id="audio-btn" type="button">AUDIO: OFF (ARM DICHOTIC)</button>
-      <button id="zenith-pitch-btn" type="button">ZENITH 136.1 / Î”4.0</button>
+      <button id="zenith-pitch-btn" type="button">ZENITH 136.1 / ÃŽâ€4.0</button>
       <button id="reset-synth-btn" type="button">RESET SYNTH</button>
       <button id="panic-btn" type="button" class="danger" title="Mute dichotic and overtone buses, stop CW keying, and reset MIDI Learn (Esc or Oxygen 61 Stop CC 116/118)">PANIC (MUTE / STOP)</button>
-      <span id="audio-info">134.10 Hz L | 138.10 Hz R (Î” 4.00 Hz)</span>
+      <span id="audio-info">134.10 Hz L | 138.10 Hz R (ÃŽâ€ 4.00 Hz)</span>
     </div>
 
     <div class="row">
@@ -75,7 +75,7 @@
       <input id="overtone-gain-slider" type="range" min="0" max="100" step="1" value="35" />
       <span id="overtone-gain-val">35%</span>
       <button type="button" class="axis-learn-btn" data-axis="overtone">LEARN CC</button>
-      <span id="overtone-info">3rd harmonic (136.1 × 3) | independent bus</span>
+      <span id="overtone-info">3rd harmonic (136.1 Ã— 3) | independent bus</span>
     </div>
 
     <div class="row">
@@ -531,7 +531,7 @@
         overtoneInfo.textContent =
           morseKeyingMode === "cw"
             ? `16 WPM CW armed (${trimPct}% trim) | muted`
-            : `3rd harmonic (136.1 × 3, ${trimPct}% trim) | muted`;
+            : `3rd harmonic (136.1 Ã— 3, ${trimPct}% trim) | muted`;
         return;
       }
 
@@ -571,9 +571,9 @@
       syncPitchComparisonHud();
 
       if (audioRunning) {
-        audioInfo.textContent = `${leftHz.toFixed(2)} Hz L | ${rightHz.toFixed(2)} Hz R (Î” ${deltaHz.toFixed(2)} Hz)`;
+        audioInfo.textContent = `${leftHz.toFixed(2)} Hz L | ${rightHz.toFixed(2)} Hz R (ÃŽâ€ ${deltaHz.toFixed(2)} Hz)`;
       } else {
-        audioInfo.textContent = `armed ${leftHz.toFixed(2)}L / ${rightHz.toFixed(2)}R (Î” ${deltaHz.toFixed(2)} Hz)`;
+        audioInfo.textContent = `armed ${leftHz.toFixed(2)}L / ${rightHz.toFixed(2)}R (ÃŽâ€ ${deltaHz.toFixed(2)} Hz)`;
       }
 
       if (audioCtx && oscLeft && oscRight) {
@@ -938,7 +938,7 @@
         deltaHz = DELTA_MIN + norm * (DELTA_MAX - DELTA_MIN);
         saveSynthPrefs();
         syncAudioFrequencies(0.035);
-        midiStatusEl.textContent = `MIDI ${ccKey} -> delta Î” ${deltaHz.toFixed(2)} Hz`;
+        midiStatusEl.textContent = `MIDI ${ccKey} -> delta ÃŽâ€ ${deltaHz.toFixed(2)} Hz`;
       } else if (axisId === "overtone") {
         overtoneTrim = norm;
         saveSynthPrefs();
@@ -1041,7 +1041,7 @@
       const inputs = Array.from(access.inputs.values());
       if (inputs.length === 0) {
         midiStatusEl.textContent = manualScan
-          ? "MIDI: rescan complete â€” no controller detected"
+          ? "MIDI: rescan complete Ã¢â‚¬â€ no controller detected"
           : "MIDI: no controller detected";
         midiPortDetailsEl.textContent = "PORT: none (0/0 in)";
         midiPortDetailsEl.className = "pill warn";
@@ -1183,5 +1183,129 @@ void main() {
 
     requestAnimationFrame(render);
   </script>
+<script>
+/* AROHA_OXYGEN61_CC_INTERP_START */
+(() => {
+  const DEFAULT_STATE = {
+    carrierHz: 261.63,
+    targetCarrierHz: 261.63,
+    minCarrierHz: 136.1,
+    maxCarrierHz: 523.25,
+    deltaHz: 4.0,
+    targetDeltaHz: 4.0,
+    minDeltaHz: 0.5,
+    maxDeltaHz: 40.0,
+    harmonicFactor: 1.0,
+    targetHarmonicFactor: 1.0,
+    tauSec: 0.08,
+    ccCarrier: 74,
+    ccDelta: 71,
+    ccHarmonic: 75
+  };
+
+  const state = window.__arohaCcState || { ...DEFAULT_STATE };
+  window.__arohaCcState = state;
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const mapCc = (ccVal, lo, hi) => lo + (clamp(ccVal, 0, 127) / 127) * (hi - lo);
+
+  function applyCcMessage(cc, value) {
+    const v = clamp(Number(value), 0, 127);
+    if (cc === state.ccCarrier) {
+      state.targetCarrierHz = mapCc(v, state.minCarrierHz, state.maxCarrierHz);
+    } else if (cc === state.ccDelta) {
+      state.targetDeltaHz = mapCc(v, state.minDeltaHz, state.maxDeltaHz);
+    } else if (cc === state.ccHarmonic) {
+      // Snap or step harmonic ratio smoothly across fundamental & integer harmonics (1x..4x)
+      state.targetHarmonicFactor = 1.0 + Math.round((v / 127) * 3);
+    }
+    window.dispatchEvent(new CustomEvent("aroha:cc-target-updated", { detail: { ...state } }));
+  }
+
+  window.addEventListener("aroha:midi-cc", (ev) => {
+    const d = ev.detail || {};
+    if (typeof d.cc === "number" && typeof d.value === "number") {
+      applyCcMessage(d.cc, d.value);
+    }
+  });
+
+  window.addEventListener("aroha:dichotic-update", (ev) => {
+    const d = ev.detail || {};
+    if (typeof d.carrierHz === "number") state.targetCarrierHz = clamp(d.carrierHz, state.minCarrierHz, state.maxCarrierHz);
+    if (typeof d.deltaHz === "number") state.targetDeltaHz = clamp(d.deltaHz, state.minDeltaHz, state.maxDeltaHz);
+  });
+
+  async function initWebMidi() {
+    if (!navigator.requestMIDIAccess) return;
+    try {
+      const access = await navigator.requestMIDIAccess({ sysex: false });
+      const bindInputs = () => {
+        for (const input of access.inputs.values()) {
+          input.onmidimessage = (msg) => {
+            const [status, data1, data2] = msg.data || [];
+            const msgType = status & 0xf0;
+            // Control Change (0xB0)
+            if (msgType === 0xb0) {
+              applyCcMessage(data1, data2);
+            }
+          };
+        }
+      };
+      bindInputs();
+      access.onstatechange = bindInputs;
+    } catch (_err) {
+      // Web MIDI unavailable or permission declined; custom events still work
+    }
+  }
+
+  function pushAudioParams(carrierHz, deltaHz, harmonicFactor) {
+    const leftHz = carrierHz * harmonicFactor;
+    const rightHz = (carrierHz + deltaHz) * harmonicFactor;
+
+    const audio = window.__arohaAudio || window.arohaAudio;
+    if (audio) {
+      if (audio.leftOsc && audio.leftOsc.frequency) {
+        audio.leftOsc.frequency.setTargetAtTime(leftHz, audio.ctx ? audio.ctx.currentTime : 0, 0.02);
+      }
+      if (audio.rightOsc && audio.rightOsc.frequency) {
+        audio.rightOsc.frequency.setTargetAtTime(rightHz, audio.ctx ? audio.ctx.currentTime : 0, 0.02);
+      }
+      if (typeof audio.setFrequencies === "function") {
+        audio.setFrequencies(leftHz, rightHz, deltaHz);
+      }
+    }
+  }
+
+  let lastTs = performance.now();
+  function tickInterpolation(now) {
+    const dt = Math.min(0.1, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+
+    // Exponential smoothing alpha = 1 - exp(-dt / tau)
+    const alpha = 1 - Math.exp(-dt / Math.max(0.01, state.tauSec));
+
+    state.carrierHz += (state.targetCarrierHz - state.carrierHz) * alpha;
+    state.deltaHz += (state.targetDeltaHz - state.deltaHz) * alpha;
+    state.harmonicFactor += (state.targetHarmonicFactor - state.harmonicFactor) * alpha;
+
+    pushAudioParams(state.carrierHz, state.deltaHz, state.harmonicFactor);
+
+    window.__arohaTelemetryOverride = {
+      ...(window.__arohaTelemetryOverride || {}),
+      carrierHz: Number(state.carrierHz.toFixed(4)),
+      deltaHz: Number(state.deltaHz.toFixed(4)),
+      harmonicFactor: Number(state.harmonicFactor.toFixed(4)),
+      leftHz: Number((state.carrierHz * state.harmonicFactor).toFixed(4)),
+      rightHz: Number(((state.carrierHz + state.deltaHz) * state.harmonicFactor).toFixed(4))
+    };
+
+    requestAnimationFrame(tickInterpolation);
+  }
+
+  initWebMidi();
+  requestAnimationFrame(tickInterpolation);
+})();
+/* AROHA_OXYGEN61_CC_INTERP_END */
+</script>
 </body>
 </html>
