@@ -3,15 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AROHA Live Chladni UBO</title>
+  <title>AROHA Live Chladni UBO + Control HUD</title>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #05070a; overflow: hidden; font-family: monospace; color: #d8f3ff; }
     canvas { display: block; width: 100vw; height: 100vh; }
     #hud {
-      position: fixed; top: 12px; left: 12px; padding: 10px 14px;
-      background: rgba(5, 10, 18, 0.78); border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 6px; font-size: 12px; line-height: 1.5; pointer-events: none;
+      position: fixed; top: 12px; left: 12px; right: 12px; max-width: 620px; padding: 10px 14px;
+      background: rgba(5, 10, 18, 0.84); border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px; font-size: 12px; line-height: 1.55;
+      pointer-events: none; user-select: none;
     }
+    .row { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: auto; }
+    button {
+      background: rgba(14, 116, 144, 0.32); color: #e0f2fe;
+      border: 1px solid rgba(56, 189, 248, 0.5); border-radius: 4px;
+      padding: 5px 10px; font-family: monospace; font-size: 12px; cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    button:hover { background: rgba(14, 116, 144, 0.58); }
+    button.active { background: rgba(22, 163, 74, 0.35); border-color: #4ade80; color: #bbf7d0; }
+    button.amber { background: rgba(217, 119, 6, 0.32); border-color: #fbbf24; color: #fde68a; }
     .ok { color: #4ade80; }
     .warn { color: #fbbf24; }
     .err { color: #f87171; }
@@ -20,8 +31,22 @@
 <body>
   <canvas id="gl"></canvas>
   <div id="hud">
-    <div><strong>AROHA UBO STREAM</strong> | <span id="status" class="warn">init</span></div>
+    <div><strong>AROHA UBO STREAM</strong> | <span id="status" class="warn">init</span> | <span id="post-status">ready</span></div>
     <div id="metrics">waiting for telemetry...</div>
+
+    <div class="row" id="mode-controls">
+      <span>EIGENMODES:</span>
+      <button type="button" class="mode-btn" data-mode="5,7">[5, 7]</button>
+      <button type="button" class="mode-btn" data-mode="6,8">[6, 8]</button>
+      <button type="button" class="mode-btn" data-mode="7,9">[7, 9]</button>
+      <button type="button" class="mode-btn" data-mode="4,9">[4, 9]</button>
+      <button type="button" id="lock-btn" class="active">LOCK: ON</button>
+    </div>
+
+    <div class="row">
+      <button id="audio-btn" type="button">AUDIO: OFF (ARM 134.1L / 138.1R)</button>
+      <span id="audio-info">Δ 4.0 Hz binaural | carrier 136.1 Hz</span>
+    </div>
   </div>
 
   <script type="module">
@@ -30,15 +55,168 @@
 
     const canvas = document.getElementById("gl");
     const statusEl = document.getElementById("status");
+    const postStatusEl = document.getElementById("post-status");
     const metricsEl = document.getElementById("metrics");
-    const gl = canvas.getContext("webgl2", { antialias: false });
+    const lockBtn = document.getElementById("lock-btn");
+    const modeButtons = Array.from(document.querySelectorAll(".mode-btn"));
+    const audioBtn = document.getElementById("audio-btn");
+    const audioInfo = document.getElementById("audio-info");
 
+    const gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) {
       statusEl.textContent = "WebGL2 unavailable";
       statusEl.className = "err";
       throw new Error("WebGL2 unavailable");
     }
 
+    const apiHost = window.location.hostname || "100.64.150.117";
+    const apiBase = `http://${apiHost}:8000`;
+    const streamUrl = `${apiBase}/api/v1/portal/telemetry/stream`;
+    const statePostUrl = `${apiBase}/api/v1/portal/telemetry/state`;
+
+    // Track live state so partial UI toggles preserve active parameters
+    let currentState = {
+      resonance: 0.85,
+      unlocked: true,
+      chladni_mode: [5, 7],
+      focus_state: 12,
+      harmonic_lock: true,
+      ubo_harmonic: 449.5,
+    };
+
+    function syncHudControls() {
+      const activeKey = `${currentState.chladni_mode[0]},${currentState.chladni_mode[1]}`;
+      for (const btn of modeButtons) {
+        btn.classList.toggle("active", btn.dataset.mode === activeKey);
+      }
+
+      if (currentState.harmonic_lock) {
+        lockBtn.textContent = "LOCK: ON (CYAN)";
+        lockBtn.classList.add("active");
+        lockBtn.classList.remove("amber");
+      } else {
+        lockBtn.textContent = "LOCK: OFF (AMBER)";
+        lockBtn.classList.remove("active");
+        lockBtn.classList.add("amber");
+      }
+    }
+
+    async function postTelemetryState(patch) {
+      const payload = {
+        chladni_mode: patch.chladni_mode ?? currentState.chladni_mode,
+        focus_state: patch.focus_state ?? currentState.focus_state,
+        harmonic_lock: patch.harmonic_lock ?? currentState.harmonic_lock,
+        ubo_harmonic: patch.ubo_harmonic ?? currentState.ubo_harmonic,
+      };
+
+      postStatusEl.textContent = `POST [${payload.chladni_mode.join(",")}]...`;
+      postStatusEl.className = "warn";
+
+      try {
+        const res = await fetch(statePostUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          postStatusEl.textContent = `HTTP ${res.status}: ${errText.slice(0, 60)}`;
+          postStatusEl.className = "err";
+          return;
+        }
+
+        currentState = { ...currentState, ...payload };
+        syncHudControls();
+        postStatusEl.textContent = `synced [${payload.chladni_mode.join(",")}] lock=${payload.harmonic_lock}`;
+        postStatusEl.className = "ok";
+      } catch (err) {
+        postStatusEl.textContent = `POST err: ${err.message}`;
+        postStatusEl.className = "err";
+      }
+    }
+
+    for (const btn of modeButtons) {
+      btn.addEventListener("click", () => {
+        const [m, n] = btn.dataset.mode.split(",").map(Number);
+        postTelemetryState({ chladni_mode: [m, n] });
+      });
+    }
+
+    lockBtn.addEventListener("click", () => {
+      postTelemetryState({ harmonic_lock: !currentState.harmonic_lock });
+    });
+
+    // --- Hard-Split Dichotic Web Audio Engine (Zenith-26 Preset) ---
+    const LEFT_HZ = 134.1;
+    const RIGHT_HZ = 138.1;
+    const BASE_GAIN = 0.14;
+
+    let audioCtx = null;
+    let masterGain = null;
+    let audioRunning = false;
+
+    function computeTargetGain() {
+      if (!audioRunning || !currentState.unlocked) return 0.0;
+      const clampedRes = Math.min(Math.max(currentState.resonance, 0.0), 1.0);
+      return BASE_GAIN * (0.45 + 0.55 * clampedRes);
+    }
+
+    function syncAudioGain() {
+      if (!audioCtx || !masterGain) return;
+      masterGain.gain.setTargetAtTime(computeTargetGain(), audioCtx.currentTime, 0.08);
+    }
+
+    async function toggleDichoticAudio() {
+      if (!audioCtx) {
+        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextCtor();
+
+        const oscLeft = audioCtx.createOscillator();
+        const oscRight = audioCtx.createOscillator();
+        oscLeft.type = "sine";
+        oscRight.type = "sine";
+        oscLeft.frequency.value = LEFT_HZ;
+        oscRight.frequency.value = RIGHT_HZ;
+
+        const merger = audioCtx.createChannelMerger(2);
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.0;
+
+        oscLeft.connect(merger, 0, 0);
+        oscRight.connect(merger, 0, 1);
+        merger.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+
+        oscLeft.start();
+        oscRight.start();
+      }
+
+      if (audioCtx.state === "suspended") {
+        await audioCtx.resume();
+      }
+
+      audioRunning = !audioRunning;
+      syncAudioGain();
+
+      if (audioRunning) {
+        audioBtn.textContent = "AUDIO: LIVE (MUTE)";
+        audioBtn.classList.add("active");
+        audioInfo.textContent = `${LEFT_HZ} Hz L | ${RIGHT_HZ} Hz R (Δ 4.0 Hz)`;
+      } else {
+        audioBtn.textContent = "AUDIO: MUTED (UNMUTE)";
+        audioBtn.classList.remove("active");
+        audioInfo.textContent = "output ramped to 0.0";
+      }
+    }
+
+    audioBtn.addEventListener("click", () => {
+      toggleDichoticAudio().catch((err) => {
+        audioInfo.textContent = `audio err: ${err.message}`;
+      });
+    });
+
+    // --- WebGL2 Setup ---
     const vertSrc = `#version 300 es
 precision highp float;
 const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
@@ -83,10 +261,7 @@ void main() {
 
     gl.useProgram(program);
     const uboBuffer = initArohaUBO(gl, program);
-
-    // Auto-target local or Tailscale FastAPI host
-    const apiHost = window.location.hostname || "100.64.150.117";
-    const streamUrl = `http://${apiHost}:8000/api/v1/portal/telemetry/stream`;
+    syncHudControls();
 
     connectArohaTelemetryStream({
       url: streamUrl,
@@ -95,9 +270,20 @@ void main() {
         statusEl.className = state === "open" ? "ok" : (state === "reconnecting" ? "warn" : "err");
       },
       onFrame(f) {
-        const mode = Array.isArray(f.chladni_mode) ? f.chladni_mode.join(",") : "-";
+        currentState.resonance = Number(f.resonance ?? currentState.resonance);
+        currentState.unlocked = Boolean(f.unlocked);
+        if (Array.isArray(f.chladni_mode) && f.chladni_mode.length >= 2) {
+          currentState.chladni_mode = [Number(f.chladni_mode[0]), Number(f.chladni_mode[1])];
+        }
+        if (f.focus_state !== undefined) currentState.focus_state = Number(f.focus_state);
+        if (f.harmonic_lock !== undefined) currentState.harmonic_lock = Boolean(f.harmonic_lock);
+        if (f.ubo_harmonic !== undefined) currentState.ubo_harmonic = Number(f.ubo_harmonic);
+
+        syncHudControls();
+        syncAudioGain();
+
         metricsEl.textContent =
-          `res=${Number(f.resonance).toFixed(4)} | hz=${f.ubo_harmonic} | mode=[${mode}] | focus=${f.focus_state} | lock=${f.harmonic_lock}`;
+          `res=${currentState.resonance.toFixed(4)} | hz=${currentState.ubo_harmonic} | mode=[${currentState.chladni_mode.join(",")}] | focus=${currentState.focus_state} | lock=${currentState.harmonic_lock}`;
       },
     });
 
