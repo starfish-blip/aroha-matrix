@@ -1,0 +1,104 @@
+name: AROHA Telemetry & T5-03 E2E
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public/chladni_live.html"
+      - "tests/T5-03/**"
+      - "scripts/**"
+      - ".github/workflows/aroha-telemetry-e2e.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      log_path:
+        description: "Optional path to a telemetry .jsonl log file to validate"
+        required: false
+        default: ""
+      strict_missing:
+        description: "Fail CI if optional telemetry/lunar/UBO fields are missing"
+        required: false
+        default: "false"
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies and Playwright Chromium
+        run: |
+          if (Test-Path "package-lock.json") {
+            npm ci
+          } else {
+            npm install
+          }
+          npx playwright install --with-deps chromium
+
+      - name: Validate captured telemetry JSONL log
+        env:
+          LOG_PATH: ${{ inputs.log_path }}
+          STRICT_MISSING: ${{ inputs.strict_missing }}
+        run: |
+          $validatorScript = "scripts/validate-telemetry-jsonl.ps1"
+          $argsList = @()
+          if ($env:LOG_PATH) {
+            $argsList += @("-LogPath", $env:LOG_PATH)
+          }
+          if ($env:STRICT_MISSING -eq "true") {
+            $argsList += "-StrictMissingFields"
+          }
+
+          pwsh -NoProfile -ExecutionPolicy Bypass -File $validatorScript @argsList
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Run T5-03 Playwright test suite
+        env:
+          AROHA_URL: "http://127.0.0.1:3013/chladni_live.html"
+        run: |
+          $serverProc = $null
+          try {
+            if (Test-Path "server.js") {
+              $serverProc = Start-Process -FilePath "node" -ArgumentList "server.js" -PassThru -NoNewWindow
+            } elseif (Test-Path "app.js") {
+              $serverProc = Start-Process -FilePath "node" -ArgumentList "app.js" -PassThru -NoNewWindow
+            } else {
+              $serverProc = Start-Process -FilePath "npx" -ArgumentList @("http-server", "public", "-p", "3013", "-a", "127.0.0.1", "--silent") -PassThru -NoNewWindow
+            }
+
+            $ready = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              try {
+                $r = Invoke-WebRequest -Uri $env:AROHA_URL -UseBasicParsing -TimeoutSec 2
+                if ($r.StatusCode -eq 200) { $ready = $true; break }
+              } catch {
+                Start-Sleep -Milliseconds 500
+              }
+            }
+            if (-not $ready) {
+              throw "Timed out waiting for $($env:AROHA_URL) on port 3013."
+            }
+
+            npx playwright test tests/T5-03
+            if ($LASTEXITCODE -ne 0) {
+              exit $LASTEXITCODE
+            }
+          } finally {
+            if ($serverProc -and -not $serverProc.HasExited) {
+              Stop-Process -Id $serverProc.Id -Force -ErrorAction SilentlyContinue
+            }
+          }

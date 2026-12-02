@@ -1307,5 +1307,218 @@ void main() {
 })();
 /* AROHA_OXYGEN61_CC_INTERP_END */
 </script>
+<script>
+// === AROHA_CC_FADERS_START ===
+(() => {
+  const PREFS_KEY = "aroha_chladni_synth_prefs_v1";
+  const DEFAULT_CC = { ccCarrier: 74, ccDelta: 71 };
+  const RAMP_TAU = 0.02;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const mapCarrierHz = (ccVal) => 68.05 + (clamp(ccVal, 0, 127) / 127) * (272.2 - 68.05);
+  const mapDeltaHz   = (ccVal) => 0.50  + (clamp(ccVal, 0, 127) / 127) * (40.00 - 0.50);
+  let armedTarget = null;
+  let saveTimer = null;
+  let lastTelemTs = 0;
+  function loadPrefs() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+      return {
+        ...parsed,
+        ccCarrier: Number.isInteger(parsed.ccCarrier) ? parsed.ccCarrier : DEFAULT_CC.ccCarrier,
+        ccDelta:   Number.isInteger(parsed.ccDelta)   ? parsed.ccDelta   : DEFAULT_CC.ccDelta,
+      };
+    } catch {
+      return { ...DEFAULT_CC };
+    }
+  }
+  function persistPrefs(patch) {
+    const next = { ...loadPrefs(), ...patch };
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+      } catch (err) {
+        console.warn("[AROHA CC] Failed saving prefs:", err);
+      }
+    }, 120);
+    return next;
+  }
+  function findControl(selectors) {
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (el) return el;
+    }
+    return null;
+  }
+  function applyCarrierHz(hz, ccVal) {
+    const val = clamp(hz, 20, 2000);
+    const ctx = window.audioCtx || window.arohaAudioCtx || null;
+    const leftOsc  = window.leftOsc  || window.carrierLeftOsc  || null;
+    const rightOsc = window.rightOsc || window.carrierRightOsc || null;
+    const deltaEl  = findControl(["#delta-hz", "#binaural-delta", "[data-role='delta-hz']"]);
+    const deltaVal = deltaEl ? (parseFloat(deltaEl.value) || 4.0) : (window.arohaDeltaHz || 4.0);
+    window.arohaCarrierHz = val;
+    if (ctx && typeof ctx.currentTime === "number") {
+      if (leftOsc && leftOsc.frequency && typeof leftOsc.frequency.setTargetAtTime === "function") {
+        leftOsc.frequency.setTargetAtTime(val - deltaVal / 2, ctx.currentTime, RAMP_TAU);
+      }
+      if (rightOsc && rightOsc.frequency && typeof rightOsc.frequency.setTargetAtTime === "function") {
+        rightOsc.frequency.setTargetAtTime(val + deltaVal / 2, ctx.currentTime, RAMP_TAU);
+      }
+    }
+    const inputEl = findControl(["#carrier-hz", "#carrier-input", "input[name='carrierHz']", "[data-control='carrier']"]);
+    if (inputEl && document.activeElement !== inputEl) {
+      inputEl.value = val.toFixed(2);
+      inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    const labelEl = findControl(["#carrier-readout", "#carrier-hz-val", "[data-readout='carrier']"]);
+    if (labelEl) {
+      labelEl.textContent = ccVal !== undefined ? `${val.toFixed(2)} Hz (CC ${ccVal})` : `${val.toFixed(2)} Hz`;
+    }
+  }
+  function applyDeltaHz(hz, ccVal) {
+    const val = clamp(hz, 0.1, 60);
+    const ctx = window.audioCtx || window.arohaAudioCtx || null;
+    const leftOsc  = window.leftOsc  || window.carrierLeftOsc  || null;
+    const rightOsc = window.rightOsc || window.carrierRightOsc || null;
+    const carrierVal = window.arohaCarrierHz || 136.1;
+    window.arohaDeltaHz = val;
+    if (ctx && typeof ctx.currentTime === "number") {
+      if (leftOsc && leftOsc.frequency && typeof leftOsc.frequency.setTargetAtTime === "function") {
+        leftOsc.frequency.setTargetAtTime(carrierVal - val / 2, ctx.currentTime, RAMP_TAU);
+      }
+      if (rightOsc && rightOsc.frequency && typeof rightOsc.frequency.setTargetAtTime === "function") {
+        rightOsc.frequency.setTargetAtTime(carrierVal + val / 2, ctx.currentTime, RAMP_TAU);
+      }
+    }
+    const inputEl = findControl(["#delta-hz", "#binaural-delta", "input[name='deltaHz']", "[data-control='delta']"]);
+    if (inputEl && document.activeElement !== inputEl) {
+      inputEl.value = val.toFixed(2);
+      inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    const labelEl = findControl(["#delta-readout", "#delta-hz-val", "[data-readout='delta']"]);
+    if (labelEl) {
+      labelEl.textContent = ccVal !== undefined ? `${val.toFixed(2)} Hz (CC ${ccVal})` : `${val.toFixed(2)} Hz`;
+    }
+  }
+  function postHarmonicTelemetry() {
+    const now = performance.now();
+    if (now - lastTelemTs < 75) return;
+    lastTelemTs = now;
+    const payload = {
+      source: "ubo_harmonic",
+      carrier_hz: window.arohaCarrierHz ?? 136.1,
+      delta_hz: window.arohaDeltaHz ?? 4.0,
+      ts: Date.now()
+    };
+    fetch("/api/v1/portal/telemetry/state", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+  }
+  function refreshLearnBadges() {
+    const prefs = loadPrefs();
+    const cBtn = findControl(["#midi-learn-carrier", "[data-midi-learn='carrier']"]);
+    const dBtn = findControl(["#midi-learn-delta", "[data-midi-learn='delta']"]);
+    if (cBtn) {
+      cBtn.textContent = armedTarget === "carrier" ? "Listening (CC)..." : `Learn Carrier (CC ${prefs.ccCarrier})`;
+    }
+    if (dBtn) {
+      dBtn.textContent = armedTarget === "delta" ? "Listening (CC)..." : `Learn Delta (CC ${prefs.ccDelta})`;
+    }
+  }
+  function wireLearnButtons() {
+    const cBtn = findControl(["#midi-learn-carrier", "[data-midi-learn='carrier']"]);
+    const dBtn = findControl(["#midi-learn-delta", "[data-midi-learn='delta']"]);
+    if (cBtn && !cBtn.dataset.arohaBound) {
+      cBtn.dataset.arohaBound = "1";
+      cBtn.addEventListener("click", () => {
+        armedTarget = armedTarget === "carrier" ? null : "carrier";
+        refreshLearnBadges();
+      });
+    }
+    if (dBtn && !dBtn.dataset.arohaBound) {
+      dBtn.dataset.arohaBound = "1";
+      dBtn.addEventListener("click", () => {
+        armedTarget = armedTarget === "delta" ? null : "delta";
+        refreshLearnBadges();
+      });
+    }
+    refreshLearnBadges();
+  }
+  function handleCcMessage(data) {
+    if (!data || data.length < 3) return;
+    const status = data[0] & 0xf0;
+    if (status !== 0xb0) return;
+    const ccNum = data[1];
+    const ccVal = data[2];
+    if (ccNum === 116 || ccNum === 118) {
+      armedTarget = null;
+      refreshLearnBadges();
+      return;
+    }
+    if (armedTarget === "carrier") {
+      persistPrefs({ ccCarrier: ccNum });
+      armedTarget = null;
+      refreshLearnBadges();
+    } else if (armedTarget === "delta") {
+      persistPrefs({ ccDelta: ccNum });
+      armedTarget = null;
+      refreshLearnBadges();
+    }
+    const prefs = loadPrefs();
+    if (ccNum === prefs.ccCarrier) {
+      applyCarrierHz(mapCarrierHz(ccVal), ccVal);
+      postHarmonicTelemetry();
+    } else if (ccNum === prefs.ccDelta) {
+      applyDeltaHz(mapDeltaHz(ccVal), ccVal);
+      postHarmonicTelemetry();
+    }
+  }
+  function hookMidiAccess() {
+    if (!navigator.requestMIDIAccess || window.__arohaCcHooked) return;
+    window.__arohaCcHooked = true;
+    const origRequest = navigator.requestMIDIAccess.bind(navigator);
+    navigator.requestMIDIAccess = async (opts) => {
+      const access = await origRequest(opts);
+      const attach = () => {
+        for (const input of access.inputs.values()) {
+          if (input.__arohaCcAttached) continue;
+          input.__arohaCcAttached = true;
+          const prevHandler = input.onmidimessage;
+          input.onmidimessage = (ev) => {
+            handleCcMessage(ev.data);
+            if (typeof prevHandler === "function") prevHandler.call(input, ev);
+          };
+        }
+      };
+      attach();
+      access.addEventListener("statechange", attach);
+      return access;
+    };
+  }
+  window.ArohaCcFaders = {
+    handleCcMessage,
+    mapCarrierHz,
+    mapDeltaHz,
+    applyCarrierHz,
+    applyDeltaHz,
+    loadPrefs,
+    persistPrefs
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      wireLearnButtons();
+      hookMidiAccess();
+    });
+  } else {
+    wireLearnButtons();
+    hookMidiAccess();
+  }
+})();
+// === AROHA_CC_FADERS_END ===
+</script>
 </body>
 </html>
+
