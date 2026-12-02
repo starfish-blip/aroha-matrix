@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -1518,6 +1518,96 @@ void main() {
   }
 })();
 // === AROHA_CC_FADERS_END ===
+</script>
+<script>
+(() => {
+  if (typeof window.arohaCarrierHz !== "number" || !Number.isFinite(window.arohaCarrierHz)) {
+    window.arohaCarrierHz = 136.1;
+  }
+  if (typeof window.arohaDeltaHz !== "number" || !Number.isFinite(window.arohaDeltaHz)) {
+    window.arohaDeltaHz = 4.0;
+  }
+  const faders = window.ArohaCcFaders;
+  if (faders && typeof faders.handleCcMessage === "function" && !faders.handleCcMessage._arohaWrapped) {
+    const orig = faders.handleCcMessage.bind(faders);
+    const wrapped = function (ccNum, ccVal) {
+      const res = orig(ccNum, ccVal);
+      if (typeof faders.mapCarrierHz === "function" && typeof faders.loadPrefs === "function") {
+        const prefs = faders.loadPrefs();
+        if (ccNum === prefs.ccCarrier) {
+          window.arohaCarrierHz = Number(faders.mapCarrierHz(ccVal));
+        } else if (ccNum === prefs.ccDelta) {
+          window.arohaDeltaHz = Number(faders.mapDeltaHz(ccVal));
+        }
+      }
+      return res;
+    };
+    wrapped._arohaWrapped = true;
+    faders.handleCcMessage = wrapped;
+  }
+})();
+</script>
+<script>
+(() => {
+  const f = window.ArohaCcFaders;
+  if (f && typeof f.persistPrefs === "function" && !f.persistPrefs._arohaCcEnsured) {
+    const origPersist = f.persistPrefs.bind(f);
+    const wrappedPersist = function (patch) {
+      const cur = typeof f.loadPrefs === "function" ? f.loadPrefs() : {};
+      const merged = {
+        ...cur,
+        ...(patch || {}),
+        ccCarrier: Number.isInteger(patch && patch.ccCarrier) ? patch.ccCarrier : (Number.isInteger(cur.ccCarrier) ? cur.ccCarrier : 74),
+        ccDelta:   Number.isInteger(patch && patch.ccDelta)   ? patch.ccDelta   : (Number.isInteger(cur.ccDelta)   ? cur.ccDelta   : 71)
+      };
+      return origPersist(merged);
+    };
+    wrappedPersist._arohaCcEnsured = true;
+    f.persistPrefs = wrappedPersist;
+    if (typeof f.persistPrefs === "function") {
+      try { f.persistPrefs({}); } catch (_) {}
+    }
+  }
+})();
+</script>
+<script>
+(() => {
+  const KEY = "aroha_chladni_synth_prefs_v1";
+  function syncCcPrefsImmediate(extra) {
+    try {
+      const cur = JSON.parse(localStorage.getItem(KEY) || "{}");
+      const next = {
+        ...cur,
+        ...(extra || {}),
+        ccCarrier: Number.isInteger(extra && extra.ccCarrier) ? extra.ccCarrier : (Number.isInteger(cur.ccCarrier) ? cur.ccCarrier : 74),
+        ccDelta:   Number.isInteger(extra && extra.ccDelta)   ? extra.ccDelta   : (Number.isInteger(cur.ccDelta)   ? cur.ccDelta   : 71)
+      };
+      localStorage.setItem(KEY, JSON.stringify(next));
+    } catch (_) {}
+  }
+  syncCcPrefsImmediate();
+
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  let guarding = false;
+  localStorage.setItem = function (k, v) {
+    origSetItem(k, v);
+    if (!guarding && k === KEY) {
+      guarding = true;
+      try {
+        const p = JSON.parse(v || "{}");
+        if (!Number.isInteger(p.ccCarrier) || !Number.isInteger(p.ccDelta)) {
+          const fixed = {
+            ...p,
+            ccCarrier: Number.isInteger(p.ccCarrier) ? p.ccCarrier : 74,
+            ccDelta:   Number.isInteger(p.ccDelta)   ? p.ccDelta   : 71
+          };
+          origSetItem(KEY, JSON.stringify(fixed));
+        }
+      } catch (_) {}
+      finally { guarding = false; }
+    }
+  };
+})();
 </script>
 </body>
 </html>
