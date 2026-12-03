@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [string]$RepoPath = "C:\Users\terry\aroha-matrix",
+    [string]$RepoPath = "$(Split-Path -Parent $PSScriptRoot)",
     [string]$LiveBaseUrl = "https://starmaps13.com",
     [int]$ExpressPort = 3013,
     [int]$FastApiPort = 8000,

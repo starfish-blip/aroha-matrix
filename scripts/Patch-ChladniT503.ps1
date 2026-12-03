@@ -1,7 +1,7 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$htmlPath = "C:\Users\terry\aroha-matrix\public\chladni_live.html"
+$htmlPath = "$(Split-Path -Parent $PSScriptRoot)\public\chladni_live.html"
 $bakPath  = "$htmlPath.bak_$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 $raw      = [System.IO.File]::ReadAllText($htmlPath, [System.Text.Encoding]::UTF8)
 

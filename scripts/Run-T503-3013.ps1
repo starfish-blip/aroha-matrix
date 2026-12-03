@@ -1,6 +1,6 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
-Set-Location "C:\Users\terry\aroha-matrix"
+Set-Location "$(Split-Path -Parent $PSScriptRoot)"
 
 $specPath = ".\tests\T5-03_chladni_live_hud_verify.spec.mjs"
 $tmpSpec  = ".\tests\_t503_3013.spec.mjs"
