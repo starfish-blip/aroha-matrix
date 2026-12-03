@@ -31,9 +31,9 @@ app.add_middleware(
 portal_router = APIRouter(prefix="/api/v1/portal", tags=["portal"])
 
 STATE_FILE = Path(__file__).resolve().parent / "portal_gateway_state.json"
-VERIFIED_TOKEN = "aroha-33-verified"
-PHASE2_ZENITH_TOKEN = "aroha-zenith-26-master"
-PHASE3_CROWN_TOKEN = "aroha-crown-33-starmap"
+VERIFIED_TOKEN = os.getenv("AROHA_VERIFIED_TOKEN", "aroha-33-verified")
+PHASE2_ZENITH_TOKEN = os.getenv("AROHA_PHASE2_ZENITH_TOKEN", "aroha-zenith-26-master")
+PHASE3_CROWN_TOKEN = os.getenv("AROHA_PHASE3_CROWN_TOKEN", "aroha-crown-33-starmap")
 PHASE2_EIGENMODE_SEQUENCE = [[5, 7], [6, 8], [7, 9], [4, 9]]
 
 FOCUS_OFFSETS = {

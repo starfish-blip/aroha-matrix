@@ -5,8 +5,9 @@ const path = require('path');
 
 const app = express();
 const server = http.createServer(app);
+const HOST = process.env.HOST || '127.0.0.1';
 const PORT = process.env.PORT || 3013;
-const FASTAPI_URL = 'http://127.0.0.1:8000';
+const FASTAPI_URL = process.env.FASTAPI_URL || 'http://127.0.0.1:8000';
 
 // 1. Proxy /api/* requests without stripping the /api prefix (HPM v3 pathFilter)
 app.use(createProxyMiddleware({
@@ -26,9 +27,14 @@ const wsProxy = createProxyMiddleware({
 
 app.use('/ws', wsProxy);
 
-// 3. Handle WebSocket upgrade events explicitly on the HTTP server
+// 3. Handle WebSocket upgrade events explicitly on the HTTP server for /ws paths
 server.on('upgrade', (req, socket, head) => {
-    wsProxy.upgrade(req, socket, head);
+    const reqPath = (req.url || '').split('?')[0];
+    if (reqPath.startsWith('/ws')) {
+        wsProxy.upgrade(req, socket, head);
+    } else {
+        socket.destroy();
+    }
 });
 
 // 4. Serve static frontend assets
@@ -38,6 +44,6 @@ app.get('/health', (req, res) => {
     res.json({ status: 'healthy', proxy: 'active', target: FASTAPI_URL });
 });
 
-server.listen(PORT, () => {
-    console.log(`[Express] Gateway running on port ${PORT} -> Proxying API & WebSockets to ${FASTAPI_URL}`);
+server.listen(PORT, HOST, () => {
+    console.log(`[Express] Gateway running on http://${HOST}:${PORT} -> Proxying API & WebSockets to ${FASTAPI_URL}`);
 });

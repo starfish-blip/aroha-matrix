@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const BASE_URL = process.env.AROHA_BASE_URL || "http://127.0.0.1:8000";
-const PAGE_URL = `${BASE_URL}/public/chladni_live.html`;
+const PAGE_URL = (process.env.AROHA_BASE_URL || "http://127.0.0.1:3013") + "/chladni_live.html";
 const PREFS_KEY = "aroha_chladni_synth_prefs_v1";
 
 test.describe("T5-03 Chladni Live HUD, Web MIDI CC Faders, Panic Mute & Telemetry", () => {
