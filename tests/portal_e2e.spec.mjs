@@ -1,4 +1,6 @@
-import { test, expect } from '@playwright/test';
+﻿import { test, expect } from '@playwright/test';
+
+const BASE_URL = process.env.AROHA_BASE_URL || process.env.BASE_URL || 'http://127.0.0.1:3013';
 
 const EXPRESS_BASE = 'http://127.0.0.1:3013';
 const MARIMO_BASE = 'http://127.0.0.1:8085';
