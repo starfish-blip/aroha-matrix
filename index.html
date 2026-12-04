@@ -248,5 +248,29 @@
     drawMatrix();
     setInterval(drawMatrix, 1000);
   </script>
+<!-- AROHA Tier 3 Accept -> aroha_core Hook -->
+<script type="module">
+  import { handleAcceptToArohaCore } from './persist-handshake-core.js';
+
+  window.arohaAcceptToCore = handleAcceptToArohaCore;
+
+  document.addEventListener('click', (event) => {
+    const acceptBtn = event.target.closest('[data-aroha-accept], .handshake-accept-btn, #accept-handshake-btn');
+    if (!acceptBtn) return;
+
+    const card = acceptBtn.closest('[data-node-id], .handshake-card');
+    const nodeId = acceptBtn.dataset.nodeId || card?.dataset.nodeId || `node_${Date.now()}`;
+    const payloadText = card?.dataset.payload || card?.innerText?.trim() || nodeId;
+
+    handleAcceptToArohaCore({
+      id: nodeId,
+      payload: payloadText
+    });
+  });
+
+  window.addEventListener('aroha:tier3-persisted', (e) => {
+    console.log('[AROHA UI] Tier 3 persisted event:', e.detail);
+  });
+</script>
 </body>
 </html>
