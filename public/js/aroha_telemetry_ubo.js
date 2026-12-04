@@ -1,4 +1,4 @@
-export const UBO_BINDING_POINT = 0;
+﻿export const UBO_BINDING_POINT = 0;
 export const UBO_BYTE_LENGTH = 48; // 3 x vec4 (12 x float32)
 
 const uboData = new Float32Array(12);
@@ -50,7 +50,7 @@ export function packTelemetryFrame(frame) {
   uboData[7] = frame.unlocked ? 1.0 : 0.0;
 }
 
-export function uploadArohaUBO(gl, uboBuffer, nowMs, modeLerpRate = 4.5, resonanceLerpRate = 3.5) {
+export function uploadArohaUBO(gl, uboBuffer, nowMs, modeLerpRate = 6, resonanceLerpRate = 5) {
   const dt = lastNowMs === null ? 0.016 : Math.min(Math.max((nowMs - lastNowMs) * 0.001, 0.0), 0.1);
   lastNowMs = nowMs;
 
@@ -68,6 +68,9 @@ export function uploadArohaUBO(gl, uboBuffer, nowMs, modeLerpRate = 4.5, resonan
 
   uboData[8] = nowMs * 0.001;
   gl.bindBuffer(gl.UNIFORM_BUFFER, uboBuffer);
+    if (typeof window !== 'undefined' && typeof window.applyHudModesToUboFloat32 === 'function') {
+    window.applyHudModesToUboFloat32(uboData);
+  }
   gl.bufferSubData(gl.UNIFORM_BUFFER, 0, uboData);
   gl.bindBuffer(gl.UNIFORM_BUFFER, null);
 }

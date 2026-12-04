@@ -1,8 +1,8 @@
-import os
+﻿import os
 import uvicorn
 
 if __name__ == "__main__":
-    uvicorn.run("app:app", host=os.getenv("AROHA_FASTAPI_HOST", "127.0.0.1"), port=8000, log_level="info")
+    uvicorn.run("app:app", host=os.getenv("AROHA_FASTAPI_HOST", "0.0.0.0"), port=8000, log_level="info")
 
 # --- AROHA SSE Telemetry & UBO Bridge Endpoint ---
 import asyncio
