@@ -1188,6 +1188,11 @@ void main() {
 
     gl.useProgram(program);
     const uboBuffer = initArohaUBO(gl, program);
+    const uboFloat32 = typeof getUboView === "function" ? getUboView() : new Float32Array(12);
+    window.gl = gl;
+    window.__arohaUboBuffer = uboBuffer;
+    window.__arohaUboData = uboFloat32;
+    window.__arohaTelemetryUBO = { gl, buffer: uboBuffer, data: uboFloat32, float32: uboFloat32, target: gl.UNIFORM_BUFFER };
     syncHudControls();
     syncAudioFrequencies(0.01);
     syncOvertoneHud();
@@ -1219,6 +1224,21 @@ void main() {
     function render(now) {
       uploadArohaUBO(gl, uboBuffer, now);
       updateLiveCwHud();
+      if (window.ArohaCarrierMod && typeof window.ArohaCarrierMod.getState === "function" && window.__arohaUboData instanceof Float32Array) {
+        const modSt = window.ArohaCarrierMod.getState();
+        if (modSt && typeof modSt.carrierHz === "number" && Number.isFinite(modSt.carrierHz)) {
+          window.__arohaUboData[1] = modSt.carrierHz;
+        }
+        if (modSt && typeof modSt.amplitude === "number" && Number.isFinite(modSt.amplitude)) {
+          window.__arohaUboData[3] = modSt.amplitude;
+        }
+        if (window.__arohaUboBuffer) {
+          gl.bindBuffer(gl.UNIFORM_BUFFER, window.__arohaUboBuffer);
+          gl.bufferSubData(gl.UNIFORM_BUFFER, 0, window.__arohaUboData);
+          gl.bindBuffer(gl.UNIFORM_BUFFER, null);
+        }
+        window.__arohaUboSnapshot = Array.from(window.__arohaUboData);
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       requestAnimationFrame(render);
     }
@@ -1822,6 +1842,14 @@ void main() {
     }
     if (typeof state.resonanceGain === "number" && Number.isFinite(state.resonanceGain)) {
       arr[slots.resonanceGain] = state.resonanceGain;
+    }
+    const carrierSlot = (slots && typeof slots.carrierHz === "number") ? slots.carrierHz : 1;
+    const ampSlot = (slots && typeof slots.amplitude === "number") ? slots.amplitude : 3;
+    if (typeof state.carrierHz === "number" && Number.isFinite(state.carrierHz)) {
+      arr[carrierSlot] = state.carrierHz;
+    }
+    if (typeof state.amplitude === "number" && Number.isFinite(state.amplitude)) {
+      arr[ampSlot] = state.amplitude;
     }
 
     window.__arohaUboSnapshot = Array.from(arr);
