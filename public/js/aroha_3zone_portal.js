@@ -1,8 +1,50 @@
-import { PortalBinauralEngine } from '/js/portal_binaural.js';
+﻿import { PortalBinauralEngine } from '/js/portal_binaural.js';
 import { PortalUBOBridge } from '/js/portal_ubo_bridge.js';
 import { PortalInputRouter } from '/js/portal_input_router.js';
 
 const VERT_SRC = `#version 300 es
+
+layout(std140) uniform ArohaTelemetryUBO {
+  vec4 u_row0; // slots 0..3
+  vec4 u_row1; // slots 4..7
+  vec4 u_row2; // slots 8..11
+} aroha_ubo;
+
+#ifndef AROHA_UBO_SLOT_MACROS
+#define AROHA_UBO_SLOT_MACROS
+#define AROHA_TIME_SEC       aroha_ubo.u_row0.x
+#define AROHA_CARRIER_HZ     aroha_ubo.u_row0.y
+#define AROHA_BEAT_HZ        aroha_ubo.u_row0.z
+#define AROHA_AMPLITUDE      aroha_ubo.u_row0.w
+#define AROHA_MODE_M         aroha_ubo.u_row1.x
+#define AROHA_MODE_N         aroha_ubo.u_row1.y
+#define AROHA_DAMPING        aroha_ubo.u_row1.z
+#define AROHA_HARMONIC_MIX   aroha_ubo.u_row1.w
+#define AROHA_FOCUS_LEVEL    aroha_ubo.u_row2.x
+#define AROHA_RESONANCE_GAIN aroha_ubo.u_row2.y
+#define AROHA_AUX_PARAM0     aroha_ubo.u_row2.z
+#define AROHA_AUX_PARAM1     aroha_ubo.u_row2.w
+#endif
+
+#ifndef AROHA_CHLADNI_NODAL_FN
+#define AROHA_CHLADNI_NODAL_FN
+// Standing-wave Chladni eigenmode plate field:
+// cos(m * pi * x) * cos(n * pi * y) - cos(n * pi * x) * cos(m * pi * y)
+// Shaped into a sharp nodal ridge using AROHA_RESONANCE_GAIN.
+float arohaChladniNodalField(vec2 uvCentered) {
+  float m = max(0.5, AROHA_MODE_M);
+  float n = max(0.5, AROHA_MODE_N);
+  float gain = clamp(AROHA_RESONANCE_GAIN, 0.25, 32.0);
+  const float PI = 3.14159265359;
+  float mx = m * PI * uvCentered.x;
+  float ny = n * PI * uvCentered.y;
+  float nx = n * PI * uvCentered.x;
+  float my = m * PI * uvCentered.y;
+  float modeWave = cos(mx) * cos(ny) - cos(nx) * cos(my);
+  float nodalDist = abs(modeWave);
+  return exp(-nodalDist * nodalDist * gain * 12.0);
+}
+#endif
   in vec2 a_pos;
   out vec2 v_uv;
   void main() {
@@ -268,7 +310,7 @@ export class ArohaPortalHud extends HTMLElement {
         const sp = state.phase3_crown.synth_preset || {};
         crownBox.textContent =
           `Phase 3 Token : ${state.phase3_token}\n` +
-          `Star-Map      : ${sm.sector} (RA ${sm.ra_hours}h / Dec ${sm.dec_deg}°)\n` +
+          `Star-Map      : ${sm.sector} (RA ${sm.ra_hours}h / Dec ${sm.dec_deg}Â°)\n` +
           `Maramataka    : ${sm.maramataka_phase}\n` +
           `Synth Patch   : ${sp.dichotic_left_hz} / ${sp.dichotic_right_hz} Hz
 ` +
@@ -426,7 +468,7 @@ export class ArohaPortalHud extends HTMLElement {
         lastHudMs = nowMs;
         uboBox.textContent =
           `std140 ArohaHarmonicBlock\n` +
-          `mode=[${u[0]},${u[1]}] fc=${u[2].toFixed(1)}Hz Δf=${u[3].toFixed(2)}Hz\n` +
+          `mode=[${u[0]},${u[1]}] fc=${u[2].toFixed(1)}Hz Î”f=${u[3].toFixed(2)}Hz\n` +
           `rms=${u[4].toFixed(3)} phase=${u[6].toFixed(3)} focus=${u[8]}`;
       }
       this._rafId = requestAnimationFrame(loop);
@@ -438,3 +480,5 @@ export class ArohaPortalHud extends HTMLElement {
 if (!customElements.get('aroha-portal-hud')) {
   customElements.define('aroha-portal-hud', ArohaPortalHud);
 }
+
+

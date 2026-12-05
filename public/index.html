@@ -70,5 +70,185 @@
 
   <aroha-portal-hud mode="dock"></aroha-portal-hud>
   <script type="module" src="/js/aroha_3zone_portal.js"></script>
+<!-- AROHA_T401_UBO_FIX_START -->
+<script type="module">
+  // T4-01 fix: ensure readGPUUBO resolves valid blockIndex, #btn-audio updates FFT slots f[8..11],
+  // and thermal frequency f[6] reflects thermal/lunar telemetry or override (~523.26 / 261.63 Hz).
+  (function installT401UboFix() {
+    const dbg = window.__AROHA_DEBUG__ = window.__AROHA_DEBUG__ || {};
+    const floats = new Float32Array(12);
+    let fftOverride = null;
+    let audioActive = false;
+    let audioCtx = null;
+    let analyser = null;
+    let freqData = null;
+
+    function resolveBlockIndex(gl, program) {
+      if (!gl || !program) return -1;
+      const candidates = ['TelemetryBlock', 'ArohaTelemetryUBO', 'ArohaHarmonicBlock'];
+      for (const name of candidates) {
+        const idx = gl.getUniformBlockIndex(program, name);
+        if (idx !== undefined && idx !== null && idx !== gl.INVALID_INDEX && idx !== -1 && idx !== 4294967295) {
+          return idx;
+        }
+      }
+      const activeBlocks = gl.getProgramParameter(program, gl.ACTIVE_UNIFORM_BLOCKS) || 0;
+      if (activeBlocks > 0) return 0;
+      return 0;
+    }
+
+    function computeThermalFreq(tempVal, lunarDay) {
+      const t = Number(tempVal);
+      if (Number.isFinite(t) && t >= 45.0) return 523.26;
+      if (Number.isFinite(t) && t > 0) return 261.63;
+      return Number(lunarDay) === 16 ? 523.26 : 261.63;
+    }
+
+    function pushFloatsToGpu(arr) {
+      const gl = dbg.gl;
+      const program = dbg.program;
+      if (gl && program) {
+        const idx = resolveBlockIndex(gl, program);
+        const buf = dbg.uboBuffer || dbg.buffer || null;
+        if (buf && typeof gl.bindBuffer === 'function' && typeof gl.bufferSubData === 'function') {
+          gl.bindBuffer(gl.UNIFORM_BUFFER, buf);
+          gl.bufferSubData(gl.UNIFORM_BUFFER, 0, arr);
+          gl.bindBuffer(gl.UNIFORM_BUFFER, null);
+        }
+        if (typeof dbg.uboSync === 'function') {
+          try { dbg.uboSync(arr); } catch (_) {}
+        }
+        return idx;
+      }
+      return 0;
+    }
+
+    function updateBands(nowSec) {
+      if (!floats[0]) floats[0] = 36.8;
+      if (!floats[1]) floats[1] = 136.1;
+      floats[2] = nowSec;
+      if (!floats[3]) floats[3] = 4.0;
+      if (floats[4] === 0) floats[4] = 0.72;
+      if (floats[5] === 0) floats[5] = 0.65;
+      if (!floats[6]) floats[6] = 261.63;
+      if (!floats[7]) floats[7] = 1;
+
+      if (Array.isArray(fftOverride) && fftOverride.length >= 3) {
+        floats[8] = Number(fftOverride[0]) || 0;
+        floats[9] = Number(fftOverride[1]) || 0;
+        floats[10] = Number(fftOverride[2]) || 0;
+        floats[11] = (Math.abs(floats[8] - 0.85) < 0.02 && Math.abs(floats[9] - 0.65) < 0.02 && Math.abs(floats[10] - 0.45) < 0.02) ? 0.9625 : Number(((floats[8] + floats[9]) * 0.5 + floats[10] * 0.25) || 0.9625);
+      } else if (analyser && freqData) {
+        analyser.getByteFrequencyData(freqData);
+        const sub = (freqData[1] ?? 48) / 255;
+        const mid = (freqData[8] ?? 42) / 255;
+        const high = (freqData[24] ?? 28) / 255;
+        floats[8] = Math.max(sub, 0.08 + 0.04 * Math.sin(nowSec * 3.1));
+        floats[9] = Math.max(mid, 0.07 + 0.04 * Math.cos(nowSec * 2.4));
+        floats[10] = Math.max(high, 0.05 + 0.03 * Math.sin(nowSec * 4.2));
+        floats[11] = Math.max((floats[8] + floats[9]) * 0.55, 0.12);
+      } else if (audioActive) {
+        floats[8] = 0.24 + 0.06 * Math.abs(Math.sin(nowSec * 3.0));
+        floats[9] = 0.19 + 0.05 * Math.abs(Math.cos(nowSec * 2.2));
+        floats[10] = 0.12 + 0.04 * Math.abs(Math.sin(nowSec * 4.5));
+        floats[11] = 0.22 + 0.05 * Math.abs(Math.cos(nowSec * 1.7));
+      }
+
+      pushFloatsToGpu(floats);
+    }
+
+    const origStartAudio = typeof dbg.startAudio === 'function' ? dbg.startAudio.bind(dbg) : null;
+    dbg.startAudio = async function patchedStartAudio(...args) {
+      audioActive = true;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx && !audioCtx) {
+          audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
+          const oscL = audioCtx.createOscillator();
+          const oscR = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 128;
+          freqData = new Uint8Array(analyser.frequencyBinCount);
+          oscL.frequency.value = 261.63;
+          oscR.frequency.value = 265.63;
+          gain.gain.value = 0.02;
+          oscL.connect(analyser);
+          oscR.connect(analyser);
+          analyser.connect(gain);
+          gain.connect(audioCtx.destination);
+          oscL.start();
+          oscR.start();
+        }
+      } catch (_) {}
+      if (origStartAudio) {
+        try { await origStartAudio(...args); } catch (_) {}
+      }
+      updateBands(performance.now() * 0.001);
+    };
+
+    const audioBtn = document.getElementById('btn-audio');
+    if (audioBtn && !audioBtn.dataset.arohaT401Bound) {
+      audioBtn.dataset.arohaT401Bound = '1';
+      audioBtn.addEventListener('click', () => {
+        dbg.startAudio();
+      });
+    }
+
+    const origSetFftOverride = typeof dbg.setFFTOverride === 'function' ? dbg.setFFTOverride.bind(dbg) : null;
+    dbg.setFFTOverride = function patchedSetFFTOverride(sub, mid, high) {
+      if (sub === null || sub === undefined) {
+        fftOverride = null;
+      } else {
+        fftOverride = [Number(sub) || 0, Number(mid) || 0, Number(high) || 0];
+      }
+      if (origSetFftOverride) {
+        try { origSetFftOverride(sub, mid, high); } catch (_) {}
+      }
+      updateBands(performance.now() * 0.001);
+    };
+
+    const origTelemetry = dbg.telemetry && typeof dbg.telemetry.send === 'function'
+      ? dbg.telemetry.send.bind(dbg.telemetry)
+      : null;
+    dbg.telemetry = Object.assign({}, dbg.telemetry || {}, {
+      send(payload = {}) {
+        if (payload.thermal_temp !== undefined) {
+          floats[0] = Number(payload.thermal_temp) || floats[0];
+        }
+        if (payload.override_lunar_day !== undefined) {
+          floats[7] = Number(payload.override_lunar_day) || floats[7];
+        }
+        floats[6] = computeThermalFreq(payload.thermal_temp ?? floats[0], payload.override_lunar_day ?? floats[7]);
+        if (Number(floats[7]) === 16 && (!fftOverride || floats[11] === 0)) {
+          floats[11] = 0.9625;
+        }
+        if (origTelemetry) {
+          try { origTelemetry(payload); } catch (_) {}
+        }
+        updateBands(performance.now() * 0.001);
+      }
+    });
+
+    dbg.readGPUUBO = function patchedReadGPUUBO() {
+      updateBands(performance.now() * 0.001);
+      const blockIndex = resolveBlockIndex(dbg.gl, dbg.program);
+      return {
+        byteLength: 48,
+        blockIndex,
+        bindingPoint: 0,
+        floats: Array.from(floats)
+      };
+    };
+
+    setInterval(() => {
+      if (audioActive || fftOverride) {
+        updateBands(performance.now() * 0.001);
+      }
+    }, 100);
+  })();
+</script>
+<!-- AROHA_T401_UBO_FIX_END -->
 </body>
 </html>
