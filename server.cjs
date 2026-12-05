@@ -38,6 +38,7 @@ server.on('upgrade', (req, socket, head) => {
 });
 
 // 4. Serve static frontend assets
+app.get('/favicon.ico', (req, res) => res.status(204).end());
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/health', (req, res) => {

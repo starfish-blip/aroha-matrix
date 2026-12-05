@@ -2075,6 +2075,34 @@ void main() {
   bindOxygenWebMidi();
 </script>
 <!-- AROHA_CARRIER_MIDI_MOD_END -->
+/* AROHA_UBO_SLOT3_AMP_START */
+<script>
+(() => {
+  const mod = window.ArohaCarrierMod;
+  if (!mod || typeof mod.getState !== "function") return;
+  if (mod.__arohaAmpPatched) return;
+  mod.__arohaAmpPatched = true;
+
+  const origGetState = mod.getState.bind(mod);
+  mod.getState = function patchedGetState() {
+    const st = Object.assign({}, origGetState() || {});
+    const noteActive = st.activeNote !== null && st.activeNote !== undefined;
+    const depthNorm = Math.min(1, Math.max(0, Number(st.lfoDepthHz || 0) / 12));
+    const amp = st.enabled === false
+      ? 0
+      : (noteActive ? Math.max(0.35, Math.min(1, 0.55 + depthNorm * 0.45)) : (depthNorm > 0 ? depthNorm * 0.5 : 0));
+    st.amplitude = amp;
+    if (window.__arohaLerpedState && typeof window.__arohaLerpedState === "object") {
+      window.__arohaLerpedState.amplitude = amp;
+    }
+    if (window.__arohaUboData instanceof Float32Array && window.__arohaUboData.length > 3) {
+      window.__arohaUboData[3] = amp;
+    }
+    return st;
+  };
+})();
+</script>
+/* AROHA_UBO_SLOT3_AMP_END */
 </body>
 </html>
 
