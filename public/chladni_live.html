@@ -62,10 +62,10 @@
 
     <div class="row">
       <button id="audio-btn" type="button">AUDIO: OFF (ARM DICHOTIC)</button>
-      <button id="zenith-pitch-btn" type="button">ZENITH 136.1 / ÃƒÅ½Ã¢â‚¬Â4.0</button>
+      <button id="zenith-pitch-btn" type="button">ZENITH 136.1 / ÃƒÆ’Ã…Â½ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â4.0</button>
       <button id="reset-synth-btn" type="button">RESET SYNTH</button>
       <button id="panic-btn" type="button" class="danger" title="Mute dichotic and overtone buses, stop CW keying, and reset MIDI Learn (Esc or Oxygen 61 Stop CC 116/118)">PANIC (MUTE / STOP)</button>
-      <span id="audio-info">134.10 Hz L | 138.10 Hz R (ÃƒÅ½Ã¢â‚¬Â 4.00 Hz)</span>
+      <span id="audio-info">134.10 Hz L | 138.10 Hz R (ÃƒÆ’Ã…Â½ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â 4.00 Hz)</span>
     </div>
 
     <div class="row">
@@ -75,7 +75,7 @@
       <input id="overtone-gain-slider" type="range" min="0" max="100" step="1" value="35" />
       <span id="overtone-gain-val">35%</span>
       <button type="button" class="axis-learn-btn" data-axis="overtone">LEARN CC</button>
-      <span id="overtone-info">3rd harmonic (136.1 Ãƒâ€” 3) | independent bus</span>
+      <span id="overtone-info">3rd harmonic (136.1 ÃƒÆ’Ã¢â‚¬â€ 3) | independent bus</span>
     </div>
 
     <div class="row">
@@ -531,7 +531,7 @@
         overtoneInfo.textContent =
           morseKeyingMode === "cw"
             ? `16 WPM CW armed (${trimPct}% trim) | muted`
-            : `3rd harmonic (136.1 Ãƒâ€” 3, ${trimPct}% trim) | muted`;
+            : `3rd harmonic (136.1 ÃƒÆ’Ã¢â‚¬â€ 3, ${trimPct}% trim) | muted`;
         return;
       }
 
@@ -571,9 +571,9 @@
       syncPitchComparisonHud();
 
       if (audioRunning) {
-        audioInfo.textContent = `${leftHz.toFixed(2)} Hz L | ${rightHz.toFixed(2)} Hz R (ÃƒÅ½Ã¢â‚¬Â ${deltaHz.toFixed(2)} Hz)`;
+        audioInfo.textContent = `${leftHz.toFixed(2)} Hz L | ${rightHz.toFixed(2)} Hz R (ÃƒÆ’Ã…Â½ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ${deltaHz.toFixed(2)} Hz)`;
       } else {
-        audioInfo.textContent = `armed ${leftHz.toFixed(2)}L / ${rightHz.toFixed(2)}R (ÃƒÅ½Ã¢â‚¬Â ${deltaHz.toFixed(2)} Hz)`;
+        audioInfo.textContent = `armed ${leftHz.toFixed(2)}L / ${rightHz.toFixed(2)}R (ÃƒÆ’Ã…Â½ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ${deltaHz.toFixed(2)} Hz)`;
       }
 
       if (audioCtx && oscLeft && oscRight) {
@@ -938,7 +938,7 @@
         deltaHz = DELTA_MIN + norm * (DELTA_MAX - DELTA_MIN);
         saveSynthPrefs();
         syncAudioFrequencies(0.035);
-        midiStatusEl.textContent = `MIDI ${ccKey} -> delta ÃƒÅ½Ã¢â‚¬Â ${deltaHz.toFixed(2)} Hz`;
+        midiStatusEl.textContent = `MIDI ${ccKey} -> delta ÃƒÆ’Ã…Â½ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ${deltaHz.toFixed(2)} Hz`;
       } else if (axisId === "overtone") {
         overtoneTrim = norm;
         saveSynthPrefs();
@@ -1041,7 +1041,7 @@
       const inputs = Array.from(access.inputs.values());
       if (inputs.length === 0) {
         midiStatusEl.textContent = manualScan
-          ? "MIDI: rescan complete ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â no controller detected"
+          ? "MIDI: rescan complete ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â no controller detected"
           : "MIDI: no controller detected";
         midiPortDetailsEl.textContent = "PORT: none (0/0 in)";
         midiPortDetailsEl.className = "pill warn";
@@ -2103,8 +2103,877 @@ void main() {
 })();
 </script>
 /* AROHA_UBO_SLOT3_AMP_END */
+<script id="aroha-oxygen-carrier-mod">
+(() => {
+  if (window.__arohaOxygenCarrierMod) return;
+
+  const SCALE_INTERVALS = {
+    chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    major: [0, 2, 4, 5, 7, 9, 11],
+    minor: [0, 2, 3, 5, 7, 8, 10],
+    dorian: [0, 2, 3, 5, 7, 9, 10],
+    pentatonic: [0, 2, 4, 7, 9]
+  };
+
+  function midiToFreq(note) {
+    return 440 * Math.pow(2, (note - 69) / 12);
+  }
+
+  function quantizeToScale(midiNote, rootMidi = 60, scaleName = 'chromatic') {
+    const intervals = SCALE_INTERVALS[scaleName] || SCALE_INTERVALS.chromatic;
+    const offset = midiNote - rootMidi;
+    const octave = Math.floor(offset / intervals.length);
+    const degree = ((offset % intervals.length) + intervals.length) % intervals.length;
+    return rootMidi + octave * 12 + intervals[degree];
+  }
+
+  const state = {
+    enabled: false,
+    ctx: null,
+    carrierOsc: null,
+    carrierGain: null,
+    lastNote: 60,
+    lastVelocity: 0,
+    baseCarrierHz: 136.1,
+    modulatedCarrierHz: 136.1,
+    ccModDepthSemitones: 12,
+    ccModNormalized: 0,
+    ccPitchSlot: 74,
+    scaleName: 'chromatic',
+    rootMidi: 60
+  };
+
+  function ensureAudioContext() {
+    if (!state.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(state.baseCarrierHz, ctx.currentTime);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+
+      state.ctx = ctx;
+      state.carrierOsc = osc;
+      state.carrierGain = gain;
+    }
+    if (state.ctx && state.ctx.state === 'suspended') {
+      state.ctx.resume().catch(() => {});
+    }
+    state.enabled = true;
+    return state.ctx;
+  }
+
+  function applyPitchModulation(glideTime = 0.025) {
+    const semitoneOffset = state.ccModNormalized * state.ccModDepthSemitones;
+    const hz = state.baseCarrierHz * Math.pow(2, semitoneOffset / 12);
+    state.modulatedCarrierHz = Number(hz.toFixed(3));
+
+    if (window.__arohaLerpedState && typeof window.__arohaLerpedState === 'object') {
+      window.__arohaLerpedState.carrierHz = state.modulatedCarrierHz;
+      window.__arohaLerpedState.midiNote = state.lastNote;
+      window.__arohaLerpedState.ccModNormalized = state.ccModNormalized;
+    }
+
+    if (state.ctx && state.carrierOsc) {
+      const now = state.ctx.currentTime;
+      state.carrierOsc.frequency.setTargetAtTime(state.modulatedCarrierHz, now, glideTime);
+    }
+  }
+
+  function setVoiceActive(active, velocity = 100) {
+    ensureAudioContext();
+    if (!state.ctx || !state.carrierGain) return;
+    const now = state.ctx.currentTime;
+    const peakGain = active ? Math.max(0.01, Math.min(0.35, (velocity / 127) * 0.25)) : 0.0001;
+    state.carrierGain.gain.setTargetAtTime(peakGain, now, active ? 0.015 : 0.04);
+  }
+
+  function handleMidiBytes(bytes) {
+    if (!Array.isArray(bytes) || bytes.length < 2) return;
+    const status = bytes[0] & 0xf0;
+    const data1 = bytes[1] & 0x7f;
+    const data2 = (bytes[2] ?? 0) & 0x7f;
+
+    // Note On (0x90) with velocity > 0; Note Off (0x80) or velocity 0
+    if (status === 0x90 && data2 > 0) {
+      const quantizedNote = quantizeToScale(data1, state.rootMidi, state.scaleName);
+      state.lastNote = quantizedNote;
+      state.lastVelocity = data2;
+      state.baseCarrierHz = midiToFreq(quantizedNote);
+      setVoiceActive(true, data2);
+      applyPitchModulation(0.02);
+    } else if (status === 0x80 || (status === 0x90 && data2 === 0)) {
+      state.lastVelocity = 0;
+      setVoiceActive(false, 0);
+    } else if (status === 0xb0) {
+      // Panic / reset on CC 116 or CC 118
+      if (data1 === 116 || data1 === 118) {
+        state.ccModNormalized = 0;
+        state.baseCarrierHz = 136.1;
+        setVoiceActive(false, 0);
+        applyPitchModulation(0.01);
+        return;
+      }
+      // Map CC 74 (or configured CC slot) to bipolar [-1, +1] pitch modulation
+      if (data1 === state.ccPitchSlot || data1 === 1) {
+        state.ccModNormalized = (data2 / 127) * 2 - 1;
+        applyPitchModulation(0.025);
+      }
+    }
+  }
+
+  window.__arohaOxygenCarrierMod = {
+    state,
+    midiToFreq,
+    quantizeToScale,
+    handleMidiBytes,
+    setScale(scaleName, rootMidi = 60) {
+      state.scaleName = scaleName;
+      state.rootMidi = rootMidi;
+      state.baseCarrierHz = midiToFreq(quantizeToScale(state.lastNote, state.rootMidi, state.scaleName));
+      applyPitchModulation(0.025);
+    },
+    setModDepthSemitones(semitones) {
+      state.ccModDepthSemitones = Number(semitones) || 0;
+      applyPitchModulation(0.025);
+    }
+  };
+
+  // Bridge into existing MIDI simulation helper if present
+  const prevSim = window.__arohaSimulateMidi;
+  window.__arohaSimulateMidi = (bytes) => {
+    handleMidiBytes(bytes);
+    if (typeof prevSim === 'function') prevSim(bytes);
+  };
+})();
+</script>
+
+<script id="aroha-oxygen-webmidi-bind">
+(() => {
+  const mod = window.__arohaOxygenCarrierMod;
+  if (!mod || typeof mod.handleMidiBytes !== 'function') return;
+  if (window.__arohaOxygenWebMidiBound) return;
+  window.__arohaOxygenWebMidiBound = true;
+
+  let midiAccessRef = null;
+  const boundInputs = new Set();
+
+  function attachInputListener(input) {
+    if (!input || boundInputs.has(input.id)) return;
+    input.onmidimessage = (event) => {
+      if (event && event.data && event.data.length >= 2) {
+        mod.handleMidiBytes(Array.from(event.data));
+      }
+    };
+    boundInputs.add(input.id);
+  }
+
+  function syncInputs(access) {
+    if (!access || !access.inputs) return;
+    const currentIds = new Set();
+    for (const input of access.inputs.values()) {
+      currentIds.add(input.id);
+      if (input.state === 'connected') {
+        attachInputListener(input);
+      }
+    }
+    for (const id of Array.from(boundInputs)) {
+      if (!currentIds.has(id)) {
+        boundInputs.delete(id);
+      }
+    }
+  }
+
+  async function initWebMidi() {
+    if (typeof navigator === 'undefined' || typeof navigator.requestMIDIAccess !== 'function') {
+      console.warn('[AROHA WebMIDI] navigator.requestMIDIAccess not available in this browser context.');
+      return null;
+    }
+    try {
+      const access = await navigator.requestMIDIAccess({ sysex: false });
+      midiAccessRef = access;
+      syncInputs(access);
+      access.onstatechange = () => {
+        syncInputs(access);
+      };
+      return access;
+    } catch (err) {
+      console.warn('[AROHA WebMIDI] requestMIDIAccess failed:', err);
+      return null;
+    }
+  }
+
+  mod.rescanMidi = async function rescanMidi() {
+    if (!midiAccessRef) {
+      return await initWebMidi();
+    }
+    syncInputs(midiAccessRef);
+    return midiAccessRef;
+  };
+
+  const rescanBtn = document.getElementById('midi-rescan-btn');
+  if (rescanBtn) {
+    rescanBtn.addEventListener('click', () => {
+      mod.rescanMidi();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { initWebMidi(); }, { once: true });
+  } else {
+    initWebMidi();
+  }
+})();
+</script>
+
+<script id="aroha-midi-ubo-bridge">
+(() => {
+  if (window.__arohaMidiUboBridge) return;
+  const config = { carrierSlot: 8, ccModSlot: 9, noteNormSlot: 10, minHz: 65.406, maxHz: 1046.502 };
+  const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+  const clampNeg1Pos1 = (v) => Math.max(-1, Math.min(1, Number(v) || 0));
+  function syncMidiToUbo() {
+    const ubo = window.__arohaUboData;
+    if (!(ubo instanceof Float32Array) || ubo.length < 12) return false;
+    const st = window.__arohaOxygenCarrierMod && window.__arohaOxygenCarrierMod.state;
+    if (!st) return false;
+    const hz = Number(st.modulatedCarrierHz ?? st.baseCarrierHz ?? 136.1);
+    const carrierNorm = clamp01((hz - config.minHz) / (config.maxHz - config.minHz));
+    const ccMod = clampNeg1Pos1(st.ccModNormalized ?? 0);
+    const noteNorm = clamp01((Number(st.lastNote ?? 60)) / 127);
+    ubo[config.carrierSlot] = carrierNorm;
+    ubo[config.ccModSlot] = ccMod;
+    ubo[config.noteNormSlot] = noteNorm;
+    if (window.__arohaLerpedState && typeof window.__arohaLerpedState === "object") {
+      window.__arohaLerpedState.uboCarrierNorm = carrierNorm;
+      window.__arohaLerpedState.uboCcMod = ccMod;
+      window.__arohaLerpedState.uboNoteNorm = noteNorm;
+    }
+    if (typeof window.__arohaUploadUbo === "function") window.__arohaUploadUbo(ubo);
+    return true;
+  }
+  if (window.__arohaOxygenCarrierMod && typeof window.__arohaOxygenCarrierMod.handleMidiBytes === "function") {
+    const prevHandler = window.__arohaOxygenCarrierMod.handleMidiBytes;
+    window.__arohaOxygenCarrierMod.handleMidiBytes = function(bytes) {
+      const r = prevHandler.apply(this, arguments);
+      syncMidiToUbo();
+      return r;
+    };
+  }
+  const prevSim = window.__arohaSimulateMidi;
+  window.__arohaSimulateMidi = function(bytes) {
+    if (typeof prevSim === "function") prevSim(bytes);
+    syncMidiToUbo();
+  };
+  window.__arohaMidiUboBridge = { config, syncMidiToUbo };
+  syncMidiToUbo();
+})();
+</script>
+<script id="aroha-midi-ubo-diag">
+(() => {
+  if (window.__arohaMidiUboDiagInstalled) return;
+  window.__arohaMidiUboDiagInstalled = true;
+
+  const diag = {
+    lastMidi: null,
+    midiCount: 0,
+    uboSnapshots: [],
+    logMidi: true,
+    logUboEveryMs: 1000,
+    _lastUboLogAt: 0
+  };
+
+  function ccName(cc) {
+    if (cc === 74) return "CC74(Cutoff/Knob1)";
+    if (cc === 116) return "CC116(Reset)";
+    if (cc === 118) return "CC118(Panic)";
+    return `CC${cc}`;
+  }
+
+  function decodeMidiMessage(event) {
+    const data = event && event.data;
+    if (!data || data.length < 2) return null;
+    const status = data[0];
+    const msgType = status & 0xf0;
+    const channel = (status & 0x0f) + 1;
+    const d1 = data[1];
+    const d2 = data.length > 2 ? data[2] : 0;
+
+    if (msgType === 0x90 && d2 > 0) {
+      return { kind: "NOTE_ON", channel, note: d1, velocity: d2, normVel: +(d2 / 127).toFixed(4), raw: Array.from(data) };
+    }
+    if (msgType === 0x80 || (msgType === 0x90 && d2 === 0)) {
+      return { kind: "NOTE_OFF", channel, note: d1, velocity: d2, normVel: 0, raw: Array.from(data) };
+    }
+    if (msgType === 0xb0) {
+      return { kind: "CC", channel, cc: d1, label: ccName(d1), value: d2, norm: +(d2 / 127).toFixed(4), raw: Array.from(data) };
+    }
+    if (msgType === 0xe0) {
+      const bend14 = ((d2 & 0x7f) << 7) | (d1 & 0x7f);
+      const centered = +(((bend14 - 8192) / 8192)).toFixed(4);
+      return { kind: "PITCH_BEND", channel, value: bend14, centered, raw: Array.from(data) };
+    }
+    return { kind: `OTHER_0x${msgType.toString(16)}`, channel, d1, d2, raw: Array.from(data) };
+  }
+
+  function findUboSource() {
+    const candidates = [
+      window.arohaTelemetryUbo,
+      window.ArohaTelemetryUBO,
+      window.__arohaUbo,
+      window.uboBuffer,
+      window.uboData
+    ];
+    for (const c of candidates) {
+      if (!c) continue;
+      if (c instanceof Float32Array) return { name: "Float32Array", f32: c };
+      if (c instanceof ArrayBuffer) return { name: "ArrayBuffer", f32: new Float32Array(c) };
+      if (c.data instanceof Float32Array) return { name: `${c.constructor?.name || "UBO"}.data`, f32: c.data };
+      if (c.float32View instanceof Float32Array) return { name: `${c.constructor?.name || "UBO"}.float32View`, f32: c.float32View };
+      if (c.buffer instanceof ArrayBuffer) return { name: `${c.constructor?.name || "UBO"}.buffer`, f32: new Float32Array(c.buffer) };
+    }
+    return null;
+  }
+
+  window.arohaInspectUbo = function arohaInspectUbo(forceLog = true) {
+    const found = findUboSource();
+    if (!found) {
+      const info = { error: "No UBO Float32Array/ArrayBuffer exposed on window yet", lastMidi: diag.lastMidi };
+      if (forceLog) console.warn("[AROHA:UBO-DIAG]", info);
+      return info;
+    }
+    const floats = Array.from(found.f32).map((v) => (Number.isFinite(v) ? +v.toFixed(5) : v));
+    const slots = {};
+    for (let i = 0; i < floats.length; i++) {
+      slots[`slot_${i}_offset_${i * 4}`] = floats[i];
+    }
+    const snapshot = {
+      at: new Date().toISOString(),
+      source: found.name,
+      byteLength: found.f32.byteLength,
+      floatCount: found.f32.length,
+      floats,
+      slots
+    };
+    diag.uboSnapshots.push(snapshot);
+    if (diag.uboSnapshots.length > 50) diag.uboSnapshots.shift();
+    if (forceLog) console.info("[AROHA:UBO-DIAG]", snapshot);
+    return snapshot;
+  };
+
+  function hookMidiAccess(access) {
+    if (!access || !access.inputs) return;
+    for (const input of access.inputs.values()) {
+      if (input.__arohaDiagHooked) continue;
+      input.__arohaDiagHooked = true;
+      const origHandler = input.onmidimessage;
+      input.onmidimessage = function onDiagMidiMessage(ev) {
+        const parsed = decodeMidiMessage(ev);
+        if (parsed) {
+          diag.midiCount += 1;
+          diag.lastMidi = {
+            seq: diag.midiCount,
+            portId: input.id,
+            portName: input.name || "Unknown MIDI Input",
+            at: performance.now().toFixed(1),
+            ...parsed
+          };
+          if (diag.logMidi) {
+            console.log("[AROHA:MIDI-DIAG]", diag.lastMidi);
+          }
+          const now = performance.now();
+          if (now - diag._lastUboLogAt >= diag.logUboEveryMs) {
+            diag._lastUboLogAt = now;
+            window.arohaInspectUbo(true);
+          }
+        }
+        if (typeof origHandler === "function") {
+          return origHandler.call(this, ev);
+        }
+      };
+    }
+  }
+
+  if (navigator && typeof navigator.requestMIDIAccess === "function") {
+    const origRequestMidi = navigator.requestMIDIAccess.bind(navigator);
+    navigator.requestMIDIAccess = async function wrappedRequestMIDIAccess(opts) {
+      const access = await origRequestMidi(opts);
+      hookMidiAccess(access);
+      if (access && !access.__arohaDiagStateHooked) {
+        access.__arohaDiagStateHooked = true;
+        access.addEventListener("statechange", () => hookMidiAccess(access));
+      }
+      return access;
+    };
+  }
+
+  window.arohaDiag = diag;
+  console.info("[AROHA:MIDI-UBO-DIAG] Ready. Call window.arohaInspectUbo() or read window.arohaDiag.");
+})();
+</script>
+<script id="aroha-web-audio-carrier-mod">
+(() => {
+  if (window.__arohaWebAudioCarrierInstalled) return;
+  window.__arohaWebAudioCarrierInstalled = true;
+
+  const DEFAULT_CARRIER_HZ = 136.1;
+  const DEFAULT_GAIN = 0.25;
+  const DEFAULT_CUTOFF_HZ = 1800;
+
+  const state = {
+    ctx: null,
+    osc: null,
+    filter: null,
+    masterGain: null,
+    baseFreqHz: DEFAULT_CARRIER_HZ,
+    bendSemitones: 0,
+    activeNote: null,
+    targetGain: DEFAULT_GAIN,
+    targetCutoffHz: DEFAULT_CUTOFF_HZ,
+    muted: false,
+    glideSec: 0.025,
+    rampSec: 0.035
+  };
+
+  function midiNoteToHz(note) {
+    return 440 * Math.pow(2, (note - 69) / 12);
+  }
+
+  function ensureAudioGraph() {
+    if (state.ctx) {
+      if (state.ctx.state === "suspended") {
+        state.ctx.resume().catch(() => {});
+      }
+      return true;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      console.warn("[AROHA:AUDIO] Web Audio API not available");
+      return false;
+    }
+
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const masterGain = ctx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(state.baseFreqHz, ctx.currentTime);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(state.targetCutoffHz, ctx.currentTime);
+    filter.Q.setValueAtTime(1.2, ctx.currentTime);
+
+    masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+    osc.connect(filter);
+    filter.connect(masterGain);
+    masterGain.connect(ctx.destination);
+    osc.start();
+
+    state.ctx = ctx;
+    state.osc = osc;
+    state.filter = filter;
+    state.masterGain = masterGain;
+
+    if (window.ArohaOxygenCarrierMod && typeof window.ArohaOxygenCarrierMod.handleMidiBytes === "function") {
+      const origHandle = window.ArohaOxygenCarrierMod.handleMidiBytes.bind(window.ArohaOxygenCarrierMod);
+      window.ArohaOxygenCarrierMod.handleMidiBytes = function wrappedOxygenHandler(bytes, ...rest) {
+        routeMidiBytes(bytes);
+        return origHandle(bytes, ...rest);
+      };
+    }
+
+    return true;
+  }
+
+  function applySmoothFrequency(immediate = false) {
+    if (!state.ctx || !state.osc) return;
+    const now = state.ctx.currentTime;
+    const effHz = Math.max(20, Math.min(8000, state.baseFreqHz * Math.pow(2, state.bendSemitones / 12)));
+    if (immediate) {
+      state.osc.frequency.cancelScheduledValues(now);
+      state.osc.frequency.setValueAtTime(effHz, now);
+    } else {
+      state.osc.frequency.cancelScheduledValues(now);
+      state.osc.frequency.setTargetAtTime(effHz, now, state.glideSec);
+    }
+    if (window.arohaTelemetryUbo && window.arohaTelemetryUbo instanceof Float32Array && window.arohaTelemetryUbo.length > 8) {
+      window.arohaTelemetryUbo[8] = +(effHz / 1000).toFixed(5);
+    }
+  }
+
+  function applySmoothGain(desiredGain, immediate = false) {
+    if (!state.ctx || !state.masterGain) return;
+    const now = state.ctx.currentTime;
+    const clamped = state.muted ? 0.0001 : Math.max(0.0001, Math.min(0.8, desiredGain));
+    state.masterGain.gain.cancelScheduledValues(now);
+    if (immediate) {
+      state.masterGain.gain.setValueAtTime(clamped, now);
+    } else {
+      state.masterGain.gain.setValueAtTime(Math.max(0.0001, state.masterGain.gain.value), now);
+      state.masterGain.gain.linearRampToValueAtTime(clamped, now + state.rampSec);
+    }
+    if (window.arohaTelemetryUbo && window.arohaTelemetryUbo instanceof Float32Array && window.arohaTelemetryUbo.length > 9) {
+      window.arohaTelemetryUbo[9] = +clamped.toFixed(5);
+    }
+  }
+
+  function applySmoothCutoff(hz, immediate = false) {
+    if (!state.ctx || !state.filter) return;
+    const now = state.ctx.currentTime;
+    const clampedHz = Math.max(80, Math.min(12000, hz));
+    state.filter.frequency.cancelScheduledValues(now);
+    if (immediate) {
+      state.filter.frequency.setValueAtTime(clampedHz, now);
+    } else {
+      state.filter.frequency.setTargetAtTime(clampedHz, now, state.glideSec);
+    }
+    if (window.arohaTelemetryUbo && window.arohaTelemetryUbo instanceof Float32Array && window.arohaTelemetryUbo.length > 10) {
+      window.arohaTelemetryUbo[10] = +(clampedHz / 12000).toFixed(5);
+    }
+  }
+
+  function routeMidiBytes(data) {
+    if (!data || data.length < 2) return;
+    if (!ensureAudioGraph()) return;
+
+    const status = data[0];
+    const msgType = status & 0xf0;
+    const d1 = data[1];
+    const d2 = data.length > 2 ? data[2] : 0;
+
+    if (msgType === 0x90 && d2 > 0) {
+      state.activeNote = d1;
+      state.baseFreqHz = midiNoteToHz(d1);
+      const velScale = d2 / 127;
+      applySmoothFrequency(false);
+      applySmoothGain(state.targetGain * (0.25 + 0.75 * velScale), false);
+      return;
+    }
+
+    if (msgType === 0x80 || (msgType === 0x90 && d2 === 0)) {
+      if (state.activeNote === d1 || state.activeNote === null) {
+        state.activeNote = null;
+        applySmoothGain(0.0001, false);
+      }
+      return;
+    }
+
+    if (msgType === 0xb0) {
+      const norm = d2 / 127;
+      if (d1 === 74) {
+        state.targetCutoffHz = 140 * Math.pow(60, norm);
+        applySmoothCutoff(state.targetCutoffHz, false);
+      } else if (d1 === 7) {
+        state.targetGain = norm * 0.65;
+        applySmoothGain(state.targetGain, false);
+      } else if (d1 === 116) {
+        state.muted = false;
+        state.baseFreqHz = DEFAULT_CARRIER_HZ;
+        state.bendSemitones = 0;
+        state.targetGain = DEFAULT_GAIN;
+        state.targetCutoffHz = DEFAULT_CUTOFF_HZ;
+        applySmoothFrequency(true);
+        applySmoothCutoff(state.targetCutoffHz, true);
+        applySmoothGain(state.targetGain, false);
+      } else if (d1 === 118) {
+        state.muted = true;
+        applySmoothGain(0.0001, true);
+      }
+      return;
+    }
+
+    if (msgType === 0xe0) {
+      const bend14 = ((d2 & 0x7f) << 7) | (d1 & 0x7f);
+      state.bendSemitones = ((bend14 - 8192) / 8192) * 2;
+      applySmoothFrequency(false);
+    }
+  }
+
+  function attachMidiListeners(access) {
+    if (!access || !access.inputs) return;
+    for (const input of access.inputs.values()) {
+      if (input.__arohaCarrierHooked) continue;
+      input.__arohaCarrierHooked = true;
+      const prev = input.onmidimessage;
+      input.onmidimessage = function onCarrierMidiMessage(ev) {
+        routeMidiBytes(ev && ev.data);
+        if (typeof prev === "function") {
+          return prev.call(this, ev);
+        }
+      };
+    }
+  }
+
+  if (navigator && typeof navigator.requestMIDIAccess === "function") {
+    const origRequest = navigator.requestMIDIAccess.bind(navigator);
+    navigator.requestMIDIAccess = async function wrappedRequestMidi(opts) {
+      const access = await origRequest(opts);
+      attachMidiListeners(access);
+      if (access && !access.__arohaCarrierStateHooked) {
+        access.__arohaCarrierStateHooked = true;
+        access.addEventListener("statechange", () => attachMidiListeners(access));
+      }
+      return access;
+    };
+  }
+
+  window.arohaCarrierAudio = Object.assign(state, {
+    triggerNoteOn(note = 69, velocity = 100) {
+      routeMidiBytes([0x90, note, velocity]);
+    },
+    triggerNoteOff(note = 69) {
+      routeMidiBytes([0x80, note, 0]);
+    },
+    setCC(cc, value) {
+      routeMidiBytes([0xb0, cc, value]);
+    }
+  });
+})();
+</script>
+<script id="aroha-eigenmode-ubo-mapper">
+(() => {
+  if (window.__arohaEigenmodeUboMapperInstalled) return;
+  window.__arohaEigenmodeUboMapperInstalled = true;
+
+  // 48-byte std140 UBO layout (12 x Float32 = 48 bytes):
+  // Slots 0..3 (bytes 0..15):  core/carrier/cutoff/gain telemetry
+  // Slot  4    (byte 16):     Chladni mode M (1..12)
+  // Slot  5    (byte 20):     Chladni mode N (1..12)
+  // Slot  6    (byte 24):     Normalized mode M / harmonic ratio
+  // Slot  7    (byte 28):     Normalized mode N / nodal sharpness
+  // Slots 8..10 (bytes 32..40): carrierHzNorm, gainNorm, cutoffNorm (mirrored)
+  // Slot  11   (byte 44):     reserved / phase-coupling factor
+
+  const DEFAULT_CARRIER_HZ = 136.1;
+  const DEFAULT_CUTOFF_HZ = 1800;
+  const MIN_MODE = 1;
+  const MAX_MODE = 12;
+
+  const eigenState = {
+    carrierHz: DEFAULT_CARRIER_HZ,
+    cutoffHz: DEFAULT_CUTOFF_HZ,
+    modeM: 3,
+    modeN: 4,
+    modeMFloat: 3.0,
+    modeNFloat: 4.0,
+    slotM: 4,
+    slotN: 5,
+    slotRatio: 6,
+    slotSharpness: 7
+  };
+
+  function resolveUboFloat32() {
+    const candidates = [
+      window.arohaTelemetryUbo,
+      window.ArohaTelemetryUBO,
+      window.__arohaUboData,
+      window.__arohaUbo,
+      window.uboBuffer
+    ];
+    for (const c of candidates) {
+      if (!c) continue;
+      if (c instanceof Float32Array) return c;
+      if (c instanceof ArrayBuffer) return new Float32Array(c);
+      if (c.data instanceof Float32Array) return c.data;
+      if (c.float32View instanceof Float32Array) return c.float32View;
+      if (c.buffer instanceof ArrayBuffer) return new Float32Array(c.buffer);
+    }
+    return null;
+  }
+
+  function computeModesFromPitchAndCutoff(carrierHz, cutoffHz) {
+    // Map pitch (55 Hz .. 1760 Hz) onto a continuous harmonic register, then quantize/blend into [1..12]
+    const clampedHz = Math.max(20, Math.min(4000, Number(carrierHz) || DEFAULT_CARRIER_HZ));
+    const octavesFromA1 = Math.max(0, Math.log2(clampedHz / 55));
+    const rawM = MIN_MODE + ((octavesFromA1 * 2.2) % (MAX_MODE - MIN_MODE + 0.999));
+    const modeM = Math.max(MIN_MODE, Math.min(MAX_MODE, Math.round(rawM)));
+
+    // Map CC 74 cutoff (140 Hz .. 8400 Hz -> norm 0..1) into mode N [1..12]
+    const clampedCut = Math.max(140, Math.min(8400, Number(cutoffHz) || DEFAULT_CUTOFF_HZ));
+    const normCut = Math.max(0, Math.min(1, Math.log(clampedCut / 140) / Math.log(60)));
+    const rawN = MIN_MODE + normCut * (MAX_MODE - MIN_MODE);
+    const modeN = Math.max(MIN_MODE, Math.min(MAX_MODE, Math.round(rawN)));
+
+    return {
+      carrierHz: +clampedHz.toFixed(3),
+      cutoffHz: +clampedCut.toFixed(2),
+      modeM,
+      modeN,
+      modeMFloat: +rawM.toFixed(4),
+      modeNFloat: +rawN.toFixed(4),
+      ratio: +(modeM / Math.max(1, modeN)).toFixed(5),
+      sharpness: +normCut.toFixed(5)
+    };
+  }
+
+  function syncEigenmodesToUbo() {
+    const mapped = computeModesFromPitchAndCutoff(eigenState.carrierHz, eigenState.cutoffHz);
+    eigenState.modeM = mapped.modeM;
+    eigenState.modeN = mapped.modeN;
+    eigenState.modeMFloat = mapped.modeMFloat;
+    eigenState.modeNFloat = mapped.modeNFloat;
+
+    const ubo = resolveUboFloat32();
+    if (ubo && ubo.length >= 8) {
+      ubo[eigenState.slotM] = mapped.modeMFloat;
+      ubo[eigenState.slotN] = mapped.modeNFloat;
+      ubo[eigenState.slotRatio] = mapped.ratio;
+      ubo[eigenState.slotSharpness] = mapped.sharpness;
+      if (ubo.length > 8) {
+        ubo[8] = +(mapped.carrierHz / 1000).toFixed(5);
+      }
+      if (ubo.length > 10) {
+        ubo[10] = +(mapped.cutoffHz / 12000).toFixed(5);
+      }
+    }
+
+    if (window.__arohaLerpedState && typeof window.__arohaLerpedState === "object") {
+      window.__arohaLerpedState.modeM = mapped.modeMFloat;
+      window.__arohaLerpedState.modeN = mapped.modeNFloat;
+      window.__arohaLerpedState.chladniM = mapped.modeM;
+      window.__arohaLerpedState.chladniN = mapped.modeN;
+    }
+
+    return mapped;
+  }
+
+  function handleMidiForEigenmodes(data) {
+    if (!data || data.length < 2) return;
+    const status = data[0];
+    const msgType = status & 0xf0;
+    const d1 = data[1];
+    const d2 = data.length > 2 ? data[2] : 0;
+
+    if (msgType === 0x90 && d2 > 0) {
+      eigenState.carrierHz = 440 * Math.pow(2, (d1 - 69) / 12);
+      syncEigenmodesToUbo();
+      return;
+    }
+
+    if (msgType === 0xb0) {
+      const norm = Math.max(0, Math.min(1, d2 / 127));
+      if (d1 === 74) {
+        eigenState.cutoffHz = 140 * Math.pow(60, norm);
+        syncEigenmodesToUbo();
+      } else if (d1 === 116) {
+        eigenState.carrierHz = DEFAULT_CARRIER_HZ;
+        eigenState.cutoffHz = DEFAULT_CUTOFF_HZ;
+        syncEigenmodesToUbo();
+      }
+      return;
+    }
+
+    if (msgType === 0xe0 && window.arohaCarrierAudio && typeof window.arohaCarrierAudio.bendSemitones === "number") {
+      const baseFromNote = window.arohaCarrierAudio.baseFreqHz || DEFAULT_CARRIER_HZ;
+      eigenState.carrierHz = baseFromNote * Math.pow(2, window.arohaCarrierAudio.bendSemitones / 12);
+      syncEigenmodesToUbo();
+    }
+  }
+
+  function hookMidiAccess(access) {
+    if (!access || !access.inputs) return;
+    for (const input of access.inputs.values()) {
+      if (input.__arohaEigenmodeHooked) continue;
+      input.__arohaEigenmodeHooked = true;
+      const prev = input.onmidimessage;
+      input.onmidimessage = function onEigenmodeMidiMessage(ev) {
+        handleMidiForEigenmodes(ev && ev.data);
+        if (typeof prev === "function") {
+          return prev.call(this, ev);
+        }
+      };
+    }
+  }
+
+  if (navigator && typeof navigator.requestMIDIAccess === "function") {
+    const origRequest = navigator.requestMIDIAccess.bind(navigator);
+    navigator.requestMIDIAccess = async function wrappedRequestMidi(opts) {
+      const access = await origRequest(opts);
+      hookMidiAccess(access);
+      if (access && !access.__arohaEigenmodeStateHooked) {
+        access.__arohaEigenmodeStateHooked = true;
+        access.addEventListener("statechange", () => hookMidiAccess(access));
+      }
+      return access;
+    };
+  }
+
+  // Initial sync so UBO slots 4..7 start populated with valid eigenmodes
+  syncEigenmodesToUbo();
+
+  window.arohaEigenmodes = Object.assign(eigenState, {
+    updateFromPitchAndCutoff(carrierHz, cutoffHz) {
+      eigenState.carrierHz = carrierHz;
+      eigenState.cutoffHz = cutoffHz;
+      return syncEigenmodesToUbo();
+    },
+    handleMidiBytes: handleMidiForEigenmodes
+  });
+})();
+</script>
+<script id="aroha-glsl-nodal-eigenmodes">
+(() => {
+  if (window.__arohaGlslNodalInstalled) return;
+  window.__arohaGlslNodalInstalled = true;
+
+  // GLSL ES 3.00 helper snippet reading UBO slots 4..7 (vec4 u_row1 at byte offset 16):
+  //   slot 4 -> u_row1.x (mode m)
+  //   slot 5 -> u_row1.y (mode n)
+  //   slot 6 -> u_row1.z (harmonic/mode ratio)
+  //   slot 7 -> u_row1.w (nodal sharpness)
+  const CHLADNI_UBO_4_7_GLSL = `
+#ifndef AROHA_CHLADNI_UBO_4_7_GLSL
+#define AROHA_CHLADNI_UBO_4_7_GLSL
+
+const float AROHA_PI = 3.14159265358979323846;
+
+// Evaluates cos(m * pi * x) * cos(n * pi * y) and returns:
+//   x: signed standing-wave field amplitude in [-1, 1]
+//   y: nodal line proximity mask in [0, 1] (1.0 right on zero-crossing nodal lines)
+vec2 arohaEvalNodalField(vec2 p, vec4 uboRow1) {
+  float m = max(1.0, uboRow1.x);
+  float n = max(1.0, uboRow1.y);
+  float ratio = uboRow1.z;
+  float sharpness = clamp(uboRow1.w, 0.05, 4.0);
+
+  vec2 q = p * (0.5 + 0.15 * ratio);
+  float field = cos(m * AROHA_PI * q.x) * cos(n * AROHA_PI * q.y);
+
+  // Derivative-aware nodal contour around field == 0
+  float fw = max(fwidth(field), 1e-4);
+  float distToNode = abs(field) / (fw * (1.2 + 2.5 * sharpness));
+  float nodalLine = 1.0 - smoothstep(0.0, 1.0, distToNode);
+
+  return vec2(field, nodalLine);
+}
+
+#endif
+`.trim();
+
+  window.AROHA_CHLADNI_UBO_4_7_GLSL = CHLADNI_UBO_4_7_GLSL;
+  console.info("[AROHA:GLSL-4-7] Ready. Access window.AROHA_CHLADNI_UBO_4_7_GLSL for fragment shader integration.");
+})();
+</script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
 
 
 
