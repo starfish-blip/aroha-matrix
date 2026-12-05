@@ -14,7 +14,15 @@ app.use(createProxyMiddleware({
     target: FASTAPI_URL,
     changeOrigin: true,
     secure: false,
-    pathFilter: '/api'
+    pathFilter: '/api',
+    on: {
+        error(err, req, res) {
+            console.error('[Proxy Error /api]', err && err.message ? err.message : err);
+            if (res && !res.headersSent) {
+                res.status(502).json({ error: 'proxy_error', detail: err && err.message ? err.message : 'Bad Gateway' });
+            }
+        }
+    }
 }));
 
 // 2. Configure WebSocket proxy middleware for real-time telemetry
