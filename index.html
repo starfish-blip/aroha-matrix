@@ -1,276 +1,1058 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AROHA Matrix — starmaps13.com</title>
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <meta name="theme-color" content="#090a0f" />
-  <style>
-    :root {
-      --bg: #090a0f;
-      --card: #12151f;
-      --border: #262b3d;
-      --gold: #d4af37;
-      --teal: #2dd4bf;
-      --magenta: #e11d48;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); line-height: 1.5; padding: 1rem; max-width: 760px; margin: 0 auto; }
-    header { border-bottom: 1px solid var(--gold); padding-bottom: 1rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; }
-    h1 { font-size: 1.25rem; letter-spacing: 0.08em; color: var(--gold); }
-    .badge { font-size: 0.75rem; padding: 0.2rem 0.6rem; border: 1px solid var(--teal); color: var(--teal); border-radius: 999px; }
-    nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 1.25rem; }
-    nav button { background: var(--card); color: var(--muted); border: 1px solid var(--border); padding: 0.65rem; border-radius: 6px; cursor: pointer; font-weight: 600; }
-    nav button.active { border-color: var(--gold); color: var(--gold); background: rgba(212, 175, 55, 0.08); }
-    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.25rem; }
-    .panel.active { display: block; }
-    h2 { font-size: 1rem; color: var(--gold); margin-bottom: 0.75rem; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.75rem 0 0.25rem; }
-    input, select, textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 0.6rem; border-radius: 6px; }
-    .btn { margin-top: 0.75rem; padding: 0.6rem 1rem; border-radius: 6px; border: 1px solid var(--gold); background: var(--gold); color: #090a0f; font-weight: 700; cursor: pointer; }
-    .btn-outline { background: transparent; color: var(--teal); border-color: var(--teal); }
-    .btn-danger { background: transparent; color: var(--magenta); border-color: var(--magenta); }
-    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
-    canvas { display: block; margin: 1rem auto; background: #050608; border: 1px solid var(--border); border-radius: 50%; }
-    .log-box { background: var(--bg); border: 1px solid var(--border); padding: 0.75rem; border-radius: 6px; font-size: 0.82rem; color: var(--muted); max-height: 160px; overflow-y: auto; white-space: pre-wrap; margin-top: 0.75rem; }
-    footer { margin-top: 1.5rem; font-size: 0.75rem; color: var(--muted); text-align: center; border-top: 1px solid var(--border); padding-top: 0.75rem; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AROHA // Unified Master Workstation v3.1</title>
+    <style>
+        :root {
+            --bg: #020409;
+            --panel: #0a0f1c;
+            --border: rgba(0, 255, 204, 0.28);
+            --accent: #00ffcc;
+            --accent-2: #ffaa00;
+            --accent-3: #ff3366;
+            --text: #d8f8f0;
+            --muted: #7a94b8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Consolas', 'Courier New', monospace;
+            margin: 0;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+        header h1 {
+            font-size: 1rem;
+            margin: 0;
+            color: var(--accent);
+            letter-spacing: 1.5px;
+        }
+        .status-bar {
+            display: flex;
+            gap: 14px;
+            font-size: 0.76rem;
+            align-items: center;
+        }
+        .badge {
+            padding: 3px 8px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: rgba(0, 255, 204, 0.06);
+        }
+        .workspace {
+            display: grid;
+            grid-template-columns: 315px 1fr 295px;
+            gap: 12px;
+            flex: 1;
+            min-height: 0;
+        }
+        .col {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 0;
+            overflow-y: auto;
+        }
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+        }
+        .panel h2 {
+            font-size: 0.75rem;
+            margin: 0 0 8px 0;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        button {
+            background: rgba(0, 255, 204, 0.12);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 8px;
+            font-family: inherit;
+            font-size: 0.76rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: 0.15s;
+            width: 100%;
+        }
+        button:hover {
+            background: rgba(0, 255, 204, 0.25);
+            box-shadow: 0 0 12px rgba(0, 255, 204, 0.35);
+        }
+        button.active {
+            background: var(--accent);
+            color: #020409;
+        }
+        .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin-top: 6px;
+        }
+        .ctrl {
+            margin-bottom: 8px;
+            font-size: 0.74rem;
+        }
+        .ctrl label {
+            display: flex;
+            justify-content: space-between;
+            color: var(--muted);
+            margin-bottom: 3px;
+        }
+        .ctrl label span:last-child {
+            color: var(--accent);
+            font-weight: bold;
+        }
+        input[type="range"], select {
+            width: 100%;
+            background: #04070f;
+            border: 1px solid var(--border);
+            color: var(--accent);
+            padding: 4px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 0.74rem;
+            accent-color: var(--accent);
+        }
+        .stage-wrap {
+            position: relative;
+            flex: 1;
+            min-height: 240px;
+            background: #03050a;
+            border: 1px solid rgba(0, 255, 204, 0.18);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .stage-wrap canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #gl-canvas { z-index: 1; }
+        #sand-canvas { z-index: 2; pointer-events: none; }
+        #wheel-canvas { z-index: 3; pointer-events: none; }
+        .fader-bank {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+            margin-top: 4px;
+        }
+        .fader-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #050914;
+            border: 1px solid rgba(0, 255, 204, 0.15);
+            border-radius: 4px;
+            padding: 5px 2px;
+        }
+        .fader-slot input[type="range"] {
+            writing-mode: vertical-lr;
+            direction: rtl;
+            width: 18px;
+            height: 64px;
+            margin: 4px 0;
+        }
+        .fader-hz { font-size: 0.62rem; color: var(--muted); text-align: center; }
+        .fader-oct { font-size: 0.65rem; color: var(--accent); font-weight: bold; }
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            font-size: 0.73rem;
+        }
+        .stat-box {
+            background: #050914;
+            border: 1px solid rgba(0, 255, 204, 0.12);
+            padding: 6px 8px;
+            border-radius: 4px;
+        }
+        .stat-box .k { color: var(--muted); font-size: 0.64rem; }
+        .stat-box .v { color: var(--accent); font-weight: bold; margin-top: 2px; }
+        .scope-box {
+            position: relative;
+            height: 105px;
+            background: #03050a;
+            border: 1px solid rgba(0, 255, 204, 0.15);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .scope-box canvas { width: 100%; height: 100%; display: block; }
+        .kbd-strip {
+            display: flex;
+            height: 36px;
+            gap: 2px;
+            margin-top: 8px;
+            flex-shrink: 0;
+        }
+        .vkey {
+            flex: 1;
+            background: #0d1526;
+            border: 1px solid var(--border);
+            border-radius: 0 0 3px 3px;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 3px;
+            font-size: 0.62rem;
+            color: var(--muted);
+            user-select: none;
+        }
+        .vkey:hover, .vkey.pressed {
+            background: var(--accent);
+            color: #020409;
+            font-weight: bold;
+        }
+    </style>
 </head>
 <body>
+    <header>
+        <h1>AROHA // UNIFIED MASTER WORKSTATION v3.1</h1>
+        <div class="status-bar">
+            <div class="badge">ENGINE: <span id="eng-status" style="color: var(--accent-2);">STANDBY</span></div>
+            <div class="badge">MIDI: <span id="midi-status" style="color: var(--accent-2);">WAITING FOR INIT</span></div>
+            <div class="badge">MARAMATAKA: <span id="lunar-phase" style="color: var(--accent);">WHIRO // NEW</span></div>
+        </div>
+    </header>
 
-  <header>
-    <div>
-      <h1>AROHA MATRIX</h1>
-      <small style="color: var(--muted);">starmaps13.com • v12</small>
+    <div class="workspace">
+        <!-- LEFT COLUMN -->
+        <div class="col">
+            <div class="panel">
+                <h2>1. Hardware & Audio Gateway</h2>
+                <button id="init-btn">INIT AUDIO & MIDI ENGINE</button>
+                <div class="btn-row">
+                    <button id="schumann-btn">SCHUMANN 7.83Hz: OFF</button>
+                    <button id="drone-btn">COSMIC DRONE: OFF</button>
+                </div>
+                <div class="ctrl" style="margin-top: 8px;">
+                    <label><span>Master Volume (Silent Default)</span><span id="vol-val">0.00</span></label>
+                    <input type="range" id="volume-slider" min="0" max="1" step="0.02" value="0.00">
+                </div>
+                <div class="ctrl">
+                    <label><span>Oscillator Waveform</span></label>
+                    <select id="wave-select">
+                        <option value="triangle" selected>Triangle (Warm Harmonic)</option>
+                        <option value="sine">Sine (Pure Nodal)</option>
+                        <option value="sawtooth">Sawtooth (Rich Overtones)</option>
+                        <option value="square">Square (Odd Harmonics)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>2. Chord Lock & Scale Matrix</h2>
+                <div class="ctrl">
+                    <label><span>Chord / Interval Lock</span></label>
+                    <select id="chord-lock">
+                        <option value="single" selected>Single Note (Free)</option>
+                        <option value="fifth">Fifth Lock (+0, +7)</option>
+                        <option value="major_triad">Major Triad (+0, +4, +7)</option>
+                        <option value="minor_triad">Minor Triad (+0, +3, +7)</option>
+                        <option value="sus2">Sus2 Lock (+0, +2, +7)</option>
+                        <option value="dom7">Dominant 7th (+0, +4, +7, +10)</option>
+                        <option value="maj9_dyad">Harmonic Octave + 5th (+0, +7, +12)</option>
+                    </select>
+                </div>
+                <div class="ctrl">
+                    <label><span>Scale Quantizer</span></label>
+                    <select id="scale-select">
+                        <option value="chromatic">Chromatic (12-TET Raw)</option>
+                        <option value="pentatonic" selected>Minor Pentatonic</option>
+                        <option value="dorian">Dorian Mode</option>
+                        <option value="harmonic">Harmonic Minor</option>
+                        <option value="432hz">432 Hz Pythagorean Tuning</option>
+                    </select>
+                </div>
+                <div class="ctrl">
+                    <label><span>Mode M (X-Axis)</span><span id="m-val">3.0</span></label>
+                    <input type="range" id="m-slider" min="1" max="12" step="0.1" value="3.0">
+                </div>
+                <div class="ctrl">
+                    <label><span>Mode N (Y-Axis)</span><span id="n-val">4.0</span></label>
+                    <input type="range" id="n-slider" min="1" max="12" step="0.1" value="4.0">
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>3. Live Hardware Telemetry</h2>
+                <div class="telemetry-grid">
+                    <div class="stat-box"><div class="k">FREQUENCY</div><div class="v" id="val-freq">0.00 Hz</div></div>
+                    <div class="stat-box"><div class="k">CHORD / NOTE</div><div class="v" id="val-note">--</div></div>
+                    <div class="stat-box"><div class="k">MIDI DEVICE</div><div class="v" id="val-device">None</div></div>
+                    <div class="stat-box"><div class="k">LAST CC / MOD</div><div class="v" id="val-cc">--</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER COLUMN -->
+        <div class="col" style="overflow: hidden;">
+            <div class="panel" style="flex: 1; min-height: 0;">
+                <h2>
+                    <span>Multi-Layer Cymatic & X-Ray Resonance Stage</span>
+                    <span style="font-size: 0.68rem; color: var(--muted);">WebGL2 Shader + Nodal Sand + X-Ray & Maramataka Rings</span>
+                </h2>
+                <div class="stage-wrap" id="stage-box">
+                    <canvas id="gl-canvas"></canvas>
+                    <canvas id="sand-canvas"></canvas>
+                    <canvas id="wheel-canvas"></canvas>
+                </div>
+                <div class="kbd-strip" id="virtual-kbd" title="Click keys to test chord lock without MIDI hardware"></div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="col">
+            <div class="panel">
+                <h2>4. 12-Octave Cosmological Fader Bank</h2>
+                <div style="font-size: 0.68rem; color: var(--muted); margin-bottom: 4px;">
+                    108 Hz Base -> 442,368 Hz Harmonic Series
+                </div>
+                <div class="fader-bank" id="fader-bank"></div>
+            </div>
+
+            <div class="panel">
+                <h2>5. X-Ray & Maramataka Overlays</h2>
+                <div class="btn-row" style="margin-top: 0; margin-bottom: 8px;">
+                    <button id="xray-toggle-btn" class="active">X-RAY WHEEL: ON</button>
+                    <button id="maramataka-toggle-btn" class="active">MARAMATAKA RING: ON</button>
+                </div>
+                <div class="ctrl">
+                    <label><span>Overlay Opacity</span><span id="wheel-op-val">0.60</span></label>
+                    <input type="range" id="wheel-opacity" min="0" max="1" step="0.05" value="0.60">
+                </div>
+                <div class="ctrl">
+                    <label><span>Sand Particle Density</span><span id="sand-val">1800</span></label>
+                    <input type="range" id="sand-slider" min="0" max="3000" step="200" value="1800">
+                </div>
+                <div class="ctrl">
+                    <label><span>Wheel Rotation Offset</span><span id="rot-val">0°</span></label>
+                    <input type="range" id="wheel-rot" min="0" max="360" step="1" value="0">
+                </div>
+                <div class="ctrl">
+                    <label><span>Cymatic Field Intensity</span><span id="glow-val">0.85</span></label>
+                    <input type="range" id="glow-slider" min="0.1" max="1.5" step="0.05" value="0.85">
+                </div>
+            </div>
+
+            <div class="panel" style="flex: 1; min-height: 140px;">
+                <h2>6. Oscilloscope & Spectrum</h2>
+                <div class="scope-box" style="flex: 1;">
+                    <canvas id="scope-canvas"></canvas>
+                </div>
+            </div>
+        </div>
     </div>
-    <span class="badge">36.6°C Fulcrum</span>
-  </header>
 
-  <nav>
-    <button class="active" onclick="switchTab('tab1', this)">1. Check-In & Lunar</button>
-    <button onclick="switchTab('tab2', this)">2. Resonator</button>
-    <button onclick="switchTab('tab3', this)">3. Handshake Gate</button>
-  </nav>
+    <script>
+        // --- STATE ---
+        let audioCtx = null, masterGain = null, analyser = null;
+        let schumannOscL = null, schumannOscR = null, schumannGain = null, schumannActive = false;
+        let droneOscs = [], droneActive = false;
 
-  <!-- TAB 1: DAILY REFLECTION & MARAMATAKA -->
-  <section id="tab1" class="panel active">
-    <h2>Daily Check-In & Maramataka Rhythm</h2>
-    <label for="lunarPhase">Current Lunar Phase</label>
-    <select id="lunarPhase">
-      <option value="Whiro / Mutuwhenua (Low Energy — Deep Prep & Local Processing)">Whiro / Mutuwhenua (Low Energy — Quiet Prep)</option>
-      <option value="Okoro / Tamatea (Rising Crescent — Building & Batching)">Okoro / Tamatea (Rising Crescent — Building)</option>
-      <option value="Rākaunui / Mōwhiti (Full Illumination — Broadcast & Launch)">Rākaunui / Mōwhiti (Full Moon — Peak Output)</option>
-    </select>
+        let m = 3.0, n = 4.0;
+        let targetM = 3.0, targetN = 4.0;
+        let fieldIntensity = 0.85;
+        let wheelOpacity = 0.60;
+        let wheelRotation = 0;
+        let sandCount = 1800;
+        let activeHue = 168;
+        let energyPulse = 0.0;
+        let showXRayWheel = true;
+        let showMaramatakaRing = true;
 
-    <label for="taskBucket">Focus Bucket</label>
-    <select id="taskBucket">
-      <option value="Physical Build">Physical Build / Workshop</option>
-      <option value="Media & Content">Media & Micro-Shorts Buffer</option>
-      <option value="Land & Maramataka">Land & Maramataka Observation</option>
-    </select>
+        const octaveFreqs = Array.from({ length: 12 }, (_, i) => 108 * Math.pow(2, i));
+        const octaveWeights = new Float32Array(12);
 
-    <label for="reflectionInput">Daily Reflection / Observation (Tier 1 Log)</label>
-    <textarea id="reflectionInput" rows="3" placeholder="Log current energy, focus, or task intention..."></textarea>
+        // --- MARAMATAKA LUNAR PHASE SYNC ---
+        const maramatakaPhases = [
+            "Whiro (Dark Moon)", "Tirea (Crescent)", "Hoata (Waxing)", "Ouenuku (First Quarter)",
+            "Okoro (Gibbous)", "Tamatea-ngana (High Energy)", "Huna (Hidden)", "Ariroa (Swelling)",
+            "Maure (Rising)", "Ohua (Full Approach)", "Atua (Divine)", "Hotu (Abundant)",
+            "Rākaunui (Full Moon)", "Takirau (Waning)", "Oike (Steady)", "Korekore (Low Tide)",
+            "Tangaroa (Oceanic)", "Whāingaroa (Deep)", "Mutuwhenua (New Cycle)"
+        ];
+        (function syncMaramataka() {
+            const now = new Date();
+            const synodicDays = 29.53058867;
+            const refNewMoon = new Date(Date.UTC(2026, 0, 19, 4, 52, 0));
+            const diffDays = ((now - refNewMoon) / 86400000 % synodicDays + synodicDays) % synodicDays;
+            const dayIdx = Math.min(29, Math.floor(diffDays));
+            const phaseIdx = Math.min(maramatakaPhases.length - 1, Math.floor((dayIdx / 30) * maramatakaPhases.length));
+            document.getElementById('lunar-phase').innerText = `DAY ${dayIdx + 1} · ${maramatakaPhases[phaseIdx].toUpperCase()}`;
+        })();
 
-    <div class="row">
-      <button class="btn" onclick="saveReflection()">Stage to Handshake Buffer</button>
-      <button class="btn btn-outline" onclick="clearSessionMem()">Purge Session (aroha_mem)</button>
-    </div>
+        // --- 12-OCTAVE FADER BANK ---
+        const faderBankEl = document.getElementById('fader-bank');
+        octaveFreqs.forEach((hz, idx) => {
+            const slot = document.createElement('div');
+            slot.className = 'fader-slot';
+            const labelHz = hz >= 1000 ? (hz / 1000).toFixed(1) + 'k' : hz + '';
+            slot.innerHTML = `
+                <span class="fader-oct">O${idx + 1}</span>
+                <input type="range" min="0" max="1" step="0.05" value="0" data-oct="${idx}">
+                <span class="fader-hz">${labelHz}</span>
+            `;
+            slot.querySelector('input').addEventListener('input', (e) => {
+                octaveWeights[idx] = parseFloat(e.target.value);
+                updateDroneHarmonics();
+            });
+            faderBankEl.appendChild(slot);
+        });
 
-    <div class="log-box" id="memDisplay">No active session entries yet.</div>
-  </section>
+        // --- VIRTUAL TEST KEYBOARD ---
+        const vKbd = document.getElementById('virtual-kbd');
+        const testNotes = [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72];
+        const noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        testNotes.forEach(midiNote => {
+            const k = document.createElement('div');
+            k.className = 'vkey';
+            k.innerText = noteNames[midiNote % 12] + (Math.floor(midiNote / 12) - 1);
+            k.addEventListener('mousedown', () => {
+                k.classList.add('pressed');
+                triggerNote(midiNote, 100);
+            });
+            k.addEventListener('mouseup', () => k.classList.remove('pressed'));
+            k.addEventListener('mouseleave', () => k.classList.remove('pressed'));
+            vKbd.appendChild(k);
+        });
 
-  <!-- TAB 2: ACOUSTIC RESONATOR & 13-STEP MATRIX -->
-  <section id="tab2" class="panel">
-    <h2>13-Step Matrix & Acoustic Resonator</h2>
-    <p style="font-size: 0.85rem; color: var(--muted);">Select a tuning frequency to activate the Web Audio tone and 13-node pulse wheel.</p>
-    <div class="row">
-      <button class="btn" onclick="startTone(272)">Start 272 Hz</button>
-      <button class="btn btn-outline" onclick="startTone(432)">Start 432 Hz</button>
-      <button class="btn btn-danger" onclick="stopTone()">Stop Audio</button>
-    </div>
-    <canvas id="matrixCanvas" width="220" height="220"></canvas>
-    <div style="text-align:center; font-size:0.85rem; color:var(--teal);" id="pulseStatus">Pulse Node: 1 / 13 • Audio Idle</div>
-  </section>
+        // --- UI CONTROLS ---
+        const volSlider = document.getElementById('volume-slider');
+        volSlider.addEventListener('input', e => {
+            const v = parseFloat(e.target.value);
+            document.getElementById('vol-val').innerText = v.toFixed(2);
+            if (masterGain) masterGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.02);
+        });
 
-  <!-- TAB 3: POINT 25 RECIPROCAL HANDSHAKE -->
-  <section id="tab3" class="panel">
-    <h2>Point 25: Reciprocal Handshake Gate</h2>
-    <p style="font-size: 0.85rem; color: var(--muted);">Unverified inferences remain quarantined in Tier 2 until you explicitly confirm them into permanent memory (<code>aroha_core</code>).</p>
+        const mSlider = document.getElementById('m-slider');
+        mSlider.addEventListener('input', e => {
+            targetM = parseFloat(e.target.value);
+            document.getElementById('m-val').innerText = targetM.toFixed(1);
+        });
 
-    <div class="log-box" id="pendingCandidate" style="border-color: var(--gold); color: var(--text);">
-      No pending Tier 2 candidate waiting for confirmation.
-    </div>
+        const nSlider = document.getElementById('n-slider');
+        nSlider.addEventListener('input', e => {
+            targetN = parseFloat(e.target.value);
+            document.getElementById('n-val').innerText = targetN.toFixed(1);
+        });
 
-    <div class="row">
-      <button class="btn" onclick="resolveHandshake(true)">1-Click Accept (Write Tier 3)</button>
-      <button class="btn btn-danger" onclick="resolveHandshake(false)">Purge Candidate (3 - 1 = 1)</button>
-    </div>
+        document.getElementById('glow-slider').addEventListener('input', e => {
+            fieldIntensity = parseFloat(e.target.value);
+            document.getElementById('glow-val').innerText = fieldIntensity.toFixed(2);
+        });
 
-    <label>Verified Permanent Memory (<code>aroha_core</code>)</label>
-    <div class="log-box" id="coreDisplay"></div>
-  </section>
+        document.getElementById('wheel-opacity').addEventListener('input', e => {
+            wheelOpacity = parseFloat(e.target.value);
+            document.getElementById('wheel-op-val').innerText = wheelOpacity.toFixed(2);
+        });
 
-  <footer>
-    AROHA is a human-centered reflective companion, not a medical or diagnostic tool. Client-side local storage active (NZ Privacy Act 2020 compliant).
-  </footer>
+        document.getElementById('sand-slider').addEventListener('input', e => {
+            sandCount = parseInt(e.target.value, 10);
+            document.getElementById('sand-val').innerText = sandCount;
+        });
 
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(console.error);
-    }
+        document.getElementById('wheel-rot').addEventListener('input', e => {
+            wheelRotation = parseInt(e.target.value, 10);
+            document.getElementById('rot-val').innerText = wheelRotation + '°';
+        });
 
-    function switchTab(tabId, btn) {
-      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-      document.getElementById(tabId).classList.add('active');
-      btn.classList.add('active');
-    }
+        document.getElementById('xray-toggle-btn').addEventListener('click', e => {
+            showXRayWheel = !showXRayWheel;
+            e.target.innerText = `X-RAY WHEEL: ${showXRayWheel ? 'ON' : 'OFF'}`;
+            e.target.classList.toggle('active', showXRayWheel);
+        });
 
-    let pendingInference = null;
+        document.getElementById('maramataka-toggle-btn').addEventListener('click', e => {
+            showMaramatakaRing = !showMaramatakaRing;
+            e.target.innerText = `MARAMATAKA RING: ${showMaramatakaRing ? 'ON' : 'OFF'}`;
+            e.target.classList.toggle('active', showMaramatakaRing);
+        });
 
-    function renderStorage() {
-      const mem = JSON.parse(localStorage.getItem('aroha_mem') || '[]');
-      const core = localStorage.getItem('aroha_core') || 'No verified Tier 3 entries yet.';
-      document.getElementById('memDisplay').textContent = mem.length ? mem.join('\n') : 'No active session entries yet.';
-      document.getElementById('coreDisplay').textContent = core;
-    }
+        // --- SCALE QUANTIZER & CHORD LOCK ---
+        const scales = {
+            chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+            pentatonic: [0, 3, 5, 7, 10],
+            dorian: [0, 2, 3, 5, 7, 9, 10],
+            harmonic: [0, 2, 3, 5, 7, 8, 11],
+            '432hz': [0, 2, 4, 5, 7, 9, 11]
+        };
 
-    function saveReflection() {
-      const phase = document.getElementById('lunarPhase').value;
-      const bucket = document.getElementById('taskBucket').value;
-      const text = document.getElementById('reflectionInput').value.trim();
-      if (!text) return;
+        const chordIntervals = {
+            single: [0],
+            fifth: [0, 7],
+            major_triad: [0, 4, 7],
+            minor_triad: [0, 3, 7],
+            sus2: [0, 2, 7],
+            dom7: [0, 4, 7, 10],
+            maj9_dyad: [0, 7, 12]
+        };
 
-      const stamp = new Date().toLocaleString('en-NZ', { timeZone: 'Pacific/Auckland' });
-      const entry = `[${stamp}] (${phase.split(' ')[0]} | ${bucket}): ${text}`;
-
-      const mem = JSON.parse(localStorage.getItem('aroha_mem') || '[]');
-      mem.push(entry.slice(0, 300));
-      localStorage.setItem('aroha_mem', JSON.stringify(mem.slice(-6)));
-
-      pendingInference = entry;
-      document.getElementById('pendingCandidate').textContent = `PENDING CONFIRMATION:\n${pendingInference}`;
-      document.getElementById('reflectionInput').value = '';
-      renderStorage();
-    }
-
-    function resolveHandshake(confirmed) {
-      if (!pendingInference) return;
-      if (confirmed) {
-        const existing = localStorage.getItem('aroha_core') || '';
-        const updated = (existing + '\n' + pendingInference).trim().slice(-6000);
-        localStorage.setItem('aroha_core', updated);
-      }
-      pendingInference = null;
-      document.getElementById('pendingCandidate').textContent = confirmed
-        ? 'Confirmed & elevated to Tier 3 (aroha_core).'
-        : 'Purged from buffer (Zero-Point Reset).';
-      renderStorage();
-    }
-
-    function clearSessionMem() {
-      localStorage.removeItem('aroha_mem');
-      renderStorage();
-    }
-
-    let audioCtx = null;
-    let osc = null;
-    let activeFreq = 0;
-
-    function startTone(freq) {
-      stopTone();
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      activeFreq = freq;
-    }
-
-    function stopTone() {
-      if (osc) { try { osc.stop(); } catch (e) {} osc = null; }
-      if (audioCtx) { audioCtx.close(); audioCtx = null; }
-      activeFreq = 0;
-    }
-
-    const canvas = document.getElementById('matrixCanvas');
-    const ctx = canvas.getContext('2d');
-    let step = 0;
-
-    function drawMatrix() {
-      ctx.clearRect(0, 0, 220, 220);
-      const cx = 110, cy = 110, r = 85;
-
-      ctx.strokeStyle = '#262b3d';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.stroke();
-
-      for (let i = 0; i < 13; i++) {
-        const angle = (i * 2 * Math.PI) / 13 - Math.PI / 2;
-        const x = cx + r * Math.cos(angle);
-        const y = cy + r * Math.sin(angle);
-
-        ctx.beginPath();
-        ctx.arc(x, y, i === step ? 7 : 4, 0, Math.PI * 2);
-        ctx.fillStyle = i === step ? '#d4af37' : '#2dd4bf';
-        ctx.fill();
-
-        if (i === step) {
-          ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
-          ctx.beginPath();
-          ctx.moveTo(cx, cy);
-          ctx.lineTo(x, y);
-          ctx.stroke();
+        function quantizeNote(midiNote) {
+            const mode = document.getElementById('scale-select').value;
+            if (mode === 'chromatic') return midiNote;
+            const allowed = scales[mode];
+            const oct = Math.floor(midiNote / 12);
+            const semi = midiNote % 12;
+            let best = allowed[0], minD = 99;
+            for (const iv of allowed) {
+                const d = Math.abs(semi - iv);
+                if (d < minD) { minD = d; best = iv; }
+            }
+            return oct * 12 + best;
         }
-      }
 
-      ctx.beginPath();
-      ctx.arc(cx, cy, 6, 0, Math.PI * 2);
-      ctx.fillStyle = activeFreq ? '#e11d48' : '#d4af37';
-      ctx.fill();
+        // --- WEBGL2 CHLADNI SHADER ---
+        const glCanvas = document.getElementById('gl-canvas');
+        const gl = glCanvas.getContext('webgl2');
 
-      document.getElementById('pulseStatus').textContent =
-        `Pulse Node: ${step + 1} / 13 • ${activeFreq ? activeFreq + ' Hz Active' : 'Audio Idle'}`;
-      step = (step + 1) % 13;
-    }
+        const vsSource = `#version 300 es
+            in vec2 a_pos;
+            void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+        `;
 
-    renderStorage();
-    drawMatrix();
-    setInterval(drawMatrix, 1000);
-  </script>
-<!-- AROHA Tier 3 Accept -> aroha_core Hook -->
-<script type="module">
-  import { handleAcceptToArohaCore } from './persist-handshake-core.js';
+        const fsSource = `#version 300 es
+            precision highp float;
+            uniform vec2 u_res;
+            uniform float u_time;
+            uniform float u_m;
+            uniform float u_n;
+            uniform float u_intensity;
+            uniform float u_pulse;
+            uniform vec3 u_color;
+            out vec4 outColor;
 
-  window.arohaAcceptToCore = handleAcceptToArohaCore;
+            void main() {
+                vec2 uv = (gl_FragCoord.xy / u_res) * 2.0 - 1.0;
+                uv.x *= u_res.x / max(u_res.y, 1.0);
+                float pi = 3.14159265;
 
-  document.addEventListener('click', (event) => {
-    const acceptBtn = event.target.closest('[data-aroha-accept], .handshake-accept-btn, #accept-handshake-btn');
-    if (!acceptBtn) return;
+                float s1 = sin(uv.x * pi * u_m * 0.5) * sin(uv.y * pi * u_n * 0.5);
+                float s2 = sin(uv.x * pi * u_n * 0.5) * sin(uv.y * pi * u_m * 0.5);
+                float wave = s1 - s2;
 
-    const card = acceptBtn.closest('[data-node-id], .handshake-card');
-    const nodeId = acceptBtn.dataset.nodeId || card?.dataset.nodeId || `node_${Date.now()}`;
-    const payloadText = card?.dataset.payload || card?.innerText?.trim() || nodeId;
+                float nodal = exp(-abs(wave) * (14.0 - u_pulse * 4.0));
+                float ripples = 0.5 + 0.5 * cos(wave * 18.0 - u_time * 2.5);
 
-    handleAcceptToArohaCore({
-      id: nodeId,
-      payload: payloadText
-    });
-  });
+                vec3 col = u_color * (nodal * u_intensity * (1.0 + u_pulse * 0.6));
+                col += u_color * 0.14 * ripples * u_intensity;
 
-  window.addEventListener('aroha:tier3-persisted', (e) => {
-    console.log('[AROHA UI] Tier 3 persisted event:', e.detail);
-  });
-</script>
+                float dist = length(uv);
+                col *= smoothstep(1.85, 0.25, dist);
+                outColor = vec4(col, 1.0);
+            }
+        `;
+
+        let glProg = null, uRes, uTime, uM, uN, uIntensity, uPulse, uColor;
+        if (gl) {
+            function compile(type, src) {
+                const s = gl.createShader(type);
+                gl.shaderSource(s, src);
+                gl.compileShader(s);
+                return s;
+            }
+            glProg = gl.createProgram();
+            gl.attachShader(glProg, compile(gl.VERTEX_SHADER, vsSource));
+            gl.attachShader(glProg, compile(gl.FRAGMENT_SHADER, fsSource));
+            gl.linkProgram(glProg);
+            gl.useProgram(glProg);
+
+            const buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+            const loc = gl.getAttribLocation(glProg, 'a_pos');
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+            uRes = gl.getUniformLocation(glProg, 'u_res');
+            uTime = gl.getUniformLocation(glProg, 'u_time');
+            uM = gl.getUniformLocation(glProg, 'u_m');
+            uN = gl.getUniformLocation(glProg, 'u_n');
+            uIntensity = gl.getUniformLocation(glProg, 'u_intensity');
+            uPulse = gl.getUniformLocation(glProg, 'u_pulse');
+            uColor = gl.getUniformLocation(glProg, 'u_color');
+        }
+
+        const sandCanvas = document.getElementById('sand-canvas');
+        const sandCtx = sandCanvas.getContext('2d');
+        const wheelCanvas = document.getElementById('wheel-canvas');
+        const wheelCtx = wheelCanvas.getContext('2d');
+        const scopeCanvas = document.getElementById('scope-canvas');
+        const scopeCtx = scopeCanvas.getContext('2d');
+
+        let particles = [];
+        function initParticles() {
+            particles = Array.from({ length: 3000 }, () => ({
+                x: Math.random() * (sandCanvas.width || 600),
+                y: Math.random() * (sandCanvas.height || 400),
+                vx: 0,
+                vy: 0
+            }));
+        }
+
+        function resizeAll() {
+            const box = document.getElementById('stage-box');
+            const w = box.clientWidth;
+            const h = box.clientHeight;
+            [glCanvas, sandCanvas, wheelCanvas].forEach(c => {
+                c.width = w;
+                c.height = h;
+            });
+            if (gl) gl.viewport(0, 0, w, h);
+
+            const sBox = scopeCanvas.parentElement;
+            scopeCanvas.width = sBox.clientWidth;
+            scopeCanvas.height = sBox.clientHeight;
+
+            if (particles.length === 0) initParticles();
+        }
+        window.addEventListener('resize', resizeAll);
+        resizeAll();
+
+        function chladniField(x, y, w, h, cm, cn) {
+            const nx = (x / w) * 2.0 - 1.0;
+            const ny = (y / h) * 2.0 - 1.0;
+            const aspect = w / Math.max(h, 1);
+            const ux = nx * aspect;
+            const pi = Math.PI;
+            return Math.sin(ux * pi * cm * 0.5) * Math.sin(ny * pi * cn * 0.5)
+                 - Math.sin(ux * pi * cn * 0.5) * Math.sin(ny * pi * cm * 0.5);
+        }
+
+        function drawXRayWheel() {
+            const w = wheelCanvas.width;
+            const h = wheelCanvas.height;
+            wheelCtx.clearRect(0, 0, w, h);
+            if ((!showXRayWheel && !showMaramatakaRing) || wheelOpacity <= 0.01) return;
+
+            const cx = w / 2;
+            const cy = h / 2;
+            const maxR = Math.min(w, h) * 0.44;
+
+            wheelCtx.save();
+            wheelCtx.translate(cx, cy);
+            wheelCtx.rotate((wheelRotation * Math.PI) / 180);
+            wheelCtx.globalAlpha = wheelOpacity;
+
+            if (showXRayWheel) {
+                const rings = [0.84, 0.66, 0.44];
+                rings.forEach((ratio, idx) => {
+                    wheelCtx.beginPath();
+                    wheelCtx.arc(0, 0, maxR * ratio, 0, Math.PI * 2);
+                    wheelCtx.strokeStyle = idx === 0 ? '#00ffcc' : 'rgba(0, 255, 204, 0.5)';
+                    wheelCtx.lineWidth = 1.2;
+                    wheelCtx.stroke();
+                });
+
+                const camelot = ['1B','8B','3B','10B','5B','12B','7B','2B','9B','4B','11B','6B'];
+                for (let i = 0; i < 12; i++) {
+                    const ang = (i / 12) * Math.PI * 2 - Math.PI / 2;
+                    const nextAng = ((i + 1) / 12) * Math.PI * 2 - Math.PI / 2;
+                    const midAng = (ang + nextAng) / 2;
+
+                    wheelCtx.beginPath();
+                    wheelCtx.moveTo(Math.cos(ang) * maxR * 0.44, Math.sin(ang) * maxR * 0.44);
+                    wheelCtx.lineTo(Math.cos(ang) * maxR * 0.84, Math.sin(ang) * maxR * 0.84);
+                    wheelCtx.strokeStyle = 'rgba(0, 255, 204, 0.32)';
+                    wheelCtx.stroke();
+
+                    const hue = i * 30;
+                    const rx = Math.cos(midAng) * maxR * 0.75;
+                    const ry = Math.sin(midAng) * maxR * 0.75;
+                    wheelCtx.beginPath();
+                    wheelCtx.arc(rx, ry, 6.5, 0, Math.PI * 2);
+                    wheelCtx.fillStyle = `hsl(${hue}, 90%, 55%)`;
+                    wheelCtx.fill();
+
+                    const tx = Math.cos(midAng) * maxR * 0.55;
+                    const ty = Math.sin(midAng) * maxR * 0.55;
+                    wheelCtx.fillStyle = '#d8f8f0';
+                    wheelCtx.font = '9.5px monospace';
+                    wheelCtx.textAlign = 'center';
+                    wheelCtx.textBaseline = 'middle';
+                    wheelCtx.fillText(camelot[i], tx, ty);
+                }
+            }
+
+            if (showMaramatakaRing) {
+                // Outer 30-night Maramataka lunar ring
+                wheelCtx.beginPath();
+                wheelCtx.arc(0, 0, maxR * 1.02, 0, Math.PI * 2);
+                wheelCtx.strokeStyle = 'rgba(255, 170, 0, 0.75)';
+                wheelCtx.lineWidth = 1.6;
+                wheelCtx.stroke();
+
+                wheelCtx.beginPath();
+                wheelCtx.arc(0, 0, maxR * 0.88, 0, Math.PI * 2);
+                wheelCtx.strokeStyle = 'rgba(255, 170, 0, 0.38)';
+                wheelCtx.lineWidth = 1;
+                wheelCtx.stroke();
+
+                for (let d = 0; d < 30; d++) {
+                    const ang = (d / 30) * Math.PI * 2 - Math.PI / 2;
+                    const x1 = Math.cos(ang) * maxR * 0.88;
+                    const y1 = Math.sin(ang) * maxR * 0.88;
+                    const x2 = Math.cos(ang) * maxR * 1.02;
+                    const y2 = Math.sin(ang) * maxR * 1.02;
+
+                    wheelCtx.beginPath();
+                    wheelCtx.moveTo(x1, y1);
+                    wheelCtx.lineTo(x2, y2);
+                    wheelCtx.strokeStyle = (d === 0 || d === 14 || d === 15) ? '#ffaa00' : 'rgba(255, 170, 0, 0.35)';
+                    wheelCtx.stroke();
+
+                    if (d % 3 === 0) {
+                        const lx = Math.cos(ang) * maxR * 0.95;
+                        const ly = Math.sin(ang) * maxR * 0.95;
+                        wheelCtx.fillStyle = '#ffaa00';
+                        wheelCtx.font = '8.5px monospace';
+                        wheelCtx.textAlign = 'center';
+                        wheelCtx.textBaseline = 'middle';
+                        wheelCtx.fillText(`N${d + 1}`, lx, ly);
+                    }
+                }
+            }
+
+            wheelCtx.beginPath();
+            wheelCtx.moveTo(-12, 0); wheelCtx.lineTo(12, 0);
+            wheelCtx.moveTo(0, -12); wheelCtx.lineTo(0, 12);
+            wheelCtx.strokeStyle = '#ffaa00';
+            wheelCtx.stroke();
+
+            wheelCtx.restore();
+        }
+
+        function hslToRgb(h, s, l) {
+            h /= 360;
+            const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+            const p = 2 * l - q;
+            const f = t => {
+                if (t < 0) t += 1;
+                if (t > 1) t -= 1;
+                if (t < 1/6) return p + (q - p) * 6 * t;
+                if (t < 1/2) return q;
+                if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                return p;
+            };
+            return [f(h + 1/3), f(h), f(h - 1/3)];
+        }
+
+        function renderLoop(now) {
+            const t = now * 0.001;
+            m += (targetM - m) * 0.1;
+            n += (targetN - n) * 0.1;
+            energyPulse *= 0.92;
+
+            if (document.activeElement !== mSlider) {
+                mSlider.value = m.toFixed(1);
+                document.getElementById('m-val').innerText = m.toFixed(1);
+            }
+            if (document.activeElement !== nSlider) {
+                nSlider.value = n.toFixed(1);
+                document.getElementById('n-val').innerText = n.toFixed(1);
+            }
+
+            if (gl && glProg) {
+                const rgb = hslToRgb(activeHue, 0.9, 0.52);
+                gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
+                gl.uniform1f(uTime, t);
+                gl.uniform1f(uM, m);
+                gl.uniform1f(uN, n);
+                gl.uniform1f(uIntensity, fieldIntensity);
+                gl.uniform1f(uPulse, energyPulse);
+                gl.uniform3f(uColor, rgb[0], rgb[1], rgb[2]);
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+            }
+
+            const w = sandCanvas.width;
+            const h = sandCanvas.height;
+            sandCtx.clearRect(0, 0, w, h);
+            sandCtx.fillStyle = 'rgba(220, 255, 245, 0.88)';
+            const limit = Math.min(sandCount, particles.length);
+            for (let i = 0; i < limit; i++) {
+                const p = particles[i];
+                const val = chladniField(p.x, p.y, w, h, m, n);
+                const eps = 2.0;
+                const gx = chladniField(p.x + eps, p.y, w, h, m, n) - chladniField(p.x - eps, p.y, w, h, m, n);
+                const gy = chladniField(p.x, p.y + eps, w, h, m, n) - chladniField(p.x, p.y - eps, w, h, m, n);
+
+                const jitter = 0.4 + energyPulse * 2.5;
+                p.vx = p.vx * 0.80 - gx * 14.0 + (Math.random() - 0.5) * jitter;
+                p.vy = p.vy * 0.80 - gy * 14.0 + (Math.random() - 0.5) * jitter;
+                p.x += p.vx;
+                p.y += p.vy;
+
+                if (p.x < 0) p.x += w;
+                if (p.x >= w) p.x -= w;
+                if (p.y < 0) p.y += h;
+                if (p.y >= h) p.y -= h;
+
+                if (Math.abs(val) < 0.22) {
+                    sandCtx.fillRect(p.x, p.y, 1.8, 1.8);
+                }
+            }
+
+            drawXRayWheel();
+
+            const sw = scopeCanvas.width;
+            const sh = scopeCanvas.height;
+            scopeCtx.fillStyle = '#03050a';
+            scopeCtx.fillRect(0, 0, sw, sh);
+
+            if (analyser) {
+                const len = analyser.frequencyBinCount;
+                const freqData = new Uint8Array(len);
+                const timeData = new Uint8Array(len);
+                analyser.getByteFrequencyData(freqData);
+                analyser.getByteTimeDomainData(timeData);
+
+                const barCount = 64;
+                const barW = sw / barCount;
+                scopeCtx.fillStyle = 'rgba(0, 255, 204, 0.22)';
+                for (let i = 0; i < barCount; i++) {
+                    const mag = freqData[i * 2] / 255;
+                    const bh = mag * sh;
+                    scopeCtx.fillRect(i * barW, sh - bh, barW - 1, bh);
+                }
+
+                scopeCtx.beginPath();
+                scopeCtx.strokeStyle = '#00ffcc';
+                scopeCtx.lineWidth = 1.6;
+                for (let i = 0; i < len; i++) {
+                    const x = (i / len) * sw;
+                    const y = (timeData[i] / 128.0) * (sh / 2);
+                    if (i === 0) scopeCtx.moveTo(x, y);
+                    else scopeCtx.lineTo(x, y);
+                }
+                scopeCtx.stroke();
+            }
+
+            requestAnimationFrame(renderLoop);
+        }
+        requestAnimationFrame(renderLoop);
+
+        // --- SYNTHESIS & CHORD LOCK ENGINE ---
+        function triggerNote(rawNote, velocity) {
+            const rootNote = quantizeNote(rawNote);
+            const lockMode = document.getElementById('chord-lock').value;
+            const intervals = chordIntervals[lockMode] || [0];
+            const chordNotes = intervals.map(iv => rootNote + iv);
+
+            const scaleMode = document.getElementById('scale-select').value;
+            const refA4 = scaleMode === '432hz' ? 432 : 440;
+            const rootFreq = refA4 * Math.pow(2, (rootNote - 69) / 12);
+
+            // Chord lock shifts harmonic complexity and nodal coupling
+            targetM = ((rootNote + intervals.length) % 7) + 1.5;
+            targetN = (((rootNote * 3) + (intervals[1] || 0)) % 8) + 1.5;
+            activeHue = (rootNote * 30) % 360;
+            energyPulse = Math.min(1.0, velocity / 127);
+
+            const labelRoot = noteNames[rootNote % 12] + (Math.floor(rootNote / 12) - 1);
+            const suffix = lockMode === 'single' ? '' : ` [${lockMode.replace('_', ' ')}]`;
+            document.getElementById('val-freq').innerText = rootFreq.toFixed(2) + ' Hz';
+            document.getElementById('val-note').innerText = labelRoot + suffix;
+
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const now = audioCtx.currentTime;
+            const voiceScale = (velocity / 127) * (0.28 / Math.sqrt(chordNotes.length));
+
+            chordNotes.forEach((nMidi, idx) => {
+                const f = refA4 * Math.pow(2, (nMidi - 69) / 12);
+                const osc = audioCtx.createOscillator();
+                const env = audioCtx.createGain();
+                osc.type = document.getElementById('wave-select').value;
+                osc.frequency.setValueAtTime(f, now);
+
+                env.gain.setValueAtTime(0.001, now);
+                env.gain.linearRampToValueAtTime(voiceScale, now + 0.015 + idx * 0.008);
+                env.gain.exponentialRampToValueAtTime(0.0008, now + 1.65);
+
+                osc.connect(env);
+                env.connect(masterGain);
+                osc.start(now);
+                osc.stop(now + 1.7);
+            });
+        }
+
+        function updateDroneHarmonics() {
+            if (!audioCtx || !droneActive) return;
+            const now = audioCtx.currentTime;
+            octaveWeights.forEach((w, idx) => {
+                if (droneOscs[idx]) {
+                    droneOscs[idx].gain.gain.setTargetAtTime(w * 0.08, now, 0.05);
+                }
+            });
+            const sum = octaveWeights.reduce((a, b) => a + b, 0);
+            if (sum > 0) {
+                targetM = 1.5 + (octaveWeights[0] + octaveWeights[2] + octaveWeights[4]) * 3.0;
+                targetN = 1.5 + (octaveWeights[1] + octaveWeights[3] + octaveWeights[5]) * 3.0;
+            }
+        }
+
+        document.getElementById('schumann-btn').addEventListener('click', () => {
+            if (!audioCtx) { alert('Click INIT AUDIO & MIDI ENGINE first.'); return; }
+            schumannActive = !schumannActive;
+            const btn = document.getElementById('schumann-btn');
+            if (schumannActive) {
+                schumannGain = audioCtx.createGain();
+                schumannGain.gain.value = 0.12;
+                schumannGain.connect(masterGain);
+
+                const panL = audioCtx.createStereoPanner(); panL.pan.value = -1;
+                const panR = audioCtx.createStereoPanner(); panR.pan.value = 1;
+
+                schumannOscL = audioCtx.createOscillator();
+                schumannOscR = audioCtx.createOscillator();
+                schumannOscL.frequency.value = 108.0;
+                schumannOscR.frequency.value = 108.0 + 7.83;
+
+                schumannOscL.connect(panL); panL.connect(schumannGain);
+                schumannOscR.connect(panR); panR.connect(schumannGain);
+                schumannOscL.start();
+                schumannOscR.start();
+
+                btn.innerText = 'SCHUMANN 7.83Hz: ON';
+                btn.classList.add('active');
+            } else {
+                if (schumannOscL) { schumannOscL.stop(); schumannOscL.disconnect(); }
+                if (schumannOscR) { schumannOscR.stop(); schumannOscR.disconnect(); }
+                btn.innerText = 'SCHUMANN 7.83Hz: OFF';
+                btn.classList.remove('active');
+            }
+        });
+
+        document.getElementById('drone-btn').addEventListener('click', () => {
+            if (!audioCtx) { alert('Click INIT AUDIO & MIDI ENGINE first.'); return; }
+            droneActive = !droneActive;
+            const btn = document.getElementById('drone-btn');
+            if (droneActive) {
+                droneOscs = octaveFreqs.map((hz, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    const audibleHz = hz > 14000 ? hz / Math.pow(2, Math.ceil(Math.log2(hz / 7000))) : hz;
+                    osc.type = 'sine';
+                    osc.frequency.value = audibleHz;
+                    g.gain.value = octaveWeights[idx] * 0.08;
+                    osc.connect(g);
+                    g.connect(masterGain);
+                    osc.start();
+                    return { osc, gain: g };
+                });
+                btn.innerText = 'COSMIC DRONE: ON';
+                btn.classList.add('active');
+            } else {
+                droneOscs.forEach(d => { d.osc.stop(); d.osc.disconnect(); });
+                droneOscs = [];
+                btn.innerText = 'COSMIC DRONE: OFF';
+                btn.classList.remove('active');
+            }
+        });
+
+        document.getElementById('init-btn').addEventListener('click', async () => {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.value = parseFloat(volSlider.value);
+
+                    analyser = audioCtx.createAnalyser();
+                    analyser.fftSize = 1024;
+
+                    masterGain.connect(analyser);
+                    analyser.connect(audioCtx.destination);
+                }
+                if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+                document.getElementById('eng-status').innerText = 'ACTIVE';
+                document.getElementById('eng-status').style.color = '#00ffcc';
+
+                if (navigator.requestMIDIAccess) {
+                    const midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+                    const bindInputs = () => {
+                        let foundName = null;
+                        for (const input of midiAccess.inputs.values()) {
+                            foundName = input.name;
+                            input.onmidimessage = (ev) => {
+                                const [status, d1, d2] = ev.data;
+                                const cmd = status >> 4;
+                                if (cmd === 9 && d2 > 0) {
+                                    triggerNote(d1, d2);
+                                } else if (cmd === 11) {
+                                    document.getElementById('val-cc').innerText = `CC${d1}:${d2}`;
+                                    const norm = d2 / 127;
+                                    if (d1 === 1) {
+                                        wheelRotation = Math.round(norm * 360);
+                                        document.getElementById('wheel-rot').value = wheelRotation;
+                                        document.getElementById('rot-val').innerText = wheelRotation + '°';
+                                    } else if (d1 === 7 || d1 === 74) {
+                                        targetM = 1 + norm * 11;
+                                    } else if (d1 === 71 || d1 === 73) {
+                                        targetN = 1 + norm * 11;
+                                    } else if (d1 >= 75 && d1 <= 82) {
+                                        const octIdx = d1 - 75;
+                                        octaveWeights[octIdx] = norm;
+                                        const slider = faderBankEl.querySelector(`input[data-oct="${octIdx}"]`);
+                                        if (slider) slider.value = norm.toFixed(2);
+                                        updateDroneHarmonics();
+                                    }
+                                } else if (cmd === 14) {
+                                    const bend = ((d2 << 7) | d1) / 16383;
+                                    fieldIntensity = 0.2 + bend * 1.3;
+                                    document.getElementById('glow-slider').value = fieldIntensity.toFixed(2);
+                                    document.getElementById('glow-val').innerText = fieldIntensity.toFixed(2);
+                                }
+                            };
+                        }
+                        if (foundName) {
+                            document.getElementById('midi-status').innerText = 'CONNECTED';
+                            document.getElementById('midi-status').style.color = '#00ffcc';
+                            document.getElementById('val-device').innerText = foundName;
+                        } else {
+                            document.getElementById('midi-status').innerText = 'NO MIDI DEVICE';
+                            document.getElementById('midi-status').style.color = '#ff3366';
+                        }
+                    };
+                    bindInputs();
+                    midiAccess.onstatechange = bindInputs;
+                }
+
+                const btn = document.getElementById('init-btn');
+                btn.innerText = 'WORKSTATION ONLINE';
+                btn.classList.add('active');
+            } catch (err) {
+                alert('Initialization error: ' + err.message);
+            }
+        });
+    </script>
 </body>
 </html>
