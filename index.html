@@ -1204,5 +1204,127 @@
   }
 })();
 </script>
+<!-- AROHA DYNAMIC EXACT-CC MODE M/N LOCKER -->
+<script id="aroha-auto-map-all">
+(function() {
+  const STORAGE_KEY = "aroha_exact_cc_locks_v1";
+  let savedLocks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  let learningTarget = null;
+  const autoMap = new Map();
+  let nextSliderIdx = 0;
+  let nextActionIdx = 0;
+
+  function findSliderByLabel(text) {
+    const labels = Array.from(document.querySelectorAll("label, div, span"));
+    const match = labels.find(el => el.textContent && el.textContent.toLowerCase().includes(text.toLowerCase()));
+    if (!match) return null;
+    return match.parentElement?.querySelector('input[type="range"]') || match.nextElementSibling?.querySelector?.('input[type="range"]');
+  }
+
+  function getAllSliders() { return Array.from(document.querySelectorAll('input[type="range"]')); }
+  function getClickables() { return Array.from(document.querySelectorAll('button, select')).filter(el => !el.disabled && !el.dataset.arohaLearnBtn); }
+
+  function setSlider(slider, val) {
+    if (!slider) return;
+    const min = parseFloat(slider.min || "0");
+    const max = parseFloat(slider.max || "1");
+    slider.value = min + (val / 127) * (max - min);
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    slider.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function injectLockButtons() {
+    [
+      { key: "modeM", label: "Mode M", text: "LOCK KNOB 1" },
+      { key: "modeN", label: "Mode N", text: "LOCK KNOB 2" }
+    ].forEach(({ key, label, text }) => {
+      const slider = findSliderByLabel(label);
+      if (!slider || slider.parentElement.querySelector(`[data-lock-key="${key}"]`)) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.arohaLearnBtn = "1";
+      btn.dataset.lockKey = key;
+      const lockedCC = Object.keys(savedLocks).find(cc => savedLocks[cc] === key);
+      btn.textContent = lockedCC ? `${text} (CC ${lockedCC})` : text;
+      btn.style.cssText = "margin-left:8px;padding:2px 6px;font-size:10px;background:#0a192f;color:#00ffcc;border:1px solid #00ffcc;cursor:pointer;border-radius:3px;";
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        learningTarget = key;
+        btn.textContent = "TWIST KNOB NOW...";
+        btn.style.background = "#00ffcc";
+        btn.style.color = "#000";
+      });
+      slider.parentElement.appendChild(btn);
+    });
+  }
+
+  function handleCC(cc, val) {
+    const allSliders = getAllSliders();
+    const masterVol = findSliderByLabel("Master Volume") || allSliders[0];
+    const modeM = findSliderByLabel("Mode M") || allSliders[1];
+    const modeN = findSliderByLabel("Mode N") || allSliders[2];
+
+    if (learningTarget) {
+      for (const [k, v] of Object.entries(savedLocks)) { if (v === learningTarget) delete savedLocks[k]; }
+      savedLocks[cc] = learningTarget;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLocks));
+      autoMap.delete(cc);
+      const btn = document.querySelector(`[data-lock-key="${learningTarget}"]`);
+      if (btn) {
+        btn.textContent = `${learningTarget === "modeM" ? "LOCK KNOB 1" : "LOCK KNOB 2"} (CC ${cc})`;
+        btn.style.background = "#0a192f";
+        btn.style.color = "#00ffcc";
+      }
+      learningTarget = null;
+    }
+
+    if (savedLocks[cc] === "modeM" && modeM) { setSlider(modeM, val); return; }
+    if (savedLocks[cc] === "modeN" && modeN) { setSlider(modeN, val); return; }
+    if (cc === 7 && masterVol) { setSlider(masterVol, val); return; }
+
+    if (!autoMap.has(cc)) {
+      const remainingSliders = allSliders.filter(s => s !== masterVol && s !== modeM && s !== modeN);
+      const clickables = getClickables();
+      const isButtonLike = (val === 127 || val === 0);
+      if (isButtonLike && clickables.length > 0) {
+        autoMap.set(cc, clickables[nextActionIdx % clickables.length]);
+        nextActionIdx++;
+      } else if (remainingSliders.length > 0) {
+        autoMap.set(cc, remainingSliders[nextSliderIdx % remainingSliders.length]);
+        nextSliderIdx++;
+      }
+    }
+
+    const target = autoMap.get(cc);
+    if (!target) return;
+    if (target.tagName === "INPUT" && target.type === "range") setSlider(target, val);
+    else if (target.tagName === "SELECT" && val > 64) {
+      target.selectedIndex = (target.selectedIndex + 1) % target.options.length;
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (target.tagName === "BUTTON" && val > 64) target.click();
+  }
+
+  window.addEventListener("DOMContentLoaded", injectLockButtons);
+  setTimeout(injectLockButtons, 800);
+
+  if (navigator.requestMIDIAccess) {
+    navigator.requestMIDIAccess().then((access) => {
+      const attach = () => {
+        for (const input of access.inputs.values()) {
+          const prev = input.onmidimessage;
+          input.onmidimessage = (msg) => {
+            if (typeof prev === "function") prev(msg);
+            const [status, d1, d2] = msg.data;
+            if ((status & 0xf0) === 0xb0) handleCC(d1, d2);
+          };
+        }
+      };
+      attach();
+      access.onstatechange = attach;
+    });
+  }
+})();
+</script>
 </body>
 </html>
