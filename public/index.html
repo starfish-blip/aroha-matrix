@@ -250,5 +250,81 @@
   })();
 </script>
 <!-- AROHA_T401_UBO_FIX_END -->
+<!-- AROHA AUTO-MAP EVERYTHING MIDI BRIDGE -->
+<script id="aroha-auto-map-all">
+(function() {
+  const ccToControl = new Map();
+  let nextSliderIdx = 0;
+  let nextActionIdx = 0;
+
+  function getSliders() {
+    return Array.from(document.querySelectorAll('input[type="range"]'));
+  }
+
+  function getClickables() {
+    // All buttons and select dropdowns inside the workstation panels
+    return Array.from(document.querySelectorAll('button, select')).filter(el => !el.disabled);
+  }
+
+  function triggerElement(el, val) {
+    if (!el) return;
+    if (el.tagName === "INPUT" && el.type === "range") {
+      const min = parseFloat(el.min || "0");
+      const max = parseFloat(el.max || "1");
+      el.value = min + (val / 127) * (max - min);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (el.tagName === "SELECT" && val > 64) {
+      el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (el.tagName === "BUTTON" && val > 64) {
+      el.click();
+    }
+  }
+
+  function handleCC(cc, val) {
+    // Ignore pitch bend / sustain / mod wheel if already handled, or map everything uniformly
+    if (!ccToControl.has(cc)) {
+      const sliders = getSliders();
+      const clickables = getClickables();
+
+      // Buttons typically send 127 on press and 0 on release; knobs/faders sweep intermediate values
+      const isButtonLike = (val === 127 || val === 0);
+
+      if (isButtonLike && clickables.length > 0) {
+        const targetBtn = clickables[nextActionIdx % clickables.length];
+        nextActionIdx++;
+        ccToControl.set(cc, targetBtn);
+      } else if (sliders.length > 0) {
+        const targetSlider = sliders[nextSliderIdx % sliders.length];
+        nextSliderIdx++;
+        ccToControl.set(cc, targetSlider);
+      }
+    }
+
+    const mappedEl = ccToControl.get(cc);
+    triggerElement(mappedEl, val);
+  }
+
+  if (navigator.requestMIDIAccess) {
+    navigator.requestMIDIAccess().then((access) => {
+      const attach = () => {
+        for (const input of access.inputs.values()) {
+          const prevHandler = input.onmidimessage;
+          input.onmidimessage = (msg) => {
+            if (typeof prevHandler === "function") prevHandler(msg);
+            const [status, d1, d2] = msg.data;
+            if ((status & 0xf0) === 0xb0) {
+              handleCC(d1, d2);
+            }
+          };
+        }
+      };
+      attach();
+      access.onstatechange = attach;
+    });
+  }
+})();
+</script>
 </body>
 </html>

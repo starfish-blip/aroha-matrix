@@ -9,6 +9,15 @@ const SYS_PY = process.env.AROHA_PYTHON || (fs.existsSync(LOCAL_PY312) ? LOCAL_P
 module.exports = {
   apps: [
     {
+      name: 'hermes-mesh',
+      script: 'C:/Users/terry/hermes-companion/.venv/Scripts/python.exe',
+      args: '-m handoff.mesh_broker',
+      cwd: 'C:/Users/terry/aroha-matrix',
+      interpreter: 'none',
+      autorestart: true,
+      watch: false
+    },
+    {
       name: 'aroha-fastapi',
       cwd: ROOT_DIR,
       script: SYS_PY,

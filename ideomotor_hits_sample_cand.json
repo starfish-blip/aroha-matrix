@@ -1,0 +1,20 @@
+{
+    "hits":  [
+                 {
+                     "hitCountForAnchor":  1,
+                     "anchorId":  "CENTER",
+                     "t":  520,
+                     "x":  640,
+                     "preset":  "center",
+                     "y":  360
+                 },
+                 {
+                     "hitCountForAnchor":  2,
+                     "anchorId":  "CENTER",
+                     "t":  1140,
+                     "x":  640,
+                     "preset":  "center",
+                     "y":  360
+                 }
+             ]
+}

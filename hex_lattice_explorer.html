@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hexagonal Harmonic Lattice &amp; Overlay Explorer</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --panel: #0e1320;
+      --border: #1e2942;
+      --text: #e6edf7;
+      --muted: #8fa1bf;
+      --accent: #67e8f9;
+      --accent2: #f472b6;
+      --glow: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    h1 {
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .group {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .group-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    label.row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      gap: 8px;
+      cursor: pointer;
+    }
+    select, button, input[type="range"] {
+      width: 100%;
+    }
+    select, button {
+      background: #141c30;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    select:hover, button:hover {
+      border-color: var(--accent);
+    }
+    button.primary {
+      background: #133144;
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .btn-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    main {
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #11192e 0%, #07090f 75%);
+    }
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+    .hex-tile {
+      stroke: rgba(255, 255, 255, 0.22);
+      stroke-width: 1.2;
+      transition: fill 120ms ease, filter 120ms ease;
+      cursor: pointer;
+    }
+    .hex-tile.active {
+      stroke: #ffffff;
+      stroke-width: 2.4;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.85));
+    }
+    .note-label {
+      pointer-events: none;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: #f8fafc;
+    }
+    .note-label.dim {
+      fill: rgba(248, 250, 252, 0.55);
+    }
+    .overlay-circle {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.75;
+      pointer-events: none;
+    }
+    .overlay-star {
+      fill: rgba(244, 114, 182, 0.08);
+      stroke: var(--accent2);
+      stroke-width: 2.4;
+      filter: drop-shadow(0 0 10px rgba(244, 114, 182, 0.65));
+      pointer-events: none;
+    }
+    .hud {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: rgba(10, 15, 26, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .hud strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <aside>
+    <div>
+      <h1>Hex Lattice Explorer</h1>
+      <p class="sub">Hexagonal pitch grid with circle/star overlays, interval sequence highlighting, and Web Audio auditioning.</p>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Axis &amp; Sequence Mode</div>
+      <label class="row">
+        <span>Lattice Axis Step</span>
+        <select id="axisMode">
+          <option value="fourths">Cycle of Fourths (+5 semitones)</option>
+          <option value="fifths">Cycle of Fifths (+7 semitones)</option>
+          <option value="whole">Whole-Tone Lattice (+2 semitones)</option>
+          <option value="chromatic">Chromatic Step (+1 semitone)</option>
+        </select>
+      </label>
+
+      <label class="row">
+        <span>Pattern Overlay</span>
+        <select id="patternMode">
+          <option value="minor_fourths">Minor Chords Along Fourths (F#m)</option>
+          <option value="mother_whole">12 Mother Sequences — Whole Tones</option>
+          <option value="mother_aug">12 Mother Sequences — Augmented</option>
+          <option value="star_300">Hexagram / Star Cluster (C Nodes)</option>
+        </select>
+      </label>
+
+      <label class="row">
+        <span>Root / Focus Note</span>
+        <select id="rootNote"></select>
+      </label>
+    </div>
+
+    <div class="group">
+      <div class="group-title">X-Ray Overlays &amp; Opacity</div>
+      <label class="row">
+        <span><input type="checkbox" id="toggleCircles" checked /> Overlapping Circles</span>
+        <input type="range" id="circleOpacity" min="0" max="1" step="0.05" value="0.7" style="width:95px" />
+      </label>
+      <label class="row">
+        <span><input type="checkbox" id="toggleStar" checked /> Star / Hexagram Frame</span>
+        <input type="range" id="starOpacity" min="0" max="1" step="0.05" value="0.9" style="width:95px" />
+      </label>
+      <label class="row">
+        <span><input type="checkbox" id="togglePitchColors" checked /> Pitch-Class Color Map</span>
+        <input type="range" id="tileOpacity" min="0.15" max="1" step="0.05" value="0.85" style="width:95px" />
+      </label>
+      <label class="row">
+        <span>Grid Density (Radius)</span>
+        <input type="range" id="gridRadius" min="5" max="11" step="1" value="8" style="width:120px" />
+      </label>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Audio &amp; View</div>
+      <div class="btn-pair">
+        <button id="auditionBtn" class="primary">Play Sequence</button>
+        <button id="resetViewBtn">Reset View</button>
+      </div>
+      <p class="sub" id="sequenceReadout">Active sequence: C - G - D - A - E - B - F#</p>
+    </div>
+  </aside>
+
+  <main id="stage">
+    <svg id="scene" viewBox="-600 -420 1200 840">
+      <g id="viewport">
+        <g id="tilesLayer"></g>
+        <g id="circlesLayer"></g>
+        <g id="starLayer"></g>
+      </g>
+    </svg>
+    <div class="hud">
+      <strong>Click/Tap</strong> any hex to audition pitch &middot; <strong>Drag</strong> canvas to pan &middot; <strong>Scroll</strong> to zoom
+    </div>
+  </main>
+
+  <script>
+    const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const PITCH_COLORS = [
+      "#1d4ed8", "#2563eb", "#0891b2", "#0d9488",
+      "#16a34a", "#65a30d", "#ca8a04", "#ea580c",
+      "#dc2626", "#db2777", "#9333ea", "#6d28d9"
+    ];
+
+    const AXIS_STEPS = {
+      fourths:  { colStep: 5, rowStep: 1 },
+      fifths:   { colStep: 7, rowStep: 2 },
+      whole:    { colStep: 2, rowStep: 1 },
+      chromatic:{ colStep: 1, rowStep: 7 }
+    };
+
+    const state = {
+      axisMode: "fourths",
+      patternMode: "minor_fourths",
+      rootPc: 6, // F#
+      showCircles: true,
+      circleOpacity: 0.7,
+      showStar: true,
+      starOpacity: 0.9,
+      showPitchColors: true,
+      tileOpacity: 0.85,
+      radius: 8,
+      panX: 0,
+      panY: 0,
+      zoom: 1,
+      activeKeys: new Set()
+    };
+
+    let audioCtx = null;
+    function getAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playNote(pc, octave = 4, duration = 0.35) {
+      const ctx = getAudio();
+      const midi = 12 * (octave + 1) + pc;
+      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    const rootSelect = document.getElementById("rootNote");
+    NOTES.forEach((n, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = `${n} (PC ${idx})`;
+      if (idx === state.rootPc) opt.selected = true;
+      rootSelect.appendChild(opt);
+    });
+
+    function hexToPixel(q, r, size = 34) {
+      const x = size * Math.sqrt(3) * (q + r / 2);
+      const y = size * 1.5 * r;
+      return { x, y };
+    }
+
+    function hexPoints(cx, cy, size = 32.5) {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 180) * (60 * i - 30);
+        pts.push(`${(cx + size * Math.cos(angle)).toFixed(1)},${(cy + size * Math.sin(angle)).toFixed(1)}`);
+      }
+      return pts.join(" ");
+    }
+
+    function computePitchClass(q, r) {
+      const step = AXIS_STEPS[state.axisMode] || AXIS_STEPS.fourths;
+      return (((q * step.colStep + r * step.rowStep) % 12) + 12) % 12;
+    }
+
+    function getHighlightedPitchClasses() {
+      const r = state.rootPc;
+      if (state.patternMode === "minor_fourths") {
+        // Minor triad (root, +3, +7) plus fourths progression
+        const triad = new Set([r, (r + 3) % 12, (r + 7) % 12]);
+        const fourthsChain = [];
+        for (let i = 0; i < 12; i++) fourthsChain.push((i * 5) % 12);
+        return { highlighted: triad, sequence: fourthsChain.map(p => NOTES[p]).join(" - ") };
+      }
+      if (state.patternMode === "mother_whole") {
+        const wt = new Set([0, 2, 4, 6, 8, 10].map(x => (x + r) % 2 === 0 ? x : (x + 1) % 12));
+        return { highlighted: wt, sequence: "Whole-Tone Lattice: C D E F# G# A#" };
+      }
+      if (state.patternMode === "mother_aug") {
+        const aug = new Set([r, (r + 4) % 12, (r + 8) % 12]);
+        return { highlighted: aug, sequence: `Augmented Triad (${NOTES[r]}): ${[...aug].map(p => NOTES[p]).join(" - ")}` };
+      }
+      // star_300: cluster around C or selected root
+      return { highlighted: new Set([r]), sequence: `Star Node Focus (${NOTES[r]}): All ${NOTES[r]} lattice positions` };
+    }
+
+    const tilesLayer = document.getElementById("tilesLayer");
+    const circlesLayer = document.getElementById("circlesLayer");
+    const starLayer = document.getElementById("starLayer");
+    const viewport = document.getElementById("viewport");
+    const readout = document.getElementById("sequenceReadout");
+
+    function render() {
+      viewport.setAttribute("transform", `translate(${state.panX}, ${state.panY}) scale(${state.zoom})`);
+      tilesLayer.innerHTML = "";
+      circlesLayer.innerHTML = "";
+      starLayer.innerHTML = "";
+
+      const { highlighted, sequence } = getHighlightedPitchClasses();
+      readout.textContent = `Active sequence: ${sequence}`;
+
+      const R = state.radius;
+      for (let q = -R; q <= R; q++) {
+        const r1 = Math.max(-R, -q - R);
+        const r2 = Math.min(R, -q + R);
+        for (let r = r1; r <= r2; r++) {
+          const pc = computePitchClass(q, r);
+          const { x, y } = hexToPixel(q, r, 34);
+          const key = `${q},${r}`;
+          const isHigh = highlighted.has(pc);
+          const isPulse = state.activeKeys.has(key);
+
+          const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+          poly.setAttribute("points", hexPoints(x, y, 32.5));
+          const baseFill = state.showPitchColors ? PITCH_COLORS[pc] : "#162033";
+          poly.setAttribute("fill", isPulse ? "#ffffff" : baseFill);
+          poly.setAttribute("fill-opacity", isHigh ? Math.min(1, state.tileOpacity + 0.15) : state.tileOpacity * 0.45);
+          poly.setAttribute("class", `hex-tile${isHigh || isPulse ? " active" : ""}`);
+
+          poly.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            state.activeKeys.add(key);
+            playNote(pc, 4, 0.4);
+            render();
+            setTimeout(() => {
+              state.activeKeys.delete(key);
+              render();
+            }, 260);
+          });
+
+          const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          txt.setAttribute("x", x);
+          txt.setAttribute("y", y);
+          txt.setAttribute("font-size", isHigh ? "15" : "12.5");
+          txt.setAttribute("class", `note-label${isHigh ? "" : " dim"}`);
+          txt.textContent = NOTES[pc];
+
+          tilesLayer.appendChild(poly);
+          tilesLayer.appendChild(txt);
+        }
+      }
+
+      if (state.showCircles) {
+        circlesLayer.setAttribute("opacity", state.circleOpacity);
+        const ringRadius = 118;
+        const centers = [{ x: 0, y: 0 }];
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI / 3) * i;
+          centers.push({ x: ringRadius * Math.cos(ang), y: ringRadius * Math.sin(ang) });
+        }
+        centers.forEach(c => {
+          const circ = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          circ.setAttribute("cx", c.x.toFixed(1));
+          circ.setAttribute("cy", c.y.toFixed(1));
+          circ.setAttribute("r", ringRadius);
+          circ.setAttribute("class", "overlay-circle");
+          circlesLayer.appendChild(circ);
+        });
+      }
+
+      if (state.showStar) {
+        starLayer.setAttribute("opacity", state.starOpacity);
+        const outerR = 195;
+        const innerR = 112;
+        const pts = [];
+        for (let i = 0; i < 12; i++) {
+          const rad = i % 2 === 0 ? outerR : innerR;
+          const ang = (Math.PI / 6) * i - Math.PI / 2;
+          pts.push(`${(rad * Math.cos(ang)).toFixed(1)},${(rad * Math.sin(ang)).toFixed(1)}`);
+        }
+        const star = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        star.setAttribute("points", pts.join(" "));
+        star.setAttribute("class", "overlay-star");
+        starLayer.appendChild(star);
+      }
+    }
+
+    // Pan & Zoom
+    const svg = document.getElementById("scene");
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+
+    svg.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      state.panX += (e.clientX - lastX) / state.zoom;
+      state.panY += (e.clientY - lastY) / state.zoom;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      render();
+    });
+    window.addEventListener("pointerup", () => { dragging = false; });
+
+    svg.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      state.zoom = Math.max(0.45, Math.min(2.8, state.zoom * factor));
+      render();
+    }, { passive: false });
+
+    // Controls
+    document.getElementById("axisMode").addEventListener("change", (e) => { state.axisMode = e.target.value; render(); });
+    document.getElementById("patternMode").addEventListener("change", (e) => { state.patternMode = e.target.value; render(); });
+    rootSelect.addEventListener("change", (e) => { state.rootPc = Number(e.target.value); render(); });
+    document.getElementById("toggleCircles").addEventListener("change", (e) => { state.showCircles = e.target.checked; render(); });
+    document.getElementById("circleOpacity").addEventListener("input", (e) => { state.circleOpacity = Number(e.target.value); render(); });
+    document.getElementById("toggleStar").addEventListener("change", (e) => { state.showStar = e.target.checked; render(); });
+    document.getElementById("starOpacity").addEventListener("input", (e) => { state.starOpacity = Number(e.target.value); render(); });
+    document.getElementById("togglePitchColors").addEventListener("change", (e) => { state.showPitchColors = e.target.checked; render(); });
+    document.getElementById("tileOpacity").addEventListener("input", (e) => { state.tileOpacity = Number(e.target.value); render(); });
+    document.getElementById("gridRadius").addEventListener("input", (e) => { state.radius = Number(e.target.value); render(); });
+
+    document.getElementById("resetViewBtn").addEventListener("click", () => {
+      state.panX = 0;
+      state.panY = 0;
+      state.zoom = 1;
+      render();
+    });
+
+    document.getElementById("auditionBtn").addEventListener("click", () => {
+      const r = state.rootPc;
+      const notes = state.patternMode === "minor_fourths"
+        ? [r, (r + 3) % 12, (r + 7) % 12, (r + 12) % 12]
+        : [0, 2, 4, 6, 8, 10].map(x => (x + r) % 12);
+      notes.forEach((pc, idx) => {
+        setTimeout(() => playNote(pc, 4, 0.32), idx * 240);
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

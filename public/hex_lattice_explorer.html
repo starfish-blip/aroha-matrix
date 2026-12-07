@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AROHA Hexagonal Lattice &amp; X-Ray Wheel Explorer</title>
+  <style>
+    :root {
+      --bg: #07090f;
+      --panel: #0e1320;
+      --border: #1e2942;
+      --text: #e6edf7;
+      --muted: #8fa1bf;
+      --accent: #67e8f9;
+      --accent2: #f472b6;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    h1 {
+      font-size: 0.98rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .group {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .group-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    label.row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      gap: 8px;
+      cursor: pointer;
+    }
+    select, button, input[type="text"] {
+      background: #141c30;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 0.82rem;
+    }
+    select, button { cursor: pointer; }
+    select:hover, button:hover { border-color: var(--accent); }
+    button.primary {
+      background: #133144;
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .btn-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .badge {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.live {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+    main {
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #11192e 0%, #07090f 75%);
+    }
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+    .hex-tile {
+      stroke: rgba(255, 255, 255, 0.22);
+      stroke-width: 1.2;
+      transition: fill 90ms ease, filter 90ms ease;
+      cursor: pointer;
+    }
+    .hex-tile.active {
+      stroke: #ffffff;
+      stroke-width: 2.3;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.85));
+    }
+    .note-label {
+      pointer-events: none;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: central;
+      fill: #f8fafc;
+    }
+    .note-label.dim { fill: rgba(248, 250, 252, 0.52); }
+    .overlay-circle {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.75;
+      pointer-events: none;
+    }
+    .overlay-star {
+      fill: rgba(244, 114, 182, 0.08);
+      stroke: var(--accent2);
+      stroke-width: 2.3;
+      filter: drop-shadow(0 0 10px rgba(244, 114, 182, 0.65));
+      pointer-events: none;
+    }
+    .maramataka-ring {
+      fill: none;
+      stroke: var(--warn);
+      stroke-width: 1.4;
+      stroke-dasharray: 4 4;
+      pointer-events: none;
+    }
+    .maramataka-label {
+      fill: var(--warn);
+      font-size: 10px;
+      font-weight: 600;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+    .hud {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(10, 15, 26, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .hud strong { color: var(--text); }
+  </style>
+</head>
+<body>
+  <aside>
+    <div>
+      <h1>Hex Lattice &amp; X-Ray Explorer</h1>
+      <p class="sub">Hexagonal harmonic grid, Seed-of-Life &amp; hexagram X-ray wheels, Maramataka ring, Web MIDI, and WebSocket relay.</p>
+    </div>
+
+    <div class="group">
+      <div class="group-title">
+        <span>Live I/O Bridges</span>
+        <span id="midiBadge" class="badge">MIDI: Idle</span>
+      </div>
+      <div class="btn-pair">
+        <button id="connectMidiBtn">Connect Oxygen 61</button>
+        <button id="connectWsBtn">Connect WS Relay</button>
+      </div>
+      <input type="text" id="wsUrlInput" value="" placeholder="ws://127.0.0.1:8765" />
+      <p class="sub" id="ioStatus">Ready. Auto-detects host for Tailscale / localhost WS.</p>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Axis &amp; Harmonic Pattern</div>
+      <label class="row">
+        <span>Axis Step</span>
+        <select id="axisMode">
+          <option value="fourths">Cycle of Fourths (+5)</option>
+          <option value="fifths">Cycle of Fifths (+7)</option>
+          <option value="whole">Whole-Tone (+2)</option>
+          <option value="chromatic">Chromatic (+1)</option>
+        </select>
+      </label>
+
+      <label class="row">
+        <span>Pattern Overlay</span>
+        <select id="patternMode">
+          <option value="minor_fourths">Minor Chords / Fourths (F#m)</option>
+          <option value="mother_whole">12 Mother Sequences — Whole</option>
+          <option value="mother_aug">12 Mother Sequences — Aug</option>
+          <option value="star_300">Hexagram Star Focus (C Nodes)</option>
+        </select>
+      </label>
+
+      <label class="row">
+        <span>Root / Focus</span>
+        <select id="rootNote"></select>
+      </label>
+    </div>
+
+    <div class="group">
+      <div class="group-title">X-Ray Layers &amp; Opacity</div>
+      <label class="row">
+        <span><input type="checkbox" id="toggleCircles" checked /> Seed-of-Life Circles</span>
+        <input type="range" id="circleOpacity" min="0" max="1" step="0.05" value="0.7" style="width:90px" />
+      </label>
+      <label class="row">
+        <span><input type="checkbox" id="toggleStar" checked /> Hexagram / Star</span>
+        <input type="range" id="starOpacity" min="0" max="1" step="0.05" value="0.9" style="width:90px" />
+      </label>
+      <label class="row">
+        <span><input type="checkbox" id="toggleMaramataka" checked /> Maramataka 30-Night Ring</span>
+        <input type="range" id="maramatakaOpacity" min="0" max="1" step="0.05" value="0.75" style="width:90px" />
+      </label>
+      <label class="row">
+        <span><input type="checkbox" id="togglePitchColors" checked /> Pitch-Class Color Map</span>
+        <input type="range" id="tileOpacity" min="0.15" max="1" step="0.05" value="0.85" style="width:90px" />
+      </label>
+      <label class="row">
+        <span>Grid Density</span>
+        <input type="range" id="gridRadius" min="5" max="11" step="1" value="8" style="width:110px" />
+      </label>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Audition &amp; View</div>
+      <div class="btn-pair">
+        <button id="auditionBtn" class="primary">Play Sequence</button>
+        <button id="resetViewBtn">Reset View</button>
+      </div>
+      <p class="sub" id="sequenceReadout">Active sequence: C - G - D - A - E - B - F#</p>
+    </div>
+  </aside>
+
+  <main id="stage">
+    <svg id="scene" viewBox="-640 -450 1280 900">
+      <g id="viewport">
+        <g id="tilesLayer"></g>
+        <g id="circlesLayer"></g>
+        <g id="starLayer"></g>
+        <g id="maramatakaLayer"></g>
+      </g>
+    </svg>
+    <div class="hud">
+      <strong>Click/Tap</strong> hex to play &middot; <strong>MIDI / WS</strong> live pitch-class lighting &middot; <strong>Drag</strong> to pan &middot; <strong>Scroll</strong> to zoom
+    </div>
+  </main>
+
+  <script>
+    const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const PITCH_COLORS = [
+      "#1d4ed8", "#2563eb", "#0891b2", "#0d9488",
+      "#16a34a", "#65a30d", "#ca8a04", "#ea580c",
+      "#dc2626", "#db2777", "#9333ea", "#6d28d9"
+    ];
+    const MARAMATAKA_PHASES = [
+      "Whiro", "Tirea", "Hoata", "Ouenuku", "Okoro", "Tamatea-āio",
+      "Tamatea-a-ngana", "Tamatea-kai-ariki", "Tamatea-whakapau", "Huna",
+      "Ari-roa", "Mawharu", "Ohua", "Atua", "Hotu", "Turu",
+      "Rākaunui", "Rākaumatohi", "Takirau", "Oike", "Korekore-te-whiwhia",
+      "Korekore-te-rawea", "Korekore-piri-ki-ngā-Tangaroa", "Tangaroa-a-mua",
+      "Tangaroa-a-roto", "Tangaroa-kiokio", "Ōtāne", "Ōrongonui", "Mauri", "Mutuwhenua"
+    ];
+
+    const AXIS_STEPS = {
+      fourths:   { colStep: 5, rowStep: 1 },
+      fifths:    { colStep: 7, rowStep: 2 },
+      whole:     { colStep: 2, rowStep: 1 },
+      chromatic: { colStep: 1, rowStep: 7 }
+    };
+
+    const state = {
+      axisMode: "fourths",
+      patternMode: "minor_fourths",
+      rootPc: 6, // F#
+      showCircles: true,
+      circleOpacity: 0.7,
+      showStar: true,
+      starOpacity: 0.9,
+      showMaramataka: true,
+      maramatakaOpacity: 0.75,
+      showPitchColors: true,
+      tileOpacity: 0.85,
+      radius: 8,
+      panX: 0,
+      panY: 0,
+      zoom: 1,
+      activeKeys: new Set(),
+      livePitchClasses: new Set()
+    };
+
+    // Default WS URL matching current host (localhost or Tailscale IP)
+    const wsHost = window.location.hostname || "127.0.0.1";
+    const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const wsInput = document.getElementById("wsUrlInput");
+    wsInput.value = `${wsProto}//${wsHost}:8765`;
+
+    let audioCtx = null;
+    function getAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playNote(pc, octave = 4, duration = 0.35) {
+      const ctx = getAudio();
+      const midi = 12 * (octave + 1) + pc;
+      const freq = 440 * Math.pow(2, (midi - 69) / 12);
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    const rootSelect = document.getElementById("rootNote");
+    NOTES.forEach((n, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = `${n} (PC ${idx})`;
+      if (idx === state.rootPc) opt.selected = true;
+      rootSelect.appendChild(opt);
+    });
+
+    function hexToPixel(q, r, size = 34) {
+      return {
+        x: size * Math.sqrt(3) * (q + r / 2),
+        y: size * 1.5 * r
+      };
+    }
+
+    function hexPoints(cx, cy, size = 32.5) {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 180) * (60 * i - 30);
+        pts.push(`${(cx + size * Math.cos(angle)).toFixed(1)},${(cy + size * Math.sin(angle)).toFixed(1)}`);
+      }
+      return pts.join(" ");
+    }
+
+    function computePitchClass(q, r) {
+      const step = AXIS_STEPS[state.axisMode] || AXIS_STEPS.fourths;
+      return (((q * step.colStep + r * step.rowStep) % 12) + 12) % 12;
+    }
+
+    function getHighlightedPitchClasses() {
+      const r = state.rootPc;
+      if (state.patternMode === "minor_fourths") {
+        const triad = new Set([r, (r + 3) % 12, (r + 7) % 12]);
+        const fourthsChain = Array.from({ length: 12 }, (_, i) => (i * 5) % 12);
+        return { highlighted: triad, sequence: fourthsChain.map(p => NOTES[p]).join(" - ") };
+      }
+      if (state.patternMode === "mother_whole") {
+        const parity = r % 2;
+        const wt = new Set([0, 2, 4, 6, 8, 10].map(x => (x + parity) % 12));
+        return { highlighted: wt, sequence: [...wt].map(p => NOTES[p]).join(" - ") };
+      }
+      if (state.patternMode === "mother_aug") {
+        const aug = new Set([r, (r + 4) % 12, (r + 8) % 12]);
+        return { highlighted: aug, sequence: `Augmented (${NOTES[r]}): ${[...aug].map(p => NOTES[p]).join(" - ")}` };
+      }
+      return { highlighted: new Set([r]), sequence: `Star Node Focus (${NOTES[r]}): All ${NOTES[r]} lattice nodes` };
+    }
+
+    const tilesLayer = document.getElementById("tilesLayer");
+    const circlesLayer = document.getElementById("circlesLayer");
+    const starLayer = document.getElementById("starLayer");
+    const maramatakaLayer = document.getElementById("maramatakaLayer");
+    const viewport = document.getElementById("viewport");
+    const readout = document.getElementById("sequenceReadout");
+
+    function render() {
+      viewport.setAttribute("transform", `translate(${state.panX}, ${state.panY}) scale(${state.zoom})`);
+      tilesLayer.innerHTML = "";
+      circlesLayer.innerHTML = "";
+      starLayer.innerHTML = "";
+      maramatakaLayer.innerHTML = "";
+
+      const { highlighted, sequence } = getHighlightedPitchClasses();
+      readout.textContent = `Active sequence: ${sequence}`;
+
+      const R = state.radius;
+      for (let q = -R; q <= R; q++) {
+        const r1 = Math.max(-R, -q - R);
+        const r2 = Math.min(R, -q + R);
+        for (let r = r1; r <= r2; r++) {
+          const pc = computePitchClass(q, r);
+          const { x, y } = hexToPixel(q, r, 34);
+          const key = `${q},${r}`;
+          const isHigh = highlighted.has(pc);
+          const isPulse = state.activeKeys.has(key) || state.livePitchClasses.has(pc);
+
+          const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+          poly.setAttribute("points", hexPoints(x, y, 32.5));
+          const baseFill = state.showPitchColors ? PITCH_COLORS[pc] : "#162033";
+          poly.setAttribute("fill", isPulse ? "#ffffff" : baseFill);
+          poly.setAttribute("fill-opacity", isHigh || isPulse ? Math.min(1, state.tileOpacity + 0.15) : state.tileOpacity * 0.45);
+          poly.setAttribute("class", `hex-tile${isHigh || isPulse ? " active" : ""}`);
+
+          poly.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            state.activeKeys.add(key);
+            playNote(pc, 4, 0.4);
+            render();
+            setTimeout(() => {
+              state.activeKeys.delete(key);
+              render();
+            }, 240);
+          });
+
+          const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          txt.setAttribute("x", x);
+          txt.setAttribute("y", y);
+          txt.setAttribute("font-size", isHigh || isPulse ? "15" : "12.5");
+          txt.setAttribute("class", `note-label${isHigh || isPulse ? "" : " dim"}`);
+          txt.textContent = NOTES[pc];
+
+          tilesLayer.appendChild(poly);
+          tilesLayer.appendChild(txt);
+        }
+      }
+
+      if (state.showCircles) {
+        circlesLayer.setAttribute("opacity", state.circleOpacity);
+        const ringRadius = 118;
+        const centers = [{ x: 0, y: 0 }];
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI / 3) * i;
+          centers.push({ x: ringRadius * Math.cos(ang), y: ringRadius * Math.sin(ang) });
+        }
+        centers.forEach(c => {
+          const circ = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          circ.setAttribute("cx", c.x.toFixed(1));
+          circ.setAttribute("cy", c.y.toFixed(1));
+          circ.setAttribute("r", ringRadius);
+          circ.setAttribute("class", "overlay-circle");
+          circlesLayer.appendChild(circ);
+        });
+      }
+
+      if (state.showStar) {
+        starLayer.setAttribute("opacity", state.starOpacity);
+        const outerR = 195;
+        const innerR = 112;
+        const pts = [];
+        for (let i = 0; i < 12; i++) {
+          const rad = i % 2 === 0 ? outerR : innerR;
+          const ang = (Math.PI / 6) * i - Math.PI / 2;
+          pts.push(`${(rad * Math.cos(ang)).toFixed(1)},${(rad * Math.sin(ang)).toFixed(1)}`);
+        }
+        const star = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        star.setAttribute("points", pts.join(" "));
+        star.setAttribute("class", "overlay-star");
+        starLayer.appendChild(star);
+      }
+
+      if (state.showMaramataka) {
+        maramatakaLayer.setAttribute("opacity", state.maramatakaOpacity);
+        const innerR = 310;
+        const outerR = 372;
+        [innerR, outerR].forEach(rad => {
+          const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          ring.setAttribute("cx", "0");
+          ring.setAttribute("cy", "0");
+          ring.setAttribute("r", rad);
+          ring.setAttribute("class", "maramataka-ring");
+          maramatakaLayer.appendChild(ring);
+        });
+
+        MARAMATAKA_PHASES.forEach((name, idx) => {
+          const ang = (2 * Math.PI * idx) / 30 - Math.PI / 2;
+          const labelR = (innerR + outerR) / 2;
+          const lx = labelR * Math.cos(ang);
+          const ly = labelR * Math.sin(ang);
+          const deg = (ang * 180) / Math.PI + 90;
+
+          const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          lbl.setAttribute("x", lx.toFixed(1));
+          lbl.setAttribute("y", ly.toFixed(1));
+          lbl.setAttribute("transform", `rotate(${deg.toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})`);
+          lbl.setAttribute("class", "maramataka-label");
+          lbl.textContent = `${idx + 1}. ${name}`;
+          maramatakaLayer.appendChild(lbl);
+        });
+      }
+    }
+
+    // Web MIDI (M-Audio Oxygen 61)
+    const midiBadge = document.getElementById("midiBadge");
+    const ioStatus = document.getElementById("ioStatus");
+    document.getElementById("connectMidiBtn").addEventListener("click", async () => {
+      if (!navigator.requestMIDIAccess) {
+        ioStatus.textContent = "Web MIDI not supported in this browser.";
+        return;
+      }
+      try {
+        const access = await navigator.requestMIDIAccess();
+        const inputs = [...access.inputs.values()];
+        if (!inputs.length) {
+          ioStatus.textContent = "No MIDI inputs detected. Check Oxygen 61 USB connection.";
+          return;
+        }
+        inputs.forEach(input => {
+          input.onmidimessage = (msg) => {
+            const [status, note, velocity] = msg.data;
+            const cmd = status & 0xf0;
+            const pc = note % 12;
+            if (cmd === 0x90 && velocity > 0) {
+              state.livePitchClasses.add(pc);
+              state.rootPc = pc;
+              rootSelect.value = pc;
+              playNote(pc, Math.floor(note / 12) - 1, 0.35);
+              render();
+            } else if (cmd === 0x80 || (cmd === 0x90 && velocity === 0)) {
+              state.livePitchClasses.delete(pc);
+              render();
+            }
+          };
+        });
+        midiBadge.textContent = `MIDI: ${inputs.map(i => i.name).join(", ")}`;
+        midiBadge.classList.add("live");
+        ioStatus.textContent = `Connected to ${inputs.length} MIDI input(s).`;
+      } catch (err) {
+        ioStatus.textContent = `MIDI error: ${err.message}`;
+      }
+    });
+
+    // WebSocket Relay Bridge
+    let ws = null;
+    document.getElementById("connectWsBtn").addEventListener("click", () => {
+      const url = wsInput.value.trim();
+      if (!url) return;
+      if (ws) ws.close();
+      try {
+        ws = new WebSocket(url);
+        ws.onopen = () => {
+          ioStatus.textContent = `WS connected: ${url}`;
+          ws.send(JSON.stringify({ type: "hello", client: "hex_lattice_explorer" }));
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const data = JSON.parse(ev.data);
+            const noteVal = data.note ?? data.midi ?? data.pitchClass;
+            if (typeof noteVal === "number") {
+              const pc = ((noteVal % 12) + 12) % 12;
+              state.livePitchClasses.add(pc);
+              state.rootPc = pc;
+              rootSelect.value = pc;
+              render();
+              setTimeout(() => {
+                state.livePitchClasses.delete(pc);
+                render();
+              }, 300);
+            }
+          } catch (_) {}
+        };
+        ws.onerror = () => { ioStatus.textContent = `WS error on ${url}`; };
+        ws.onclose = () => { ioStatus.textContent = `WS closed (${url})`; };
+      } catch (err) {
+        ioStatus.textContent = `WS failed: ${err.message}`;
+      }
+    });
+
+    // Pan & Zoom
+    const svg = document.getElementById("scene");
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+
+    svg.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      state.panX += (e.clientX - lastX) / state.zoom;
+      state.panY += (e.clientY - lastY) / state.zoom;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      render();
+    });
+    window.addEventListener("pointerup", () => { dragging = false; });
+
+    svg.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.89;
+      state.zoom = Math.max(0.42, Math.min(2.8, state.zoom * factor));
+      render();
+    }, { passive: false });
+
+    // Controls
+    document.getElementById("axisMode").addEventListener("change", (e) => { state.axisMode = e.target.value; render(); });
+    document.getElementById("patternMode").addEventListener("change", (e) => { state.patternMode = e.target.value; render(); });
+    rootSelect.addEventListener("change", (e) => { state.rootPc = Number(e.target.value); render(); });
+    document.getElementById("toggleCircles").addEventListener("change", (e) => { state.showCircles = e.target.checked; render(); });
+    document.getElementById("circleOpacity").addEventListener("input", (e) => { state.circleOpacity = Number(e.target.value); render(); });
+    document.getElementById("toggleStar").addEventListener("change", (e) => { state.showStar = e.target.checked; render(); });
+    document.getElementById("starOpacity").addEventListener("input", (e) => { state.starOpacity = Number(e.target.value); render(); });
+    document.getElementById("toggleMaramataka").addEventListener("change", (e) => { state.showMaramataka = e.target.checked; render(); });
+    document.getElementById("maramatakaOpacity").addEventListener("input", (e) => { state.maramatakaOpacity = Number(e.target.value); render(); });
+    document.getElementById("togglePitchColors").addEventListener("change", (e) => { state.showPitchColors = e.target.checked; render(); });
+    document.getElementById("tileOpacity").addEventListener("input", (e) => { state.tileOpacity = Number(e.target.value); render(); });
+    document.getElementById("gridRadius").addEventListener("input", (e) => { state.radius = Number(e.target.value); render(); });
+
+    document.getElementById("resetViewBtn").addEventListener("click", () => {
+      state.panX = 0;
+      state.panY = 0;
+      state.zoom = 1;
+      render();
+    });
+
+    document.getElementById("auditionBtn").addEventListener("click", () => {
+      const r = state.rootPc;
+      const notes = state.patternMode === "minor_fourths"
+        ? [r, (r + 3) % 12, (r + 7) % 12, (r + 12) % 12]
+        : [0, 2, 4, 6, 8, 10].map(x => (x + r) % 12);
+      notes.forEach((pc, idx) => {
+        setTimeout(() => playNote(pc, 4, 0.32), idx * 240);
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
