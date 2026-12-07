@@ -1056,10 +1056,14 @@
     </script>
 
 
-<!-- AROHA LOCKED MODE M/N + AUTO-MAP MIDI BRIDGE -->
+
+<!-- AROHA DYNAMIC EXACT-CC MODE M/N LOCKER -->
 <script id="aroha-auto-map-all">
 (function() {
-  const ccToControl = new Map();
+  const STORAGE_KEY = "aroha_exact_cc_locks_v1";
+  let savedLocks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  let learningTarget = null; // "modeM" | "modeN" | "masterVol" | null
+  const autoMap = new Map();
   let nextSliderIdx = 0;
   let nextActionIdx = 0;
 
@@ -1075,7 +1079,7 @@
   }
 
   function getClickables() {
-    return Array.from(document.querySelectorAll('button, select')).filter(el => !el.disabled);
+    return Array.from(document.querySelectorAll('button, select')).filter(el => !el.disabled && !el.dataset.arohaLearnBtn);
   }
 
   function setSlider(slider, val) {
@@ -1087,46 +1091,87 @@
     slider.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
+  function injectLockButtons() {
+    const targets = [
+      { key: "modeM", label: "Mode M", text: "LOCK KNOB 1" },
+      { key: "modeN", label: "Mode N", text: "LOCK KNOB 2" }
+    ];
+
+    targets.forEach(({ key, label, text }) => {
+      const slider = findSliderByLabel(label);
+      if (!slider || slider.parentElement.querySelector(`[data-lock-key="${key}"]`)) return;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.dataset.arohaLearnBtn = "1";
+      btn.dataset.lockKey = key;
+      const lockedCC = Object.keys(savedLocks).find(cc => savedLocks[cc] === key);
+      btn.textContent = lockedCC ? `${text} (CC ${lockedCC})` : text;
+      btn.style.cssText = "margin-left:8px;padding:2px 6px;font-size:10px;background:#0a192f;color:#00ffcc;border:1px solid #00ffcc;cursor:pointer;border-radius:3px;";
+
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        learningTarget = key;
+        btn.textContent = "TWIST KNOB NOW...";
+        btn.style.background = "#00ffcc";
+        btn.style.color = "#000";
+      });
+
+      slider.parentElement.appendChild(btn);
+    });
+  }
+
   function handleCC(cc, val) {
     const allSliders = getAllSliders();
     const masterVol = findSliderByLabel("Master Volume") || allSliders[0];
     const modeM = findSliderByLabel("Mode M") || allSliders[1];
     const modeN = findSliderByLabel("Mode N") || allSliders[2];
 
-    // 1. Hard-lock CC 7 (Rightmost Fader C9) -> Master Volume
-    if (cc === 7 && masterVol) {
-      setSlider(masterVol, val);
-      return;
+    // If user clicked LOCK KNOB 1 or LOCK KNOB 2, bind this exact CC immediately
+    if (learningTarget) {
+      // Remove any previous CC bound to this target
+      for (const [k, v] of Object.entries(savedLocks)) {
+        if (v === learningTarget) delete savedLocks[k];
+      }
+      savedLocks[cc] = learningTarget;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedLocks));
+      autoMap.delete(cc);
+
+      const btn = document.querySelector(`[data-lock-key="${learningTarget}"]`);
+      if (btn) {
+        const prefix = learningTarget === "modeM" ? "LOCK KNOB 1" : "LOCK KNOB 2";
+        btn.textContent = `${prefix} (CC ${cc})`;
+        btn.style.background = "#0a192f";
+        btn.style.color = "#00ffcc";
+      }
+      learningTarget = null;
     }
 
-    // 2. Hard-lock Knob 1 (C1: CC 74 on GM/Preset 01, or CC 16 on DAW presets) -> Mode M (X-Axis)
-    if ((cc === 74 || cc === 16) && modeM) {
-      setSlider(modeM, val);
-      return;
-    }
+    // Check explicit saved CC locks first
+    const lockedRole = savedLocks[cc];
+    if (lockedRole === "modeM" && modeM) { setSlider(modeM, val); return; }
+    if (lockedRole === "modeN" && modeN) { setSlider(modeN, val); return; }
 
-    // 3. Hard-lock Knob 2 (C2: CC 71 on GM/Preset 01, or CC 17 on DAW presets) -> Mode N (Y-Axis)
-    if ((cc === 71 || cc === 17) && modeN) {
-      setSlider(modeN, val);
-      return;
-    }
+    // Keep CC 7 locked to Master Volume
+    if (cc === 7 && masterVol) { setSlider(masterVol, val); return; }
 
-    // 4. Auto-map all remaining knobs, faders, and buttons to leftover controls
-    if (!ccToControl.has(cc)) {
+    // Auto-map all other knobs, faders, and buttons
+    if (!autoMap.has(cc)) {
       const remainingSliders = allSliders.filter(s => s !== masterVol && s !== modeM && s !== modeN);
       const clickables = getClickables();
       const isButtonLike = (val === 127 || val === 0);
 
       if (isButtonLike && clickables.length > 0) {
-        ccToControl.set(cc, clickables[nextActionIdx % clickables.length]);
+        autoMap.set(cc, clickables[nextActionIdx % clickables.length]);
         nextActionIdx++;
       } else if (remainingSliders.length > 0) {
-        ccToControl.set(cc, remainingSliders[nextSliderIdx % remainingSliders.length]);
+        autoMap.set(cc, remainingSliders[nextSliderIdx % remainingSliders.length]);
         nextSliderIdx++;
       }
     }
 
-    const target = ccToControl.get(cc);
+    const target = autoMap.get(cc);
     if (!target) return;
     if (target.tagName === "INPUT" && target.type === "range") {
       setSlider(target, val);
@@ -1137,6 +1182,9 @@
       target.click();
     }
   }
+
+  window.addEventListener("DOMContentLoaded", injectLockButtons);
+  setTimeout(injectLockButtons, 800);
 
   if (navigator.requestMIDIAccess) {
     navigator.requestMIDIAccess().then((access) => {
