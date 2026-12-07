@@ -250,73 +250,84 @@
   })();
 </script>
 <!-- AROHA_T401_UBO_FIX_END -->
-<!-- AROHA AUTO-MAP EVERYTHING MIDI BRIDGE -->
+
+<!-- AROHA EXACT-LOCK + AUTO-MAP MIDI BRIDGE -->
 <script id="aroha-auto-map-all">
 (function() {
   const ccToControl = new Map();
   let nextSliderIdx = 0;
   let nextActionIdx = 0;
 
-  function getSliders() {
+  function findSliderByLabel(text) {
+    const labels = Array.from(document.querySelectorAll("label, div, span"));
+    const match = labels.find(el => el.textContent && el.textContent.toLowerCase().includes(text.toLowerCase()));
+    if (!match) return null;
+    return match.parentElement?.querySelector('input[type="range"]') || match.nextElementSibling?.querySelector?.('input[type="range"]');
+  }
+
+  function getAllSliders() {
     return Array.from(document.querySelectorAll('input[type="range"]'));
   }
 
   function getClickables() {
-    // All buttons and select dropdowns inside the workstation panels
     return Array.from(document.querySelectorAll('button, select')).filter(el => !el.disabled);
   }
 
-  function triggerElement(el, val) {
-    if (!el) return;
-    if (el.tagName === "INPUT" && el.type === "range") {
-      const min = parseFloat(el.min || "0");
-      const max = parseFloat(el.max || "1");
-      el.value = min + (val / 127) * (max - min);
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    } else if (el.tagName === "SELECT" && val > 64) {
-      el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    } else if (el.tagName === "BUTTON" && val > 64) {
-      el.click();
-    }
+  function setSlider(slider, val) {
+    if (!slider) return;
+    const min = parseFloat(slider.min || "0");
+    const max = parseFloat(slider.max || "1");
+    slider.value = min + (val / 127) * (max - min);
+    slider.dispatchEvent(new Event("input", { bubbles: true }));
+    slider.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
   function handleCC(cc, val) {
-    // Ignore pitch bend / sustain / mod wheel if already handled, or map everything uniformly
-    if (!ccToControl.has(cc)) {
-      const sliders = getSliders();
-      const clickables = getClickables();
+    const masterVol = findSliderByLabel("Master Volume") || getAllSliders()[0];
+    const modeM = findSliderByLabel("Mode M");
+    const modeN = findSliderByLabel("Mode N");
 
-      // Buttons typically send 127 on press and 0 on release; knobs/faders sweep intermediate values
+    // Hard-lock CC 7 to Master Volume
+    if (cc === 7 && masterVol) {
+      setSlider(masterVol, val);
+      return;
+    }
+
+    if (!ccToControl.has(cc)) {
+      const sliders = getAllSliders().filter(s => s !== masterVol);
+      const clickables = getClickables();
       const isButtonLike = (val === 127 || val === 0);
 
       if (isButtonLike && clickables.length > 0) {
-        const targetBtn = clickables[nextActionIdx % clickables.length];
+        ccToControl.set(cc, clickables[nextActionIdx % clickables.length]);
         nextActionIdx++;
-        ccToControl.set(cc, targetBtn);
       } else if (sliders.length > 0) {
-        const targetSlider = sliders[nextSliderIdx % sliders.length];
+        ccToControl.set(cc, sliders[nextSliderIdx % sliders.length]);
         nextSliderIdx++;
-        ccToControl.set(cc, targetSlider);
       }
     }
 
-    const mappedEl = ccToControl.get(cc);
-    triggerElement(mappedEl, val);
+    const target = ccToControl.get(cc);
+    if (!target) return;
+    if (target.tagName === "INPUT" && target.type === "range") {
+      setSlider(target, val);
+    } else if (target.tagName === "SELECT" && val > 64) {
+      target.selectedIndex = (target.selectedIndex + 1) % target.options.length;
+      target.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (target.tagName === "BUTTON" && val > 64) {
+      target.click();
+    }
   }
 
   if (navigator.requestMIDIAccess) {
     navigator.requestMIDIAccess().then((access) => {
       const attach = () => {
         for (const input of access.inputs.values()) {
-          const prevHandler = input.onmidimessage;
+          const prev = input.onmidimessage;
           input.onmidimessage = (msg) => {
-            if (typeof prevHandler === "function") prevHandler(msg);
+            if (typeof prev === "function") prev(msg);
             const [status, d1, d2] = msg.data;
-            if ((status & 0xf0) === 0xb0) {
-              handleCC(d1, d2);
-            }
+            if ((status & 0xf0) === 0xb0) handleCC(d1, d2);
           };
         }
       };
