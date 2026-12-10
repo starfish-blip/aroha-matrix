@@ -10,9 +10,9 @@ module.exports = {
   apps: [
     {
       name: 'hermes-mesh',
-      script: 'C:/Users/terry/hermes-companion/.venv/Scripts/python.exe',
+      script: 'C:/dev/mesh-tools/hermes-companion/.venv/Scripts/python.exe',
       args: '-m handoff.mesh_broker',
-      cwd: 'C:/Users/terry/aroha-matrix',
+      cwd: 'C:/dev/aroha/aroha-matrix',
       interpreter: 'none',
       autorestart: true,
       watch: false

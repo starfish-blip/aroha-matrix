@@ -1147,10 +1147,55 @@ float arohaChladniNodalField(vec2 uvCentered) {
 precision highp float;
 const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
 out vec2 v_uv;
+// --- AROHA Sharp Nodal & Smooth Binaural Eigenmode Helpers ---
+const float AROHA_PI = 3.14159265359;
+const float AROHA_TWO_PI = 6.28318530718;
+
+float evalChladniMode(vec2 uv, float m, float n, float phase) {
+    float a = cos(n * AROHA_PI * uv.x) * cos(m * AROHA_PI * uv.y);
+    float b = cos(m * AROHA_PI * uv.x) * cos(n * AROHA_PI * uv.y);
+    return (a - b) * cos(phase) + (a + b) * sin(phase) * 0.25;
+}
+
+float renderSharpNodal(vec2 uv, float modeA, float modeB, float binauralDelta, float t) {
+    float m0 = floor(modeA), m1 = m0 + 1.0;
+    float n0 = floor(modeB), n1 = n0 + 1.0;
+    float blendM = smoothstep(0.0, 1.0, fract(modeA));
+    float blendN = smoothstep(0.0, 1.0, fract(modeB));
+    float beatPhase = t * binauralDelta * AROHA_TWO_PI;
+
+    float z00 = evalChladniMode(uv, m0, n0, beatPhase);
+    float z10 = evalChladniMode(uv, m1, n0, beatPhase);
+    float z01 = evalChladniMode(uv, m0, n1, beatPhase);
+    float z11 = evalChladniMode(uv, m1, n1, beatPhase);
+
+    float Z = mix(mix(z00, z10, blendM), mix(z01, z11, blendM), blendN);
+    float grad = max(fwidth(Z), 1e-5);
+    float pixelDist = abs(Z) / grad;
+
+    float coreLine = 1.0 - smoothstep(0.35, 1.35, pixelDist);
+    float halo     = exp(-pixelDist * 0.45) * 0.35;
+    return clamp(coreLine + halo, 0.0, 1.0);
+}
 void main() {
   vec2 p = POS[gl_VertexID];
   v_uv = p * 0.5 + 0.5;
   gl_Position = vec4(p, 0.0, 1.0);
+
+    // --- AROHA Sharp Nodal + 408.3 Hz Morse Overtone (u_row2.w) Coupling ---
+    float arohaMorseEnv = clamp(u_row2.w, 0.0, 1.0);
+    vec2 arohaNodalUv = (gl_FragCoord.xy / max(u_row0.yz, vec2(1.0))) * 2.0 - 1.0;
+    arohaNodalUv.x *= u_row0.y / max(u_row0.z, 1.0);
+    arohaNodalUv += normalize(arohaNodalUv + vec2(1e-5)) * (arohaMorseEnv * 0.035 * sin(length(arohaNodalUv) * AROHA_TWO_PI));
+
+    float arohaModeA = max(1.0, u_row2.x);
+    float arohaModeB = max(1.0, u_row2.y);
+    float arohaBinauralHz = u_row1.z;
+    float arohaSharpMask = renderSharpNodal(arohaNodalUv, arohaModeA, arohaModeB, arohaBinauralHz, u_row0.x);
+
+    vec3 arohaNodalTint = mix(vec3(0.22, 0.85, 0.96), vec3(1.0, 0.78, 0.28), arohaMorseEnv);
+    float arohaMorseGlow = pow(arohaSharpMask, 1.6) * (0.45 + arohaMorseEnv * 0.85);
+    fragColor.rgb = mix(fragColor.rgb, arohaNodalTint, clamp(arohaSharpMask * 0.72, 0.0, 1.0)) + arohaNodalTint * arohaMorseGlow * 0.35;
 }`;
 
     function compile(type, src) {

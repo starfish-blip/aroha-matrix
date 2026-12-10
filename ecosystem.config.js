@@ -2,7 +2,7 @@ module.exports = {
   apps: [
     {
       name: "aroha-fastapi",
-      cwd: "C:\\Users\\terry\\aroha-matrix",
+      cwd: "C:\\dev\\aroha\\aroha-matrix",
       script: "start_fastapi.py",
       interpreter: "python",
       args: "--host 0.0.0.0 --port 8000",
@@ -27,7 +27,7 @@ module.exports = {
     },
     {
       name: "aroha-marimo",
-      cwd: "C:\\Users\\terry\\aroha-matrix",
+      cwd: "C:\\dev\\aroha\\aroha-matrix",
       script: "python",
       args: "-m marimo edit marimo_vertebrae_sandbox.py --host 0.0.0.0 --port 8085 --headless --no-token",
       interpreter: "none",
@@ -45,7 +45,7 @@ module.exports = {
     },
     {
       name: "aroha-ollama-bridge",
-      cwd: "C:\\Users\\terry\\aroha-matrix",
+      cwd: "C:\\dev\\aroha\\aroha-matrix",
       script: "node",
       args: "-e \"const http=require('http'); const target=process.env.OLLAMA_HOST||'http://127.0.0.1:11434'; http.createServer((req,res)=>{ if(req.url==='/health'){ res.writeHead(200,{'Content-Type':'application/json'}); return res.end(JSON.stringify({ok:true,ollamaHost:target,tailscaleHost:process.env.TAILSCALE_HOST||'terrys-s24-ultra'})); } res.writeHead(404); res.end(); }).listen(8090,'0.0.0.0');\"",
       interpreter: "none",

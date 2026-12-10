@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$repoRoot = "C:\Users\terry\aroha-matrix"
+$repoRoot = "C:\dev\aroha\aroha-matrix"
 $logsDir  = Join-Path $repoRoot "logs"
 
 Set-Location -LiteralPath $repoRoot
