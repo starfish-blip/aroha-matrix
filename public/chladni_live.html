@@ -72,20 +72,26 @@
 (function(){
   if (window.__arohaMorseSlot11Sync) return;
   window.__arohaMorseSlot11Sync = true;
-  // AROHA_MORSE_SLOT11_SYNC: keep slot 11 synced with 408.3 Hz Morse overtone envelope
-  const origSubData = WebGL2RenderingContext.prototype.bufferSubData;
-  WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
-    if (target === this.UNIFORM_BUFFER && data && data.byteLength >= 48) {
-      const f32 = data instanceof Float32Array ? data : new Float32Array(data.buffer || data, data.byteOffset || 0, 12);
-      const morseBtn = Array.from(document.querySelectorAll('button')).find(b => /OVERTONE 408\.3Hz:\s*ON/i.test(b.textContent || ''));
-      const morseSlider = document.querySelector('input[type="range"][max="1"][step="0.01"]');
-      if (morseBtn || (f32[11] === 0 && window.__arohaMorseEnv > 0)) {
-        const env = window.__arohaMorseEnv > 0 ? window.__arohaMorseEnv : (morseSlider ? Math.max(0.25, parseFloat(morseSlider.value) || 0.35) : 0.35);
-        f32[11] = env;
-      }
-      window.__arohaUboData = new Float32Array(f32);
+  function syncUboSlot11(data) {
+    if (!data || data.byteLength < 48) return;
+    const f32 = data instanceof Float32Array ? data : new Float32Array(data.buffer || data, data.byteOffset || 0, 12);
+    const morseBtn = Array.from(document.querySelectorAll('button')).find(b => /OVERTONE 408\.3Hz:\s*ON/i.test(b.textContent || ''));
+    const morseSlider = document.querySelector('input[type="range"][max="1"][step="0.01"]');
+    if (morseBtn || (f32[11] === 0 && window.__arohaMorseEnv > 0)) {
+      const env = window.__arohaMorseEnv > 0 ? window.__arohaMorseEnv : (morseSlider ? Math.max(0.35, parseFloat(morseSlider.value) || 0.45) : 0.45);
+      f32[11] = env;
     }
-    return origSubData.apply(this, arguments);
+    window.__arohaUboData = new Float32Array(f32);
+  }
+  const origSub = WebGL2RenderingContext.prototype.bufferSubData;
+  WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
+    if (target === this.UNIFORM_BUFFER) syncUboSlot11(data);
+    return origSub.apply(this, arguments);
+  };
+  const origData = WebGL2RenderingContext.prototype.bufferData;
+  WebGL2RenderingContext.prototype.bufferData = function(target, srcData, usage) {
+    if (target === this.UNIFORM_BUFFER && srcData && typeof srcData !== 'number') syncUboSlot11(srcData);
+    return origData.apply(this, arguments);
   };
 })();
 </script>
