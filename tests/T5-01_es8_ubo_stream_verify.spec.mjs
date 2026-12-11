@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { test, expect } from "@playwright/test";
 
-const WORKSPACE_DIR = "C:/Users/terry/aroha-matrix";
+const WORKSPACE_DIR = process.cwd();
 const TELEMETRY_BASE = "http://127.0.0.1:8000";
 const HARNESS_ORIGIN = `${TELEMETRY_BASE}/__harness__`;
 const STREAM_ENDPOINT = `${TELEMETRY_BASE}/api/v1/portal/telemetry/stream`;

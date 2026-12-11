@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const LAB_URL = process.env.AROHA_IDEOMOTOR_URL || 'http://127.0.0.1:8090/public/chladni_live.html';
+const LAB_URL = process.env.AROHA_IDEOMOTOR_URL || 'http://127.0.0.1:3013/chladni_live.html';
 
 function countNonTransparentPixels(canvas, alphaThreshold = 10) {
   if (!canvas) return 0;
