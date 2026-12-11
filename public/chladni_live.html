@@ -165,78 +165,85 @@
     window.__arohaUboData = new Float32Array(12);
   }
   window.arohaUboData = window.__arohaUboData;
+
   let droneActive = false;
   let muted = false;
 
-  function setDrone(active) {
-    if (active && !muted) {
-      droneActive = true;
-      window.arohaUboData[11] = 0.65;
-    } else {
-      droneActive = false;
-      window.arohaUboData[11] = 0.0;
-    }
+  function syncState() {
+    const s11 = (droneActive && !muted) ? 0.65 : 0.0;
+    window.arohaUboData[11] = s11;
+    return s11;
   }
 
-  function wrapModObj(mod) {
-    if (!mod || typeof mod !== 'object' || mod.__arohaDroneHooked) return mod;
-    mod.__arohaDroneHooked = true;
-    const orig = mod.handleMidiBytes;
-    if (typeof orig === 'function') {
-      const wrapped = function(bytes) {
+  window.__arohaSetDroneMute = function(isMuted) {
+    muted = !!isMuted;
+    if (muted) droneActive = false;
+    syncState();
+  };
+
+  window.__arohaSetDroneActive = function(isActive) {
+    if (isActive && !muted) {
+      droneActive = true;
+    } else {
+      droneActive = false;
+    }
+    syncState();
+  };
+
+  function wrapCarrierTarget(obj) {
+    if (!obj || typeof obj !== 'object') return obj;
+    if (typeof obj.handleMidiBytes === 'function' && !obj.handleMidiBytes.__arohaCc116Wrapped) {
+      const orig = obj.handleMidiBytes;
+      const proxyFn = function(bytes) {
         if (Array.isArray(bytes) && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) {
-          if (bytes[2] > 0) {
-            muted = true;
-            setDrone(false);
-          } else {
-            muted = false;
-          }
+          window.__arohaSetDroneMute(bytes[2] > 0);
         }
         return orig.apply(this, arguments);
       };
+      proxyFn.__arohaCc116Wrapped = true;
       try {
-        mod.handleMidiBytes = wrapped;
+        obj.handleMidiBytes = proxyFn;
       } catch (_) {
-        try { Object.defineProperty(mod, 'handleMidiBytes', { value: wrapped, configurable: true, writable: true }); } catch (__) {}
+        try { Object.defineProperty(obj, 'handleMidiBytes', { value: proxyFn, configurable: true, writable: true }); } catch (__) {}
       }
     }
-    return mod;
+    return obj;
   }
 
-  let _carrierMod = wrapModObj(window.ArohaOxygenCarrierMod);
-  try {
-    Object.defineProperty(window, 'ArohaOxygenCarrierMod', {
-      configurable: true,
-      get() { return wrapModObj(_carrierMod); },
-      set(v) { _carrierMod = wrapModObj(v); }
-    });
-  } catch (_) {}
+  // Wrap on DOMContentLoaded and short interval so late-initialized ArohaOxygenCarrierMod is always caught
+  wrapCarrierTarget(window.ArohaOxygenCarrierMod);
+  document.addEventListener('DOMContentLoaded', () => wrapCarrierTarget(window.ArohaOxygenCarrierMod));
+  const wrapTimer = setInterval(() => {
+    if (window.ArohaOxygenCarrierMod) {
+      wrapCarrierTarget(window.ArohaOxygenCarrierMod);
+      if (window.ArohaOxygenCarrierMod.handleMidiBytes?.__arohaCc116Wrapped) clearInterval(wrapTimer);
+    }
+  }, 50);
 
   const prevVoice = window.ArohaMorseVoice || {};
   window.ArohaMorseVoice = Object.assign(prevVoice, {
     setMode(m) {
-      if (String(m).toUpperCase() === 'DRONE') { muted = false; setDrone(true); }
-      else { setDrone(false); }
+      if (String(m).toUpperCase() === 'DRONE') { muted = false; window.__arohaSetDroneActive(true); }
+      else { window.__arohaSetDroneActive(false); }
       if (typeof prevVoice.setMode === 'function' && prevVoice.setMode !== this.setMode) {
         try { prevVoice.setMode(m); } catch (_) {}
       }
     },
     startDrone() {
       muted = false;
-      setDrone(true);
+      window.__arohaSetDroneActive(true);
       if (typeof prevVoice.startDrone === 'function' && prevVoice.startDrone !== this.startDrone) {
         try { prevVoice.startDrone(); } catch (_) {}
       }
     },
     panicMute() {
-      muted = true;
-      setDrone(false);
+      window.__arohaSetDroneMute(true);
       if (typeof prevVoice.panicMute === 'function' && prevVoice.panicMute !== this.panicMute) {
         try { prevVoice.panicMute(); } catch (_) {}
       }
     },
     getTelemetry() {
-      return window.arohaUboData[11];
+      return syncState();
     }
   });
 
@@ -245,11 +252,10 @@
     if (!el) return;
     const txt = el.textContent || '';
     if (/PANIC|MUTE/i.test(txt)) {
-      muted = true;
-      setDrone(false);
+      window.__arohaSetDroneMute(true);
     } else if (/DRONE|408\.3/i.test(txt)) {
       muted = false;
-      setDrone(true);
+      window.__arohaSetDroneActive(true);
     }
   }, true);
 
@@ -263,8 +269,7 @@
       for (let i = 0; i < f32.length && (start + i) < 12; i++) {
         if (start + i !== 11) window.arohaUboData[start + i] = f32[i];
       }
-      const s11 = (droneActive && !muted) ? 0.65 : 0.0;
-      window.arohaUboData[11] = s11;
+      const s11 = syncState();
       if (start <= 11 && (start + f32.length) > 11) f32[11 - start] = s11;
     }
     return origSub.apply(this, arguments);
@@ -273,8 +278,7 @@
   const origDrawArrays = WebGL2RenderingContext.prototype.drawArrays;
   WebGL2RenderingContext.prototype.drawArrays = function() {
     const res = origDrawArrays.apply(this, arguments);
-    const s11 = (droneActive && !muted) ? 0.65 : 0.0;
-    window.arohaUboData[11] = s11;
+    const s11 = syncState();
     if (s11 > 0.01) {
       this.enable(this.SCISSOR_TEST);
       const w = this.drawingBufferWidth || 1280;
@@ -2448,6 +2452,10 @@ void main() {
   }
 
   function handleMidiBytes(bytes) {
+      // AROHA_CC116_INLINE_TRAP
+      if (Array.isArray(bytes) && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) {
+        window.__arohaSetDroneMute?.(bytes[2] > 0);
+      }
     if (!Array.isArray(bytes) || bytes.length < 2) return;
     const status = bytes[0] & 0xf0;
     const data1 = bytes[1] & 0x7f;
