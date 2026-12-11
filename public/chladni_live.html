@@ -3855,5 +3855,31 @@ vec2 arohaEvalNodalField(vec2 p, vec4 uboRow1) {
   }
 })();
 </script>
+<script>
+// AROHA_CC116_DIRECT_BIND
+(function(){
+  function bindNow() {
+    const target = (typeof ArohaOxygenCarrierMod !== 'undefined' ? ArohaOxygenCarrierMod : window.ArohaOxygenCarrierMod);
+    if (!target) return false;
+    window.ArohaOxygenCarrierMod = target;
+    if (typeof target.handleMidiBytes === 'function' && !target.handleMidiBytes.__arohaDirectCc116) {
+      const orig = target.handleMidiBytes.bind(target);
+      const fn = function(bytes) {
+        if (Array.isArray(bytes) && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) {
+          window.__arohaSetDroneMute?.(bytes[2] > 0);
+        }
+        return orig(bytes);
+      };
+      fn.__arohaDirectCc116 = true;
+      target.handleMidiBytes = fn;
+    }
+    return true;
+  }
+  if (!bindNow()) {
+    window.addEventListener('load', bindNow);
+    const t = setInterval(() => { if (bindNow()) clearInterval(t); }, 25);
+  }
+})();
+</script>
 </body>
 </html>
