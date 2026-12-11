@@ -1,7 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/", "destination": "/index.html" }
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/harmonic_genesis_engine.html", "destination": "/public/harmonic_genesis_engine.html" },
+    { "source": "/harmonic_genesis_engine", "destination": "/public/harmonic_genesis_engine.html" }
   ],
   "functions": {
     "server.cjs": {
