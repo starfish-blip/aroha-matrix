@@ -1,6 +1,8 @@
+import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 
-const LAB_URL = process.env.AROHA_IDEOMOTOR_URL || 'http://127.0.0.1:3013/chladni_live.html';
+const LOCAL_IDEO_HTML = 'C:/Users/terry/Desktop/IdeomotorLab/ideomotor_lab.html';
+const LAB_URL = process.env.AROHA_IDEOMOTOR_URL || 'http://127.0.0.1:3013/__ideomotor_local__/ideomotor_lab.html';
 
 function countNonTransparentPixels(canvas, alphaThreshold = 10) {
   if (!canvas) return 0;
@@ -34,6 +36,7 @@ test.describe('T6-01 Ideomotor Lab Dwell Dock, Target Presets, SIM Drift & Repla
     });
 
     await page.setViewportSize({ width: 1280, height: 720 });
+    await page.route('**/__ideomotor_local__/ideomotor_lab.html', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(LOCAL_IDEO_HTML, 'utf8') }));
     await page.goto(LAB_URL, { waitUntil: 'domcontentloaded' });
 
     const dock = page.locator('#aroha-ext-dock');

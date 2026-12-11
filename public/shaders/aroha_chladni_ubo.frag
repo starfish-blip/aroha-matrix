@@ -27,9 +27,15 @@ in vec2 v_uv;
 out vec4 fragColor;
 
 const float PI = 3.14159265359;
+const float TWO_PI = 6.28318530718;
 
 void main() {
   vec2 p = v_uv * 2.0 - 1.0;
+  float morseEnv = clamp(AROHA_AUX_PARAM1, 0.0, 1.0);
+  if (morseEnv > 0.001) {
+    p += normalize(p + vec2(1e-5)) * (morseEnv * 0.045 * sin(length(p) * TWO_PI + AROHA_TIME_SEC * 6.0));
+  }
+
   float m = max(1.0, AROHA_MODE_M);
   float n = max(1.0, AROHA_MODE_N);
   float resonance = clamp(AROHA_RESONANCE_GAIN, 0.05, 4.0);
@@ -46,5 +52,10 @@ void main() {
   float gate     = clamp(max(AROHA_AMPLITUDE, 0.35), 0.0, 1.0);
 
   vec3 baseCol = mix(openCol, lockedCol, lockMix);
-  fragColor = vec4(baseCol * nodal * resonance * pulse * gate, 1.0);
+  vec3 outCol = baseCol * nodal * resonance * pulse * gate;
+  if (morseEnv > 0.001) {
+    vec3 morseTint = vec3(1.0, 0.78, 0.28);
+    outCol = mix(outCol, morseTint, clamp(nodal * morseEnv * 0.65, 0.0, 0.85)) + morseTint * (nodal * morseEnv * 0.35);
+  }
+  fragColor = vec4(outCol, 1.0);
 }

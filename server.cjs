@@ -47,8 +47,17 @@ server.on('upgrade', (req, socket, head) => {
 
 // 4. Serve static frontend assets
 app.get('/favicon.ico', (req, res) => res.status(204).end());
+app.get('/_vercel/insights/script.js', (_req, res) => {
+  res.type('application/javascript').send('window.va = window.va || function(){};');
+});
+app.all('/api/*', (req, res) => {
+  res.status(404).json({ ok: false, error: 'not_found', path: req.path });
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.get('/_vercel/insights/script.js', (_req, res) => {
+  res.type('application/javascript').send('window.va = window.va || function(){};');
+});
 app.get('/health', (req, res) => {
     res.json({ status: 'healthy', proxy: 'active', target: FASTAPI_URL });
 });

@@ -40,6 +40,55 @@
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
+<script>
+(function(){
+  if (window.__arohaSlot11MirrorInstalled) return;
+  window.__arohaSlot11MirrorInstalled = true;
+  const origSubData = WebGL2RenderingContext.prototype.bufferSubData;
+  WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
+    if (target === this.UNIFORM_BUFFER && data && data.byteLength >= 48) {
+      const f32 = data instanceof Float32Array ? data : new Float32Array(data.buffer || data, data.byteOffset || 0, 12);
+      window.__arohaUboData = new Float32Array(f32);
+    }
+    return origSubData.apply(this, arguments);
+  };
+})();
+</script>
+<script>
+(function(){
+  if (window.__arohaSlot11MirrorInstalled) return;
+  window.__arohaSlot11MirrorInstalled = true;
+  const origSubData = WebGL2RenderingContext.prototype.bufferSubData;
+  WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
+    if (target === this.UNIFORM_BUFFER && data && data.byteLength >= 48) {
+      const f32 = data instanceof Float32Array ? data : new Float32Array(data.buffer || data, data.byteOffset || 0, 12);
+      window.__arohaUboData = new Float32Array(f32);
+    }
+    return origSubData.apply(this, arguments);
+  };
+})();
+</script>
+<script>
+(function(){
+  if (window.__arohaMorseSlot11Sync) return;
+  window.__arohaMorseSlot11Sync = true;
+  // AROHA_MORSE_SLOT11_SYNC: keep slot 11 synced with 408.3 Hz Morse overtone envelope
+  const origSubData = WebGL2RenderingContext.prototype.bufferSubData;
+  WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
+    if (target === this.UNIFORM_BUFFER && data && data.byteLength >= 48) {
+      const f32 = data instanceof Float32Array ? data : new Float32Array(data.buffer || data, data.byteOffset || 0, 12);
+      const morseBtn = Array.from(document.querySelectorAll('button')).find(b => /OVERTONE 408\.3Hz:\s*ON/i.test(b.textContent || ''));
+      const morseSlider = document.querySelector('input[type="range"][max="1"][step="0.01"]');
+      if (morseBtn || (f32[11] === 0 && window.__arohaMorseEnv > 0)) {
+        const env = window.__arohaMorseEnv > 0 ? window.__arohaMorseEnv : (morseSlider ? Math.max(0.25, parseFloat(morseSlider.value) || 0.35) : 0.35);
+        f32[11] = env;
+      }
+      window.__arohaUboData = new Float32Array(f32);
+    }
+    return origSubData.apply(this, arguments);
+  };
+})();
+</script>
 </head>
 <body>
   <canvas id="gl"></canvas>
@@ -1087,7 +1136,7 @@
       }
 
       try {
-        const access = await navigator.requestMIDIAccess({ sysex: false });
+        const access = await navigator.requestMIDIAccess({ sysex: false }).catch(() => null);
         midiAccessRef = access;
         access.onstatechange = () => bindMidiInputs(access, false);
         bindMidiInputs(access, manual);
@@ -1304,7 +1353,7 @@ void main() {
   async function initWebMidi() {
     if (!navigator.requestMIDIAccess) return;
     try {
-      const access = await navigator.requestMIDIAccess({ sysex: false });
+      const access = await navigator.requestMIDIAccess({ sysex: false }).catch(() => null);
       const bindInputs = () => {
         for (const input of access.inputs.values()) {
           input.onmidimessage = (msg) => {
@@ -2054,7 +2103,7 @@ void main() {
   async function bindOxygenWebMidi() {
     if (!navigator.requestMIDIAccess) return;
     try {
-      const access = await navigator.requestMIDIAccess();
+      const access = await navigator.requestMIDIAccess({ sysex: false }).catch(() => null);
       const attachInputs = () => {
         for (const input of access.inputs.values()) {
           if (/oxygen/i.test(input.name || '') || access.inputs.size === 1) {
@@ -2301,7 +2350,7 @@ void main() {
       return null;
     }
     try {
-      const access = await navigator.requestMIDIAccess({ sysex: false });
+      const access = await navigator.requestMIDIAccess({ sysex: false }).catch(() => null);
       midiAccessRef = access;
       syncInputs(access);
       access.onstatechange = () => {
@@ -3319,7 +3368,7 @@ vec2 arohaEvalNodalField(vec2 p, vec4 uboRow1) {
   function updateHudLabel() {
     const statusEl = document.getElementById("aroha-morse-status");
     if (statusEl) {
-      statusEl.textContent = 408.3 Hz:  (%);
+      statusEl.textContent = "408.3 Hz: " + state.mode + " (" + Math.round(state.gain * 100) + "%)";
     }
   }
 
@@ -3582,7 +3631,7 @@ vec2 arohaEvalNodalField(vec2 p, vec4 uboRow1) {
   setInterval(renderHud, 1500);
 
   if (navigator.requestMIDIAccess) {
-    navigator.requestMIDIAccess().then((access) => {
+    navigator.requestMIDIAccess({ sysex: false }).catch(() => null).then((access) => {
       const attach = () => {
         for (const input of access.inputs.values()) {
           const prev = input.onmidimessage;
