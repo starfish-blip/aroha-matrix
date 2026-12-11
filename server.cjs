@@ -66,6 +66,20 @@ app.use((req, res, next) => {
   }
   next();
 });
+// AROHA_VERCEL_ROOT_GUARD: serve public/index.html or public/chladni_live.html cleanly on Vercel serverless
+app.get('/', (req, res, next) => {
+  if (process.env.VERCEL || process.env.VERCEL_ENV) {
+    const fsMod = require('fs');
+    const pathMod = require('path');
+    for (const candidate of ['index.html', 'chladni_live.html']) {
+      const full = pathMod.join(__dirname, 'public', candidate);
+      if (fsMod.existsSync(full)) {
+        return res.status(200).type('text/html; charset=utf-8').sendFile(full);
+      }
+    }
+  }
+  return next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/_vercel/insights/script.js', (_req, res) => {
