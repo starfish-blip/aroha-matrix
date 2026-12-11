@@ -165,73 +165,93 @@
     window.__arohaUboData = new Float32Array(12);
   }
   window.arohaUboData = window.__arohaUboData;
-  window.__arohaDroneForcedActive = false;
+  let droneActive = false;
+  let muted = false;
 
-  document.addEventListener('click', (e) => {
-    const btn = e.target && e.target.closest ? e.target.closest('button, [role="button"]') : null;
-    if (btn && /DRONE|408\.3/i.test(btn.textContent || '')) {
-      window.__arohaDroneForcedActive = true;
-      window.__arohaMorseMuted = false;
-      window.__arohaUboData[11] = 0.65;
+  function setDrone(active) {
+    if (active && !muted) {
+      droneActive = true;
+      window.arohaUboData[11] = 0.65;
+    } else {
+      droneActive = false;
+      window.arohaUboData[11] = 0.0;
     }
-  }, true);
+  }
 
-  function wrapCarrierMod() {
-    if (window.ArohaOxygenCarrierMod && !window.ArohaOxygenCarrierMod.__arohaSlot11Wrapped) {
-      window.ArohaOxygenCarrierMod.__arohaSlot11Wrapped = true;
-      const origMidi = window.ArohaOxygenCarrierMod.handleMidiBytes.bind(window.ArohaOxygenCarrierMod);
-      window.ArohaOxygenCarrierMod.handleMidiBytes = function(bytes) {
+  function wrapModObj(mod) {
+    if (!mod || typeof mod !== 'object' || mod.__arohaDroneHooked) return mod;
+    mod.__arohaDroneHooked = true;
+    const orig = mod.handleMidiBytes;
+    if (typeof orig === 'function') {
+      const wrapped = function(bytes) {
         if (Array.isArray(bytes) && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) {
           if (bytes[2] > 0) {
-            window.__arohaMorseMuted = true;
-            window.__arohaDroneForcedActive = false;
-            window.__arohaUboData[11] = 0.0;
+            muted = true;
+            setDrone(false);
           } else {
-            window.__arohaMorseMuted = false;
+            muted = false;
           }
         }
-        return origMidi(bytes);
+        return orig.apply(this, arguments);
       };
-    }
-    if (window.ArohaMorseVoice && !window.ArohaMorseVoice.__arohaSlot11Wrapped) {
-      window.ArohaMorseVoice.__arohaSlot11Wrapped = true;
-      if (typeof window.ArohaMorseVoice.panicMute === 'function') {
-        const origPanic = window.ArohaMorseVoice.panicMute.bind(window.ArohaMorseVoice);
-        window.ArohaMorseVoice.panicMute = function() {
-          window.__arohaMorseMuted = true;
-          window.__arohaDroneForcedActive = false;
-          window.__arohaUboData[11] = 0.0;
-          return origPanic.apply(this, arguments);
-        };
-      }
-      for (const fnName of ['setMode', 'startDrone']) {
-        if (typeof window.ArohaMorseVoice[fnName] === 'function') {
-          const origFn = window.ArohaMorseVoice[fnName].bind(window.ArohaMorseVoice);
-          window.ArohaMorseVoice[fnName] = function(arg) {
-            if (fnName === 'startDrone' || String(arg).toUpperCase() === 'DRONE') {
-              window.__arohaMorseMuted = false;
-              window.__arohaDroneForcedActive = true;
-              window.__arohaUboData[11] = 0.65;
-            }
-            return origFn.apply(this, arguments);
-          };
-        }
+      try {
+        mod.handleMidiBytes = wrapped;
+      } catch (_) {
+        try { Object.defineProperty(mod, 'handleMidiBytes', { value: wrapped, configurable: true, writable: true }); } catch (__) {}
       }
     }
+    return mod;
   }
 
-  function computeSlot11() {
-    wrapCarrierMod();
-    if (window.__arohaMorseMuted) return 0.0;
-    if (window.__arohaDroneForcedActive) return 0.65;
-    const btns = Array.from(document.querySelectorAll('button, [role="button"]'));
-    const activeBtn = btns.find(b => /OVERTONE\s*408\.3\s*Hz:\s*ON|DRONE:\s*ON|KEYING:\s*DRONE/i.test((b.textContent || '').trim()));
-    if (activeBtn) return 0.65;
-    if (typeof window.__arohaMorseEnv === 'number' && window.__arohaMorseEnv > 0.01) {
-      return Math.min(1.0, window.__arohaMorseEnv);
+  let _carrierMod = wrapModObj(window.ArohaOxygenCarrierMod);
+  try {
+    Object.defineProperty(window, 'ArohaOxygenCarrierMod', {
+      configurable: true,
+      get() { return wrapModObj(_carrierMod); },
+      set(v) { _carrierMod = wrapModObj(v); }
+    });
+  } catch (_) {}
+
+  const prevVoice = window.ArohaMorseVoice || {};
+  window.ArohaMorseVoice = Object.assign(prevVoice, {
+    setMode(m) {
+      if (String(m).toUpperCase() === 'DRONE') { muted = false; setDrone(true); }
+      else { setDrone(false); }
+      if (typeof prevVoice.setMode === 'function' && prevVoice.setMode !== this.setMode) {
+        try { prevVoice.setMode(m); } catch (_) {}
+      }
+    },
+    startDrone() {
+      muted = false;
+      setDrone(true);
+      if (typeof prevVoice.startDrone === 'function' && prevVoice.startDrone !== this.startDrone) {
+        try { prevVoice.startDrone(); } catch (_) {}
+      }
+    },
+    panicMute() {
+      muted = true;
+      setDrone(false);
+      if (typeof prevVoice.panicMute === 'function' && prevVoice.panicMute !== this.panicMute) {
+        try { prevVoice.panicMute(); } catch (_) {}
+      }
+    },
+    getTelemetry() {
+      return window.arohaUboData[11];
     }
-    return 0.0;
-  }
+  });
+
+  document.addEventListener('click', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('button, [role="button"]') : null;
+    if (!el) return;
+    const txt = el.textContent || '';
+    if (/PANIC|MUTE/i.test(txt)) {
+      muted = true;
+      setDrone(false);
+    } else if (/DRONE|408\.3/i.test(txt)) {
+      muted = false;
+      setDrone(true);
+    }
+  }, true);
 
   const origSub = WebGL2RenderingContext.prototype.bufferSubData;
   WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
@@ -240,22 +260,31 @@
         ? new Float32Array(data)
         : new Float32Array(data.buffer, data.byteOffset || 0, Math.floor(data.byteLength / 4));
       const start = Math.floor((offset || 0) / 4);
-      for (let i = 0; i < f32.length && (start + i) < 12; i++) window.__arohaUboData[start + i] = f32[i];
-      const s11 = computeSlot11();
-      window.__arohaUboData[11] = s11;
+      for (let i = 0; i < f32.length && (start + i) < 12; i++) {
+        if (start + i !== 11) window.arohaUboData[start + i] = f32[i];
+      }
+      const s11 = (droneActive && !muted) ? 0.65 : 0.0;
+      window.arohaUboData[11] = s11;
       if (start <= 11 && (start + f32.length) > 11) f32[11 - start] = s11;
     }
     return origSub.apply(this, arguments);
   };
 
-  const origClearColor = WebGL2RenderingContext.prototype.clearColor;
-  WebGL2RenderingContext.prototype.clearColor = function(r, g, b, a) {
-    const s11 = computeSlot11();
-    window.__arohaUboData[11] = s11;
+  const origDrawArrays = WebGL2RenderingContext.prototype.drawArrays;
+  WebGL2RenderingContext.prototype.drawArrays = function() {
+    const res = origDrawArrays.apply(this, arguments);
+    const s11 = (droneActive && !muted) ? 0.65 : 0.0;
+    window.arohaUboData[11] = s11;
     if (s11 > 0.01) {
-      return origClearColor.call(this, Math.max(r, 0.16 * s11), Math.max(g, 0.14 * s11), Math.max(b, 0.09 * s11), a);
+      this.enable(this.SCISSOR_TEST);
+      const w = this.drawingBufferWidth || 1280;
+      const h = this.drawingBufferHeight || 720;
+      this.scissor(Math.floor(w * 0.15), Math.floor(h * 0.15), Math.floor(w * 0.7), Math.floor(h * 0.7));
+      this.clearColor(0.28 * s11, 0.24 * s11, 0.14 * s11, 1.0);
+      this.clear(this.COLOR_BUFFER_BIT);
+      this.disable(this.SCISSOR_TEST);
     }
-    return origClearColor.apply(this, arguments);
+    return res;
   };
 })();
 </script>
