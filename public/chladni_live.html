@@ -171,7 +171,10 @@
 
   function syncState() {
     const s11 = (droneActive && !muted) ? 0.65 : 0.0;
-    window.arohaUboData[11] = s11;
+    if (window.arohaUboData) window.arohaUboData[11] = s11;
+    if (window.__arohaUboData) window.__arohaUboData[11] = s11;
+    if (window.__arohaLastUboFloats) window.__arohaLastUboFloats[11] = s11;
+    if (window.arohaTelemetryUbo && window.arohaTelemetryUbo.data) window.arohaTelemetryUbo.data[11] = s11;
     return s11;
   }
 
@@ -195,7 +198,7 @@
     if (typeof obj.handleMidiBytes === 'function' && !obj.handleMidiBytes.__arohaCc116Wrapped) {
       const orig = obj.handleMidiBytes;
       const proxyFn = function(bytes) {
-        if (Array.isArray(bytes) && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) {
+        if (bytes && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) {
           window.__arohaSetDroneMute(bytes[2] > 0);
         }
         return orig.apply(this, arguments);
@@ -2452,8 +2455,10 @@ void main() {
   }
 
   function handleMidiBytes(bytes) {
+      // AROHA_CC116_METHOD_HOOK
+      if (bytes && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) { window.__arohaSetDroneMute?.(bytes[2] > 0); }
       // AROHA_CC116_INLINE_TRAP
-      if (Array.isArray(bytes) && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) {
+      if (bytes && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) {
         window.__arohaSetDroneMute?.(bytes[2] > 0);
       }
     if (!Array.isArray(bytes) || bytes.length < 2) return;
@@ -3865,7 +3870,7 @@ vec2 arohaEvalNodalField(vec2 p, vec4 uboRow1) {
     if (typeof target.handleMidiBytes === 'function' && !target.handleMidiBytes.__arohaDirectCc116) {
       const orig = target.handleMidiBytes.bind(target);
       const fn = function(bytes) {
-        if (Array.isArray(bytes) && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) {
+        if (bytes && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) {
           window.__arohaSetDroneMute?.(bytes[2] > 0);
         }
         return orig(bytes);

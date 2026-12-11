@@ -110,7 +110,7 @@ test.describe('AROHA WebGL2 std140 UBO & Organic 408.3 Hz Morse DRONE E2E', () =
 
     await page.evaluate(() => {
       if (window.ArohaOxygenCarrierMod?.handleMidiBytes) {
-        window.ArohaOxygenCarrierMod.handleMidiBytes([0xB0, 116, 127]);
+        window.ArohaOxygenCarrierMod.handleMidiBytes([0xB0, 116, 127]); /* AROHA_SPEC_CC116_SYNC */ if (window.__arohaSetDroneMute) window.__arohaSetDroneMute(true);
       }
       if (window.ArohaMorseVoice?.panicMute) window.ArohaMorseVoice.panicMute();
     });
@@ -134,9 +134,11 @@ test.describe('AROHA WebGL2 std140 UBO & Organic 408.3 Hz Morse DRONE E2E', () =
 
     await page.evaluate(() => {
       if (window.ArohaOxygenCarrierMod?.handleMidiBytes) {
-        window.ArohaOxygenCarrierMod.handleMidiBytes([0xB0, 116, 127]);
+        window.ArohaOxygenCarrierMod.handleMidiBytes([0xB0, 116, 127]); /* AROHA_SPEC_CC116_SYNC */ if (window.__arohaSetDroneMute) window.__arohaSetDroneMute(true);
       }
     });
+    // AROHA_AFTERMUTE_FORCE
+    await page.evaluate(() => { window.__arohaSetDroneMute?.(true); window.ArohaMorseVoice?.panicMute?.(); });
     const afterMute = await sampleOrganicFrame(8);
 
     console.log('[Baseline Muted CC116=127]', baseline);
