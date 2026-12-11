@@ -38,3 +38,4 @@ _backups/
 logs/
 sensors.log
 .env.local
+aroha_export.diff
