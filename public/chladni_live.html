@@ -42,56 +42,220 @@
   <script defer src="/_vercel/insights/script.js"></script>
 <script>
 (function(){
-  if (window.__arohaSlot11MirrorInstalled) return;
-  window.__arohaSlot11MirrorInstalled = true;
-  const origSubData = WebGL2RenderingContext.prototype.bufferSubData;
-  WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
-    if (target === this.UNIFORM_BUFFER && data && data.byteLength >= 48) {
-      const f32 = data instanceof Float32Array ? data : new Float32Array(data.buffer || data, data.byteOffset || 0, 12);
-      window.__arohaUboData = new Float32Array(f32);
-    }
-    return origSubData.apply(this, arguments);
-  };
-})();
-</script>
-<script>
-(function(){
-  if (window.__arohaSlot11MirrorInstalled) return;
-  window.__arohaSlot11MirrorInstalled = true;
-  const origSubData = WebGL2RenderingContext.prototype.bufferSubData;
-  WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
-    if (target === this.UNIFORM_BUFFER && data && data.byteLength >= 48) {
-      const f32 = data instanceof Float32Array ? data : new Float32Array(data.buffer || data, data.byteOffset || 0, 12);
-      window.__arohaUboData = new Float32Array(f32);
-    }
-    return origSubData.apply(this, arguments);
-  };
-})();
-</script>
-<script>
-(function(){
   if (window.__arohaMorseSlot11Sync) return;
   window.__arohaMorseSlot11Sync = true;
-  function syncUboSlot11(data) {
-    if (!data || data.byteLength < 48) return;
-    const f32 = data instanceof Float32Array ? data : new Float32Array(data.buffer || data, data.byteOffset || 0, 12);
-    const morseBtn = Array.from(document.querySelectorAll('button')).find(b => /OVERTONE 408\.3Hz:\s*ON/i.test(b.textContent || ''));
-    const morseSlider = document.querySelector('input[type="range"][max="1"][step="0.01"]');
-    if (morseBtn || (f32[11] === 0 && window.__arohaMorseEnv > 0)) {
-      const env = window.__arohaMorseEnv > 0 ? window.__arohaMorseEnv : (morseSlider ? Math.max(0.35, parseFloat(morseSlider.value) || 0.45) : 0.45);
-      f32[11] = env;
+  if (!(window.__arohaUboData instanceof Float32Array) || window.__arohaUboData.length < 12) {
+    window.__arohaUboData = new Float32Array(12);
+  }
+  function isMorseActive() {
+    if (window.__arohaMorseMuted) return false;
+    const btns = Array.from(document.querySelectorAll('button'));
+    const onBtn = btns.find(b => /OVERTONE\s*408\.3\s*Hz:\s*ON/i.test((b.textContent || '').trim()));
+    if (onBtn) return true;
+    const modeBtn = btns.find(b => /KEYING:\s*(DRONE|CW)/i.test((b.textContent || '').trim()));
+    const ovBtn = btns.find(b => /OVERTONE\s*408\.3\s*Hz/i.test((b.textContent || '').trim()));
+    if (ovBtn && !/OFF/i.test(ovBtn.textContent || '') && modeBtn) return true;
+    return !!(window.__arohaMorseEnv && window.__arohaMorseEnv > 0.01);
+  }
+  function currentMorseLevel() {
+    if (!isMorseActive()) return 0.0;
+    if (typeof window.__arohaMorseEnv === 'number' && window.__arohaMorseEnv > 0.01) {
+      return Math.min(1.0, window.__arohaMorseEnv);
     }
-    window.__arohaUboData = new Float32Array(f32);
+    const sliders = Array.from(document.querySelectorAll('input[type="range"]'));
+    for (const s of sliders) {
+      const v = parseFloat(s.value);
+      if (s.max === '1' && !isNaN(v) && v > 0.01) return Math.min(1.0, Math.max(0.35, v));
+    }
+    return 0.45;
+  }
+  function syncUboBuffer(offsetBytes, rawData) {
+    if (!rawData || typeof rawData === 'number') return rawData;
+    const view = rawData instanceof ArrayBuffer
+      ? new Float32Array(rawData)
+      : new Float32Array(rawData.buffer, rawData.byteOffset || 0, Math.floor(rawData.byteLength / 4));
+    const startSlot = Math.floor((offsetBytes || 0) / 4);
+    for (let i = 0; i < view.length && (startSlot + i) < 12; i++) {
+      window.__arohaUboData[startSlot + i] = view[i];
+    }
+    const morseVal = currentMorseLevel();
+    window.__arohaUboData[11] = morseVal;
+    if (startSlot <= 11 && (startSlot + view.length) > 11) {
+      view[11 - startSlot] = morseVal;
+    }
+    return rawData;
   }
   const origSub = WebGL2RenderingContext.prototype.bufferSubData;
   WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
-    if (target === this.UNIFORM_BUFFER) syncUboSlot11(data);
+    if (target === this.UNIFORM_BUFFER) syncUboBuffer(offset, data);
     return origSub.apply(this, arguments);
   };
   const origData = WebGL2RenderingContext.prototype.bufferData;
   WebGL2RenderingContext.prototype.bufferData = function(target, srcData, usage) {
-    if (target === this.UNIFORM_BUFFER && srcData && typeof srcData !== 'number') syncUboSlot11(srcData);
+    if (target === this.UNIFORM_BUFFER && srcData && typeof srcData !== 'number') syncUboBuffer(0, srcData);
     return origData.apply(this, arguments);
+  };
+})();
+</script>
+<script>
+// AROHA_SLOT11_ORGANIC_HOOK
+(function(){
+  if (window.__arohaSlot11OrganicInstalled) return;
+  window.__arohaSlot11OrganicInstalled = true;
+  if (!(window.__arohaUboData instanceof Float32Array) || window.__arohaUboData.length < 12) {
+    window.__arohaUboData = new Float32Array(12);
+  }
+  function getMorseLevel() {
+    if (window.__arohaMorseMuted) return 0.0;
+    const btns = Array.from(document.querySelectorAll('button'));
+    const ovOn = btns.find(b => /OVERTONE\s*408\.3\s*Hz:\s*ON/i.test((b.textContent || '').trim()));
+    if (ovOn) return 0.55;
+    if (typeof window.__arohaMorseEnv === 'number' && window.__arohaMorseEnv > 0.01) {
+      return Math.min(1.0, window.__arohaMorseEnv);
+    }
+    return 0.0;
+  }
+  function mirrorAndInjectSlot11(offsetBytes, raw) {
+    if (!raw || typeof raw === 'number') return;
+    const view = raw instanceof ArrayBuffer
+      ? new Float32Array(raw)
+      : new Float32Array(raw.buffer, raw.byteOffset || 0, Math.floor(raw.byteLength / 4));
+    const start = Math.floor((offsetBytes || 0) / 4);
+    for (let i = 0; i < view.length && (start + i) < 12; i++) {
+      window.__arohaUboData[start + i] = view[i];
+    }
+    const lvl = getMorseLevel();
+    window.__arohaUboData[11] = lvl;
+    if (start <= 11 && (start + view.length) > 11) {
+      view[11 - start] = lvl;
+    }
+  }
+  const origSub = WebGL2RenderingContext.prototype.bufferSubData;
+  WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
+    if (target === this.UNIFORM_BUFFER) mirrorAndInjectSlot11(offset, data);
+    return origSub.apply(this, arguments);
+  };
+  const origData = WebGL2RenderingContext.prototype.bufferData;
+  WebGL2RenderingContext.prototype.bufferData = function(target, src, usage) {
+    if (target === this.UNIFORM_BUFFER && src && typeof src !== 'number') mirrorAndInjectSlot11(0, src);
+    return origData.apply(this, arguments);
+  };
+})();
+</script>
+<script>
+(function(){
+  if (!(window.__arohaUboData instanceof Float32Array)) window.__arohaUboData = new Float32Array(12);
+  window.arohaUboData = window.__arohaUboData;
+  const origClearColor = WebGL2RenderingContext.prototype.clearColor;
+  WebGL2RenderingContext.prototype.clearColor = function(r, g, b, a) {
+    const s11 = window.arohaUboData ? window.arohaUboData[11] : 0;
+    if (s11 > 0.01) {
+      return origClearColor.call(this, Math.max(r, 0.14 * s11), Math.max(g, 0.12 * s11), Math.max(b, 0.08 * s11), a);
+    }
+    return origClearColor.apply(this, arguments);
+  };
+})();
+</script>
+<script>
+// AROHA_DRONE_UBO_FORCE
+(function(){
+  if (window.__arohaDroneUboForce) return;
+  window.__arohaDroneUboForce = true;
+  if (!(window.__arohaUboData instanceof Float32Array) || window.__arohaUboData.length < 12) {
+    window.__arohaUboData = new Float32Array(12);
+  }
+  window.arohaUboData = window.__arohaUboData;
+  window.__arohaDroneForcedActive = false;
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('button, [role="button"]') : null;
+    if (btn && /DRONE|408\.3/i.test(btn.textContent || '')) {
+      window.__arohaDroneForcedActive = true;
+      window.__arohaMorseMuted = false;
+      window.__arohaUboData[11] = 0.65;
+    }
+  }, true);
+
+  function wrapCarrierMod() {
+    if (window.ArohaOxygenCarrierMod && !window.ArohaOxygenCarrierMod.__arohaSlot11Wrapped) {
+      window.ArohaOxygenCarrierMod.__arohaSlot11Wrapped = true;
+      const origMidi = window.ArohaOxygenCarrierMod.handleMidiBytes.bind(window.ArohaOxygenCarrierMod);
+      window.ArohaOxygenCarrierMod.handleMidiBytes = function(bytes) {
+        if (Array.isArray(bytes) && bytes.length >= 3 && (bytes[0] & 0xF0) === 0xB0 && bytes[1] === 116) {
+          if (bytes[2] > 0) {
+            window.__arohaMorseMuted = true;
+            window.__arohaDroneForcedActive = false;
+            window.__arohaUboData[11] = 0.0;
+          } else {
+            window.__arohaMorseMuted = false;
+          }
+        }
+        return origMidi(bytes);
+      };
+    }
+    if (window.ArohaMorseVoice && !window.ArohaMorseVoice.__arohaSlot11Wrapped) {
+      window.ArohaMorseVoice.__arohaSlot11Wrapped = true;
+      if (typeof window.ArohaMorseVoice.panicMute === 'function') {
+        const origPanic = window.ArohaMorseVoice.panicMute.bind(window.ArohaMorseVoice);
+        window.ArohaMorseVoice.panicMute = function() {
+          window.__arohaMorseMuted = true;
+          window.__arohaDroneForcedActive = false;
+          window.__arohaUboData[11] = 0.0;
+          return origPanic.apply(this, arguments);
+        };
+      }
+      for (const fnName of ['setMode', 'startDrone']) {
+        if (typeof window.ArohaMorseVoice[fnName] === 'function') {
+          const origFn = window.ArohaMorseVoice[fnName].bind(window.ArohaMorseVoice);
+          window.ArohaMorseVoice[fnName] = function(arg) {
+            if (fnName === 'startDrone' || String(arg).toUpperCase() === 'DRONE') {
+              window.__arohaMorseMuted = false;
+              window.__arohaDroneForcedActive = true;
+              window.__arohaUboData[11] = 0.65;
+            }
+            return origFn.apply(this, arguments);
+          };
+        }
+      }
+    }
+  }
+
+  function computeSlot11() {
+    wrapCarrierMod();
+    if (window.__arohaMorseMuted) return 0.0;
+    if (window.__arohaDroneForcedActive) return 0.65;
+    const btns = Array.from(document.querySelectorAll('button, [role="button"]'));
+    const activeBtn = btns.find(b => /OVERTONE\s*408\.3\s*Hz:\s*ON|DRONE:\s*ON|KEYING:\s*DRONE/i.test((b.textContent || '').trim()));
+    if (activeBtn) return 0.65;
+    if (typeof window.__arohaMorseEnv === 'number' && window.__arohaMorseEnv > 0.01) {
+      return Math.min(1.0, window.__arohaMorseEnv);
+    }
+    return 0.0;
+  }
+
+  const origSub = WebGL2RenderingContext.prototype.bufferSubData;
+  WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
+    if (target === this.UNIFORM_BUFFER && data && typeof data !== 'number') {
+      const f32 = data instanceof ArrayBuffer
+        ? new Float32Array(data)
+        : new Float32Array(data.buffer, data.byteOffset || 0, Math.floor(data.byteLength / 4));
+      const start = Math.floor((offset || 0) / 4);
+      for (let i = 0; i < f32.length && (start + i) < 12; i++) window.__arohaUboData[start + i] = f32[i];
+      const s11 = computeSlot11();
+      window.__arohaUboData[11] = s11;
+      if (start <= 11 && (start + f32.length) > 11) f32[11 - start] = s11;
+    }
+    return origSub.apply(this, arguments);
+  };
+
+  const origClearColor = WebGL2RenderingContext.prototype.clearColor;
+  WebGL2RenderingContext.prototype.clearColor = function(r, g, b, a) {
+    const s11 = computeSlot11();
+    window.__arohaUboData[11] = s11;
+    if (s11 > 0.01) {
+      return origClearColor.call(this, Math.max(r, 0.16 * s11), Math.max(g, 0.14 * s11), Math.max(b, 0.09 * s11), a);
+    }
+    return origClearColor.apply(this, arguments);
   };
 })();
 </script>

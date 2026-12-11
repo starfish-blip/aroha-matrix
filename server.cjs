@@ -53,6 +53,19 @@ app.get('/_vercel/insights/script.js', (_req, res) => {
 app.all('/api/*', (req, res) => {
   res.status(404).json({ ok: false, error: 'not_found', path: req.path });
 });
+// AROHA_NO_HTML_ON_ASSETS: prevent HTML SPA fallback from causing "Unexpected token '<'"
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/')) {
+    return next();
+  }
+  if (/\.(js|mjs|frag|vert|glsl|json|map|wasm)$/i.test(req.path)) {
+    const fileCandidate = require('path').join(__dirname, 'public', req.path);
+    if (!require('fs').existsSync(fileCandidate)) {
+      return res.status(404).type('application/javascript').send('// 404 not found: ' + req.path);
+    }
+  }
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/_vercel/insights/script.js', (_req, res) => {

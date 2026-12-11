@@ -34,9 +34,19 @@ test.describe('T6-01 Ideomotor Lab Dwell Dock, Target Presets, SIM Drift & Repla
         }
       }
     });
-
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.route('**/__ideomotor_local__/ideomotor_lab.html', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(LOCAL_IDEO_HTML, 'utf8') }));
+    await page.route('**/__ideomotor_local__/**', async (route) => {
+      const pathMod = await import('node:path');
+      const u = new URL(route.request().url());
+      const rel = u.pathname.replace(/^\/__ideomotor_local__\/?/, '') || 'ideomotor_lab.html';
+      const localFile = pathMod.join('C:/Users/terry/Desktop/IdeomotorLab', rel);
+      if (fs.existsSync(localFile) && fs.statSync(localFile).isFile()) {
+        const ext = pathMod.extname(localFile).toLowerCase();
+        const mime = ext === '.js' || ext === '.mjs' ? 'application/javascript' : ext === '.css' ? 'text/css' : 'text/html; charset=utf-8';
+        return route.fulfill({ status: 200, contentType: mime, body: fs.readFileSync(localFile) });
+      }
+      return route.continue();
+    });
     await page.goto(LAB_URL, { waitUntil: 'domcontentloaded' });
 
     const dock = page.locator('#aroha-ext-dock');
