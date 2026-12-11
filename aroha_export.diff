@@ -1,0 +1,2068 @@
+=== STAGED AND UNSTAGED DIFF (HEAD) ===
+
+=== UNTRACKED FILE: public/harmonic_genesis_engine.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AROHA - Harmonic Genesis Engine v2.1</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #302b63 50%, #24243e 100%);
+            color: white;
+            overflow-x: hidden;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.8rem;
+            margin-bottom: 8px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+            animation: glow 2.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 15px rgba(255, 255, 255, 0.4); }
+            to { text-shadow: 0 0 28px rgba(240, 147, 251, 0.8), 0 0 42px rgba(79, 172, 254, 0.6); }
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            opacity: 0.9;
+        }
+
+        .status-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 14px;
+            padding: 12px 20px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff5252;
+        }
+
+        .dot.active {
+            background: #00e676;
+            box-shadow: 0 0 8px #00e676;
+        }
+
+        .panic-btn {
+            background: linear-gradient(145deg, #ff416c, #ff4b2b);
+            border: none;
+            border-radius: 10px;
+            padding: 8px 16px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .panic-btn:hover {
+            transform: scale(1.04);
+            box-shadow: 0 0 16px rgba(255, 75, 43, 0.6);
+        }
+
+        .control-panel {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        }
+
+        h3 {
+            margin-bottom: 18px;
+            font-size: 1.35rem;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .fader-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+        }
+
+        .fader-card {
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 14px;
+            padding: 16px;
+        }
+
+        .fader-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .fader-tag {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(0, 242, 254, 0.18);
+            color: #00f2fe;
+        }
+
+        .fader-scale-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            opacity: 0.75;
+            margin-top: 6px;
+        }
+
+        .center-btn {
+            margin-top: 10px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: white;
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .center-btn:hover {
+            background: rgba(0, 242, 254, 0.28);
+        }
+
+        .drone-btn {
+            width: 100%;
+            margin-top: 12px;
+            background: linear-gradient(145deg, #4facfe, #00f2fe);
+            color: #0b132b;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .drone-btn.active {
+            background: linear-gradient(145deg, #00e676, #1de9b6);
+            box-shadow: 0 0 18px rgba(0, 230, 118, 0.5);
+        }
+
+        #scopeCanvas {
+            width: 100%;
+            height: 90px;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            margin-top: 18px;
+            display: block;
+        }
+
+        .keyboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .key {
+            background: linear-gradient(145deg, #f093fb, #f5576c);
+            border: none;
+            border-radius: 10px;
+            padding: 14px 18px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+            min-width: 82px;
+            text-align: center;
+            white-space: pre-line;
+        }
+
+        .key:hover {
+            transform: translateY(-4px) scale(1.04);
+            box-shadow: 0 8px 25px rgba(245, 87, 108, 0.45);
+        }
+
+        .key.playing {
+            animation: keyPress 0.4s ease;
+        }
+
+        @keyframes keyPress {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); box-shadow: 0 0 28px rgba(255, 255, 255, 0.85); }
+            100% { transform: scale(1); }
+        }
+
+        .slider-container {
+            margin: 14px 0;
+        }
+
+        .slider-container label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.25);
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #f093fb, #f5576c);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(245, 87, 108, 0.6);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #f093fb, #f5576c);
+            cursor: pointer;
+            border: none;
+        }
+
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .preset-btn, .healing-btn {
+            border: none;
+            border-radius: 14px;
+            padding: 14px 18px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+            text-align: center;
+            font-size: 0.92rem;
+        }
+
+        .preset-btn {
+            background: linear-gradient(145deg, #667eea, #764ba2);
+        }
+
+        .preset-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.45);
+        }
+
+        .healing-btn {
+            background: linear-gradient(145deg, #4facfe, #00f2fe);
+            color: #0b132b;
+        }
+
+        .healing-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.45);
+        }
+
+        .voice-controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .voice-display {
+            text-align: center;
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.28);
+            border-radius: 12px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+        }
+
+        .dna-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .dna-btn {
+            background: linear-gradient(145deg, #ff9a9e, #fecfef);
+            border: none;
+            border-radius: 15px;
+            padding: 18px;
+            color: #222;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            font-size: 0.92rem;
+        }
+
+        .dna-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(255, 154, 158, 0.45);
+        }
+
+        .galactic-panel, .quantum-panel {
+            text-align: center;
+        }
+
+        .galaxy-map {
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 16px;
+            background: radial-gradient(circle, #1a1a2e 0%, #16213e 55%, #0f3460 100%);
+            border-radius: 50%;
+            position: relative;
+            cursor: pointer;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .galaxy-map:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(147, 112, 219, 0.65);
+        }
+
+        .galactic-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 22px;
+            height: 22px;
+            background: radial-gradient(circle, #fff 0%, #f093fb 100%);
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            50% { transform: translate(-50%, -50%) scale(1.25); opacity: 0.8; }
+        }
+
+        .quantum-field {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(45deg, #000428, #004e92);
+            border-radius: 15px;
+            margin: 16px 0;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .quantum-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin: 16px 0;
+        }
+
+        .crystal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 15px;
+            margin: 16px 0;
+        }
+
+        .crystal {
+            background: linear-gradient(145deg, #ff9a9e, #fecfef, #ffecd2);
+            border: none;
+            border-radius: 15px;
+            padding: 18px;
+            color: #222;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .crystal:hover {
+            transform: translateY(-4px) scale(1.04);
+            box-shadow: 0 8px 25px rgba(255, 154, 158, 0.45);
+        }
+
+        .crystal.active {
+            animation: crystalActivation 1.8s ease-in-out;
+        }
+
+        @keyframes crystalActivation {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); box-shadow: 0 0 36px rgba(147, 112, 219, 0.95); }
+        }
+
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .birth-calc {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .birth-calc input, .birth-calc select {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.92);
+            color: #222;
+            font-size: 1rem;
+        }
+
+        .numerology-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            margin: 18px 0;
+        }
+
+        .number-card {
+            background: rgba(255, 255, 255, 0.14);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .number-card div {
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin-top: 6px;
+            color: #00f2fe;
+        }
+
+        .astro-result {
+            background: rgba(0, 0, 0, 0.35);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            line-height: 1.6;
+        }
+
+        #loadingScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #302b63 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            color: white;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+
+        .loading-animation {
+            width: 72px;
+            height: 72px;
+            border: 4px solid rgba(255, 255, 255, 0.25);
+            border-top: 4px solid #00f2fe;
+            border-radius: 50%;
+            animation: spin 1.2s linear infinite;
+            margin-bottom: 24px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 1.9rem; }
+            .container { padding: 8px; }
+            .control-panel { padding: 15px; }
+            .key { min-width: 62px; padding: 10px 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="loadingScreen">
+        <div class="loading-animation"></div>
+        <h2>AROHA Harmonic Genesis Engine v2.1</h2>
+        <p id="loadingProgress">Initializing acoustic &amp; dichotic stereo buses...</p>
+    </div>
+
+    <div class="container">
+        <h1>AROHA</h1>
+        <p class="subtitle">Harmonic Genesis Engine — Dichotic Fader, Stereo Balance &amp; Web MIDI Workstation</p>
+
+        <div class="status-bar">
+            <div class="status-pill">
+                <span class="dot" id="audioDot"></span>
+                <span id="audioStatusText">Audio: Click any control to unlock</span>
+            </div>
+            <div class="status-pill">
+                <span class="dot" id="midiDot"></span>
+                <span id="midiStatusText">Web MIDI: Scanning...</span>
+            </div>
+            <div class="status-pill">
+                Active Voices: <strong id="activeVoicesCount">0</strong>
+            </div>
+            <button class="panic-btn" onclick="harmonicEngine.stopAllAudio()">STOP ALL AUDIO</button>
+        </div>
+
+        <!-- Master Faders, Stereo Balance & Panning Stage -->
+        <div class="control-panel">
+            <h3>Master Faders, Stereo Balance &amp; Dichotic Panning</h3>
+            <div class="fader-grid">
+                <!-- Base Frequency Fader -->
+                <div class="fader-card">
+                    <div class="fader-header">
+                        <span>Base Carrier: <strong id="masterFreq">432</strong> Hz</span>
+                        <span class="fader-tag">CC 91</span>
+                    </div>
+                    <input type="range" id="masterFreqSlider" class="slider" min="108" max="864" step="0.5" value="432" oninput="harmonicEngine.updateMasterFrequency(this.value)">
+                    <div class="fader-scale-labels">
+                        <span>108 Hz</span>
+                        <span>432 Hz</span>
+                        <span>864 Hz</span>
+                    </div>
+                    <button class="center-btn" onclick="harmonicEngine.setMasterFrequency(432)">Snap 432 Hz</button>
+                    <button class="center-btn" onclick="harmonicEngine.setMasterFrequency(408.3)">Snap 408.3 Hz</button>
+                </div>
+
+                <!-- Master Volume Fader -->
+                <div class="fader-card">
+                    <div class="fader-header">
+                        <span>Master Fader: <strong id="masterVol">50</strong>%</span>
+                        <span class="fader-tag">CC 7</span>
+                    </div>
+                    <input type="range" id="masterVolSlider" class="slider" min="0" max="100" value="50" oninput="harmonicEngine.updateMasterVolume(this.value)">
+                    <div class="fader-scale-labels">
+                        <span>-inf (0%)</span>
+                        <span>50%</span>
+                        <span>100%</span>
+                    </div>
+                    <button class="center-btn" onclick="harmonicEngine.setMasterVolume(50)">Nominal 50%</button>
+                </div>
+
+                <!-- Stereo Panning Fader -->
+                <div class="fader-card">
+                    <div class="fader-header">
+                        <span>Stereo Pan: <strong id="masterPanLabel">Center (0%)</strong></span>
+                        <span class="fader-tag">CC 10 / 73</span>
+                    </div>
+                    <input type="range" id="masterPanSlider" class="slider" min="-100" max="100" value="0" oninput="harmonicEngine.updateMasterPan(this.value)">
+                    <div class="fader-scale-labels">
+                        <span>100% L</span>
+                        <span>Center</span>
+                        <span>100% R</span>
+                    </div>
+                    <button class="center-btn" onclick="harmonicEngine.setMasterPan(0)">Center Pan</button>
+                </div>
+
+                <!-- Dichotic L/R Balance Crossfader -->
+                <div class="fader-card">
+                    <div class="fader-header">
+                        <span>L/R Balance: <strong id="stereoBalanceLabel">50L / 50R</strong></span>
+                        <span class="fader-tag">CC 75</span>
+                    </div>
+                    <input type="range" id="stereoBalanceSlider" class="slider" min="-100" max="100" value="0" oninput="harmonicEngine.updateStereoBalance(this.value)">
+                    <div class="fader-scale-labels">
+                        <span>Left Only</span>
+                        <span>50 / 50</span>
+                        <span>Right Only</span>
+                    </div>
+                    <button class="center-btn" onclick="harmonicEngine.setStereoBalance(0)">Center Balance</button>
+                </div>
+
+                <!-- Dichotic Binaural Beat Offset Fader -->
+                <div class="fader-card">
+                    <div class="fader-header">
+                        <span>Binaural Spread: <strong id="binauralOffsetLabel">7.83</strong> Hz</span>
+                        <span class="fader-tag">CC 72</span>
+                    </div>
+                    <input type="range" id="binauralOffsetSlider" class="slider" min="0" max="40" step="0.01" value="7.83" oninput="harmonicEngine.updateBinauralOffset(this.value)">
+                    <div class="fader-scale-labels">
+                        <span>0 Hz (Mono)</span>
+                        <span>7.83 Hz</span>
+                        <span>40 Hz (Gamma)</span>
+                    </div>
+                    <button id="dichoticDroneBtn" class="drone-btn" onclick="harmonicEngine.toggleDichoticDrone()">Start Dichotic Drone (L / R+Spread)</button>
+                </div>
+
+                <!-- Waveform Selector Card -->
+                <div class="fader-card">
+                    <div class="fader-header">
+                        <span>Oscillator Wave: <strong id="waveformLabel">Sine</strong></span>
+                        <span class="fader-tag">TIMBRE</span>
+                    </div>
+                    <select id="waveformSelector" onchange="harmonicEngine.changeWaveform(this.value)" style="width: 100%; padding: 10px; border-radius: 8px; border: none; background: rgba(255,255,255,0.92); color: #222; margin-top: 4px;">
+                        <option value="sine">Sine (Pure Tone)</option>
+                        <option value="triangle">Triangle (Warm Harmonic)</option>
+                        <option value="sawtooth">Sawtooth (Rich Overtones)</option>
+                        <option value="square">Square (Hollow Odd Harmonics)</option>
+                    </select>
+                    <div class="fader-scale-labels" style="margin-top: 12px;">
+                        <span>Active Drone L: <strong id="droneLeftReadout">--</strong></span>
+                        <span>R: <strong id="droneRightReadout">--</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <canvas id="scopeCanvas"></canvas>
+        </div>
+
+        <!-- Musical Keyboard -->
+        <div class="control-panel">
+            <h3>Harmonic Keyboard (Web MIDI Enabled)</h3>
+            <div class="keyboard" id="keyboard"></div>
+
+            <div class="slider-container">
+                <label>Scale: <span id="currentScale">Major</span></label>
+                <select id="scaleSelector" onchange="harmonicEngine.changeScale(this.value)" style="width: 100%; padding: 10px; border-radius: 8px; border: none; background: rgba(255,255,255,0.92); color: #222;">
+                    <option value="major">Major</option>
+                    <option value="minor">Minor</option>
+                    <option value="pentatonic">Pentatonic</option>
+                    <option value="dorian">Dorian</option>
+                    <option value="phrygian">Phrygian</option>
+                    <option value="lydian">Lydian</option>
+                    <option value="mixolydian">Mixolydian</option>
+                    <option value="chromatic">Chromatic</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Mathematical Sequences -->
+        <div class="control-panel">
+            <h3>Harmonic Ratios &amp; Sequences</h3>
+            <div class="preset-buttons">
+                <button class="preset-btn" onclick="harmonicEngine.playTeslaSequence()">Tesla 3-6-9 Ratios</button>
+                <button class="preset-btn" onclick="harmonicEngine.playFibonacci()">Fibonacci Series</button>
+                <button class="preset-btn" onclick="harmonicEngine.playGoldenRatio()">Golden Ratio (Phi)</button>
+                <button class="preset-btn" onclick="harmonicEngine.playPlatonicSolids()">Platonic Vertex Ratios</button>
+                <button class="preset-btn" onclick="harmonicEngine.playArohaOvertone()">AROHA 408.3 Hz Overtone</button>
+            </div>
+        </div>
+
+        <!-- Solfeggio Frequencies -->
+        <div class="control-panel">
+            <h3>Solfeggio Frequency Matrix</h3>
+            <div class="preset-buttons">
+                <button class="healing-btn" onclick="harmonicEngine.playSolfeggio(174)">174 Hz — Foundation</button>
+                <button class="healing-btn" onclick="harmonicEngine.playSolfeggio(285)">285 Hz — Restoration</button>
+                <button class="healing-btn" onclick="harmonicEngine.playSolfeggio(396)">396 Hz — Release</button>
+                <button class="healing-btn" onclick="harmonicEngine.playSolfeggio(417)">417 Hz — Transition</button>
+                <button class="healing-btn" onclick="harmonicEngine.playSolfeggio(528)">528 Hz — Transformation</button>
+                <button class="healing-btn" onclick="harmonicEngine.playSolfeggio(639)">639 Hz — Connection</button>
+                <button class="healing-btn" onclick="harmonicEngine.playSolfeggio(741)">741 Hz — Expression</button>
+                <button class="healing-btn" onclick="harmonicEngine.playSolfeggio(852)">852 Hz — Intuition</button>
+                <button class="healing-btn" onclick="harmonicEngine.playSolfeggio(963)">963 Hz — Crown</button>
+            </div>
+        </div>
+
+        <!-- Element Frequency Controls -->
+        <div class="control-panel">
+            <h3>Elemental Frequencies</h3>
+            <div class="preset-buttons">
+                <button class="preset-btn" onclick="harmonicEngine.playElementFreq('fire')">Fire — 396 Hz</button>
+                <button class="preset-btn" onclick="harmonicEngine.playElementFreq('earth')">Earth — 417 Hz</button>
+                <button class="preset-btn" onclick="harmonicEngine.playElementFreq('air')">Air — 528 Hz</button>
+                <button class="preset-btn" onclick="harmonicEngine.playElementFreq('aether')">Aether — 639 Hz</button>
+                <button class="preset-btn" onclick="harmonicEngine.playElementFreq('water')">Water — 741 Hz</button>
+            </div>
+        </div>
+
+        <!-- Voice Frequency Analyzer -->
+        <div class="control-panel">
+            <h3>Voice Frequency Analyzer</h3>
+            <div class="voice-controls">
+                <button id="startVoiceBtn" class="healing-btn" onclick="harmonicEngine.startVoiceAnalysis()">Start Voice Analysis</button>
+                <button id="stopVoiceBtn" class="healing-btn" onclick="harmonicEngine.stopVoiceAnalysis()" style="display: none; background: #ff5252; color: white;">Stop Analysis</button>
+                <button class="healing-btn" onclick="harmonicEngine.harmonizeWithVoice()">Harmonize Voice</button>
+            </div>
+            <div class="voice-display">
+                <div>Dominant Frequency: <strong id="voiceFreq">-- Hz</strong></div>
+                <div>Closest Musical Note: <strong id="voiceNote">--</strong></div>
+                <div>Solfeggio Proximity: <strong id="voiceResonance">--</strong></div>
+            </div>
+        </div>
+
+        <!-- Multi-Tone Harmonic Stacks -->
+        <div class="control-panel">
+            <h3>Harmonic Resonance Stacks</h3>
+            <div class="dna-buttons">
+                <div class="dna-btn" onclick="harmonicEngine.activateDNA(528)">528 Hz<br>Solar Triad</div>
+                <div class="dna-btn" onclick="harmonicEngine.activateDNA(741)">741 Hz<br>Clarity Tone</div>
+                <div class="dna-btn" onclick="harmonicEngine.activateDNA(852)">852 Hz<br>Harmonic Fifth</div>
+                <div class="dna-btn" onclick="harmonicEngine.activateFullDNA()">Full Spectrum<br>528 + 741 + 852 Hz</div>
+            </div>
+        </div>
+
+        <!-- Galactic Center Alignment -->
+        <div class="galactic-panel control-panel">
+            <h3>Galactic Center Alignment</h3>
+            <div class="galaxy-map" id="galaxyMap" onclick="harmonicEngine.alignToGalacticCenter()">
+                <div class="galactic-center"></div>
+            </div>
+            <div style="text-align: center; margin-top: 10px; font-size: 0.95rem;">
+                <div>Reference Carrier: <strong>432 Hz</strong></div>
+                <div>Alignment: <span id="galacticAlignment">0%</span></div>
+                <div class="slider-container">
+                    <label>Cosmic Resonance Modulation</label>
+                    <input type="range" id="galacticSlider" class="slider" min="0" max="100" value="0" oninput="harmonicEngine.updateGalacticAlignment(this.value)">
+                </div>
+            </div>
+            <button class="healing-btn" onclick="harmonicEngine.synchronizeGalactic()" style="margin-top: 10px;">
+                Synchronize Harmonic Series
+            </button>
+        </div>
+
+        <!-- Quantum & Dichotic Binaural Field -->
+        <div class="quantum-panel control-panel">
+            <h3>Quantum &amp; Dichotic Binaural Field</h3>
+            <div class="quantum-field" id="quantumField">
+                <canvas id="quantumCanvas" style="width:100%; height:100%; display:block;"></canvas>
+            </div>
+            <div class="quantum-controls">
+                <button class="healing-btn" onclick="harmonicEngine.generateQuantumNoise()">Quantum Burst</button>
+                <button class="healing-btn" onclick="harmonicEngine.generateZeroPoint()">Schumann Binaural (7.83 Hz)</button>
+                <button class="healing-btn" onclick="harmonicEngine.generateEntanglement()">Octave Entanglement</button>
+                <button class="healing-btn" onclick="harmonicEngine.generateCoherence()">111–999 Hz Coherence</button>
+            </div>
+            <div class="slider-container">
+                <label>Quantum Intensity: <span id="quantumIntensity">50</span>%</label>
+                <input type="range" id="quantumSlider" class="slider" min="0" max="100" value="50" oninput="harmonicEngine.updateQuantumIntensity(this.value)">
+            </div>
+        </div>
+
+        <!-- Matter Density Controls -->
+        <div class="control-panel">
+            <h3>Matter Density States</h3>
+            <div class="slider-container">
+                <label>Solid: <span id="solidValue">50</span>%</label>
+                <input type="range" id="solidSlider" class="slider" min="0" max="100" value="50" oninput="harmonicEngine.updateMatterDensity('solid', this.value)">
+            </div>
+            <div class="slider-container">
+                <label>Liquid: <span id="liquidValue">50</span>%</label>
+                <input type="range" id="liquidSlider" class="slider" min="0" max="100" value="50" oninput="harmonicEngine.updateMatterDensity('liquid', this.value)">
+            </div>
+            <div class="slider-container">
+                <label>Gas: <span id="gasValue">50</span>%</label>
+                <input type="range" id="gasSlider" class="slider" min="0" max="100" value="50" oninput="harmonicEngine.updateMatterDensity('gas', this.value)">
+            </div>
+            <div class="slider-container">
+                <label>Aether: <span id="aetherValue">50</span>%</label>
+                <input type="range" id="aetherSlider" class="slider" min="0" max="100" value="50" oninput="harmonicEngine.updateMatterDensity('aether', this.value)">
+            </div>
+            <button class="healing-btn" onclick="harmonicEngine.harmonizeElements()">Harmonize All Elements</button>
+        </div>
+
+        <!-- Electromagnetic Field Controls -->
+        <div class="control-panel">
+            <h3>Electromagnetic Field</h3>
+            <div class="slider-container">
+                <label>Electric: <span id="electricValue">50</span>%</label>
+                <input type="range" id="electricSlider" class="slider" min="0" max="100" value="50" oninput="harmonicEngine.updateElectromagneticField()">
+            </div>
+            <div class="slider-container">
+                <label>Magnetic: <span id="magneticValue">50</span>%</label>
+                <input type="range" id="magneticSlider" class="slider" min="0" max="100" value="50" oninput="harmonicEngine.updateElectromagneticField()">
+            </div>
+            <div class="slider-container">
+                <label>Tesla Coil: <span id="teslaValue">50</span>%</label>
+                <input type="range" id="teslaSlider" class="slider" min="0" max="100" value="50" oninput="harmonicEngine.updateElectromagneticField()">
+            </div>
+            <div style="text-align: center; margin-top: 10px; font-size: 1.05rem;">
+                EMF Strength: <strong id="emfStrength">MODERATE</strong>
+            </div>
+        </div>
+
+        <!-- Crystal Resonance Grid -->
+        <div class="control-panel">
+            <h3>Crystal Resonance Grid</h3>
+            <div class="crystal-grid" id="crystalGrid">
+                <div class="crystal" data-freq="194.18" onclick="harmonicEngine.playCrystalFrequency(194.18)">Quartz<br>194.18 Hz</div>
+                <div class="crystal" data-freq="210.42" onclick="harmonicEngine.playCrystalFrequency(210.42)">Amethyst<br>210.42 Hz</div>
+                <div class="crystal" data-freq="221.23" onclick="harmonicEngine.playCrystalFrequency(221.23)">Rose Quartz<br>221.23 Hz</div>
+                <div class="crystal" data-freq="183.58" onclick="harmonicEngine.playCrystalFrequency(183.58)">Citrine<br>183.58 Hz</div>
+                <div class="crystal" data-freq="172.06" onclick="harmonicEngine.playCrystalFrequency(172.06)">Selenite<br>172.06 Hz</div>
+                <div class="crystal" data-freq="228.00" onclick="harmonicEngine.playCrystalFrequency(228.00)">Obsidian<br>228.00 Hz</div>
+            </div>
+            <button class="healing-btn" onclick="harmonicEngine.activateCrystalGrid()">Activate Full Crystal Grid</button>
+        </div>
+
+        <!-- Birth Frequency Calculator -->
+        <div class="control-panel">
+            <h3>Birth Frequency Calculator</h3>
+            <div class="birth-calc">
+                <input type="date" id="birthDate">
+                <input type="time" id="birthTime">
+                <input type="text" id="birthLocation" placeholder="Birth Location (Optional)">
+                <button class="healing-btn" onclick="calculateBirthFrequency()" style="width: 100%; margin-top: 10px;">
+                    Calculate Cosmic Frequency
+                </button>
+
+                <div class="numerology-display">
+                    <div class="number-card">
+                        <h4>Life Path</h4>
+                        <div id="lifePathNumber">--</div>
+                    </div>
+                    <div class="number-card">
+                        <h4>Soul Urge</h4>
+                        <div id="soulNumber">--</div>
+                    </div>
+                    <div class="number-card">
+                        <h4>Destiny</h4>
+                        <div id="destinyNumber">--</div>
+                    </div>
+                </div>
+
+                <div class="astro-result" id="astroResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="particleCanvas"></canvas>
+
+    <script>
+        class HarmonicGenesisEngine {
+            constructor() {
+                this.audioContext = null;
+                this.masterGain = null;
+                this.masterPanNode = null;
+                this.leftBusGain = null;
+                this.rightBusGain = null;
+                this.channelMerger = null;
+                this.analyser = null;
+
+                this.activeNodes = new Set();
+                this.scheduledTimers = new Set();
+
+                // Continuous Dichotic Drone State
+                this.dichoticDrone = null;
+
+                this.masterFreq = 432;
+                this.masterPan = 0;         // -1.0 (L) to +1.0 (R)
+                this.stereoBalance = 0;     // -1.0 (L only) to +1.0 (R only)
+                this.binauralOffset = 7.83; // Hz offset between L and R
+                this.waveform = 'sine';
+                this.currentElement = 'fire';
+                this.currentScale = 'major';
+                this.quantumIntensity = 0.5;
+                this.quantumMode = 'idle';
+                this.quantumModeFrames = 0;
+
+                // Voice analyzer state
+                this.activeVoiceAnalysis = false;
+                this.voiceAnalyzer = null;
+                this.voiceStream = null;
+                this.voiceDataArray = null;
+                this.voiceRafId = null;
+
+                // Shared particle pool
+                this.particles = [];
+
+                this.elementFreqs = {
+                    fire: 396,
+                    earth: 417,
+                    air: 528,
+                    aether: 639,
+                    water: 741
+                };
+
+                this.crystalFreqs = {
+                    quartz: 194.18,
+                    amethyst: 210.42,
+                    roseQuartz: 221.23,
+                    citrine: 183.58,
+                    selenite: 172.06,
+                    obsidian: 228.00
+                };
+
+                this.scales = {
+                    major: [0, 2, 4, 5, 7, 9, 11, 12],
+                    minor: [0, 2, 3, 5, 7, 8, 10, 12],
+                    pentatonic: [0, 2, 4, 7, 9, 12],
+                    dorian: [0, 2, 3, 5, 7, 9, 10, 12],
+                    phrygian: [0, 1, 3, 5, 7, 8, 10, 12],
+                    lydian: [0, 2, 4, 6, 7, 9, 11, 12],
+                    mixolydian: [0, 2, 4, 5, 7, 9, 10, 12],
+                    chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                };
+
+                this.init();
+            }
+
+            init() {
+                this.generateKeyboard();
+                this.initializeCanvases();
+                this.initWebMIDI();
+                this.startAnimations();
+            }
+
+            async ensureAudioContext() {
+                if (!this.audioContext) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.audioContext = new AudioCtx();
+
+                    // Stereo Routing Graph:
+                    // Voice -> VoicePanner -> StereoSplitter -> [LeftBusGain, RightBusGain] -> ChannelMerger -> MasterPan -> MasterGain -> Analyser -> Destination
+                    this.channelSplitter = this.audioContext.createChannelSplitter(2);
+                    this.leftBusGain = this.audioContext.createGain();
+                    this.rightBusGain = this.audioContext.createGain();
+                    this.channelMerger = this.audioContext.createChannelMerger(2);
+
+                    this.masterPanNode = this.audioContext.createStereoPanner();
+                    this.masterGain = this.audioContext.createGain();
+                    this.analyser = this.audioContext.createAnalyser();
+                    this.analyser.fftSize = 1024;
+
+                    const volSlider = document.getElementById('masterVolSlider');
+                    this.masterGain.gain.value = volSlider ? parseFloat(volSlider.value) / 100 : 0.5;
+                    this.masterPanNode.pan.value = this.masterPan;
+
+                    this.channelSplitter.connect(this.leftBusGain, 0);
+                    this.channelSplitter.connect(this.rightBusGain, 1);
+                    this.leftBusGain.connect(this.channelMerger, 0, 0);
+                    this.rightBusGain.connect(this.channelMerger, 0, 1);
+
+                    this.channelMerger.connect(this.masterPanNode);
+                    this.masterPanNode.connect(this.masterGain);
+                    this.masterGain.connect(this.analyser);
+                    this.analyser.connect(this.audioContext.destination);
+
+                    this.applyBalanceGains();
+                }
+
+                if (this.audioContext.state === 'suspended') {
+                    await this.audioContext.resume();
+                }
+
+                const dot = document.getElementById('audioDot');
+                const status = document.getElementById('audioStatusText');
+                if (dot) dot.classList.add('active');
+                if (status) status.textContent = `Audio: Active (${this.audioContext.sampleRate} Hz)`;
+            }
+
+            applyBalanceGains() {
+                if (!this.leftBusGain || !this.rightBusGain || !this.audioContext) return;
+                // Equal-power L/R balance crossfade from -1 (Left) to +1 (Right)
+                const norm = (this.stereoBalance + 1) * 0.5; // 0..1
+                const leftGain = Math.cos(norm * Math.PI * 0.5);
+                const rightGain = Math.sin(norm * Math.PI * 0.5);
+                const now = this.audioContext.currentTime;
+                this.leftBusGain.gain.setTargetAtTime(leftGain * 1.414, now, 0.02);
+                this.rightBusGain.gain.setTargetAtTime(rightGain * 1.414, now, 0.02);
+            }
+
+            updateVoiceCountUI() {
+                const el = document.getElementById('activeVoicesCount');
+                const droneCount = this.dichoticDrone ? 2 : 0;
+                if (el) el.textContent = this.activeNodes.size + droneCount;
+            }
+
+            scheduleTask(fn, delayMs) {
+                const id = setTimeout(() => {
+                    this.scheduledTimers.delete(id);
+                    fn();
+                }, delayMs);
+                this.scheduledTimers.add(id);
+                return id;
+            }
+
+            stopAllAudio() {
+                this.scheduledTimers.forEach(id => clearTimeout(id));
+                this.scheduledTimers.clear();
+
+                if (this.dichoticDrone) {
+                    this.stopDichoticDrone();
+                }
+
+                this.activeNodes.forEach(entry => {
+                    try {
+                        const now = this.audioContext ? this.audioContext.currentTime : 0;
+                        entry.gain.gain.cancelScheduledValues(now);
+                        entry.gain.gain.setValueAtTime(0.0001, now);
+                        entry.osc.stop(now + 0.02);
+                    } catch (_) {}
+                });
+                this.activeNodes.clear();
+                this.updateVoiceCountUI();
+                this.stopVoiceAnalysis();
+            }
+
+            // Continuous Dichotic Drone (Left = masterFreq, Right = masterFreq + binauralOffset)
+            async toggleDichoticDrone() {
+                if (this.dichoticDrone) {
+                    this.stopDichoticDrone();
+                    return;
+                }
+
+                await this.ensureAudioContext();
+                const now = this.audioContext.currentTime;
+
+                const oscL = this.audioContext.createOscillator();
+                const oscR = this.audioContext.createOscillator();
+                const gainL = this.audioContext.createGain();
+                const gainR = this.audioContext.createGain();
+                const panL = this.audioContext.createStereoPanner();
+                const panR = this.audioContext.createStereoPanner();
+
+                oscL.type = this.waveform;
+                oscR.type = this.waveform;
+                oscL.frequency.setValueAtTime(this.masterFreq, now);
+                oscR.frequency.setValueAtTime(this.masterFreq + this.binauralOffset, now);
+
+                panL.pan.setValueAtTime(-1, now);
+                panR.pan.setValueAtTime(1, now);
+
+                gainL.gain.setValueAtTime(0.0001, now);
+                gainR.gain.setValueAtTime(0.0001, now);
+                gainL.gain.linearRampToValueAtTime(0.22, now + 0.15);
+                gainR.gain.linearRampToValueAtTime(0.22, now + 0.15);
+
+                oscL.connect(gainL);
+                gainL.connect(panL);
+                panL.connect(this.channelSplitter);
+
+                oscR.connect(gainR);
+                gainR.connect(panR);
+                panR.connect(this.channelSplitter);
+
+                oscL.start(now);
+                oscR.start(now);
+
+                this.dichoticDrone = { oscL, oscR, gainL, gainR, panL, panR };
+
+                const btn = document.getElementById('dichoticDroneBtn');
+                if (btn) {
+                    btn.classList.add('active');
+                    btn.textContent = 'Stop Dichotic Drone';
+                }
+                this.updateDroneReadouts();
+                this.updateVoiceCountUI();
+                this.createParticlesBurst('#00e676', 35);
+            }
+
+            stopDichoticDrone() {
+                if (!this.dichoticDrone) return;
+                const d = this.dichoticDrone;
+                this.dichoticDrone = null;
+
+                try {
+                    const now = this.audioContext.currentTime;
+                    d.gainL.gain.setTargetAtTime(0.0001, now, 0.03);
+                    d.gainR.gain.setTargetAtTime(0.0001, now, 0.03);
+                    d.oscL.stop(now + 0.1);
+                    d.oscR.stop(now + 0.1);
+                } catch (_) {}
+
+                const btn = document.getElementById('dichoticDroneBtn');
+                if (btn) {
+                    btn.classList.remove('active');
+                    btn.textContent = 'Start Dichotic Drone (L / R+Spread)';
+                }
+                document.getElementById('droneLeftReadout').textContent = '--';
+                document.getElementById('droneRightReadout').textContent = '--';
+                this.updateVoiceCountUI();
+            }
+
+            updateDroneReadouts() {
+                if (!this.dichoticDrone) return;
+                const fL = this.masterFreq;
+                const fR = this.masterFreq + this.binauralOffset;
+                document.getElementById('droneLeftReadout').textContent = `${fL.toFixed(2)} Hz`;
+                document.getElementById('droneRightReadout').textContent = `${fR.toFixed(2)} Hz`;
+
+                if (this.audioContext) {
+                    const now = this.audioContext.currentTime;
+                    this.dichoticDrone.oscL.frequency.setTargetAtTime(fL, now, 0.02);
+                    this.dichoticDrone.oscR.frequency.setTargetAtTime(fR, now, 0.02);
+                }
+            }
+
+            async initWebMIDI() {
+                const dot = document.getElementById('midiDot');
+                const status = document.getElementById('midiStatusText');
+
+                if (!navigator.requestMIDIAccess) {
+                    if (status) status.textContent = 'Web MIDI: Not supported in browser';
+                    return;
+                }
+
+                try {
+                    const midiAccess = await navigator.requestMIDIAccess();
+                    const updateInputs = () => {
+                        const inputs = Array.from(midiAccess.inputs.values());
+                        if (inputs.length > 0) {
+                            if (dot) dot.classList.add('active');
+                            if (status) status.textContent = `MIDI: ${inputs.map(i => i.name).join(', ')}`;
+                            inputs.forEach(input => {
+                                input.onmidimessage = (msg) => this.handleMIDIMessage(msg);
+                            });
+                        } else {
+                            if (dot) dot.classList.remove('active');
+                            if (status) status.textContent = 'MIDI: No device connected';
+                        }
+                    };
+
+                    updateInputs();
+                    midiAccess.onstatechange = updateInputs;
+                } catch (err) {
+                    if (status) status.textContent = 'MIDI: Permission denied';
+                }
+            }
+
+            handleMIDIMessage(message) {
+                const [status, data1, data2] = message.data;
+                const command = status & 0xf0;
+
+                // Note On
+                if (command === 0x90 && data2 > 0) {
+                    const freq = this.masterFreq * Math.pow(2, (data1 - 69) / 12);
+                    const velocityGain = (data2 / 127) * 0.35;
+                    this.playFrequency(freq, velocityGain, 1.5);
+                    this.createParticlesBurst('#00f2fe', 18);
+                }
+
+                // Control Change (Oxygen 61 Faders & Knobs)
+                if (command === 0xb0) {
+                    const norm = data2 / 127;
+                    if (data1 === 7) {
+                        // CC 7 -> Master Volume Fader (0..100%)
+                        this.setMasterVolume(Math.round(norm * 100));
+                    } else if (data1 === 10 || data1 === 73) {
+                        // CC 10 / CC 73 -> Stereo Pan (-100..100%)
+                        this.setMasterPan(Math.round((norm * 2 - 1) * 100));
+                    } else if (data1 === 75) {
+                        // CC 75 -> Dichotic L/R Balance (-100..100%)
+                        this.setStereoBalance(Math.round((norm * 2 - 1) * 100));
+                    } else if (data1 === 72) {
+                        // CC 72 -> Binaural Spread Offset (0..40 Hz)
+                        this.setBinauralOffset(Number((norm * 40).toFixed(2)));
+                    } else if (data1 === 91) {
+                        // CC 91 -> Base Carrier Frequency (108..864 Hz)
+                        this.setMasterFrequency(Number((108 + norm * (864 - 108)).toFixed(1)));
+                    }
+                }
+            }
+
+            // Fader Setter Helpers (Sync UI + Audio Graph)
+            setMasterFrequency(val) {
+                const slider = document.getElementById('masterFreqSlider');
+                if (slider) slider.value = val;
+                this.updateMasterFrequency(val);
+            }
+
+            updateMasterFrequency(value) {
+                this.masterFreq = parseFloat(value);
+                document.getElementById('masterFreq').textContent = Number.isInteger(this.masterFreq) ? this.masterFreq : this.masterFreq.toFixed(1);
+                this.generateKeyboard();
+                this.updateDroneReadouts();
+            }
+
+            setMasterVolume(val) {
+                const slider = document.getElementById('masterVolSlider');
+                if (slider) slider.value = val;
+                this.updateMasterVolume(val);
+            }
+
+            updateMasterVolume(value) {
+                const volume = parseFloat(value) / 100;
+                if (this.masterGain && this.audioContext) {
+                    this.masterGain.gain.setTargetAtTime(volume, this.audioContext.currentTime, 0.02);
+                }
+                document.getElementById('masterVol').textContent = value;
+            }
+
+            setMasterPan(val) {
+                const slider = document.getElementById('masterPanSlider');
+                if (slider) slider.value = val;
+                this.updateMasterPan(val);
+            }
+
+            updateMasterPan(value) {
+                const pct = parseInt(value, 10);
+                this.masterPan = Math.max(-1, Math.min(1, pct / 100));
+                if (this.masterPanNode && this.audioContext) {
+                    this.masterPanNode.pan.setTargetAtTime(this.masterPan, this.audioContext.currentTime, 0.02);
+                }
+                const label = document.getElementById('masterPanLabel');
+                if (label) {
+                    if (pct === 0) label.textContent = 'Center (0%)';
+                    else if (pct < 0) label.textContent = `${Math.abs(pct)}% Left`;
+                    else label.textContent = `${pct}% Right`;
+                }
+            }
+
+            setStereoBalance(val) {
+                const slider = document.getElementById('stereoBalanceSlider');
+                if (slider) slider.value = val;
+                this.updateStereoBalance(val);
+            }
+
+            updateStereoBalance(value) {
+                const pct = parseInt(value, 10);
+                this.stereoBalance = Math.max(-1, Math.min(1, pct / 100));
+                this.applyBalanceGains();
+
+                const leftPct = Math.round(((1 - this.stereoBalance) / 2) * 100);
+                const rightPct = 100 - leftPct;
+                const label = document.getElementById('stereoBalanceLabel');
+                if (label) {
+                    label.textContent = `${leftPct}L / ${rightPct}R`;
+                }
+            }
+
+            setBinauralOffset(val) {
+                const slider = document.getElementById('binauralOffsetSlider');
+                if (slider) slider.value = val;
+                this.updateBinauralOffset(val);
+            }
+
+            updateBinauralOffset(value) {
+                this.binauralOffset = parseFloat(value);
+                const label = document.getElementById('binauralOffsetLabel');
+                if (label) label.textContent = this.binauralOffset.toFixed(2);
+                this.updateDroneReadouts();
+            }
+
+            changeWaveform(type) {
+                this.waveform = type;
+                document.getElementById('waveformLabel').textContent = type.charAt(0).toUpperCase() + type.slice(1);
+                if (this.dichoticDrone) {
+                    this.dichoticDrone.oscL.type = type;
+                    this.dichoticDrone.oscR.type = type;
+                }
+            }
+
+            changeScale(scale) {
+                this.currentScale = scale;
+                document.getElementById('currentScale').textContent = scale.charAt(0).toUpperCase() + scale.slice(1);
+                this.generateKeyboard();
+            }
+
+            initializeCanvases() {
+                const particleCanvas = document.getElementById('particleCanvas');
+                if (particleCanvas) {
+                    particleCanvas.width = window.innerWidth;
+                    particleCanvas.height = window.innerHeight;
+                    this.particleContext = particleCanvas.getContext('2d');
+                }
+
+                const quantumCanvas = document.getElementById('quantumCanvas');
+                if (quantumCanvas) {
+                    quantumCanvas.width = quantumCanvas.offsetWidth || 600;
+                    quantumCanvas.height = quantumCanvas.offsetHeight || 200;
+                    this.quantumContext = quantumCanvas.getContext('2d');
+                }
+
+                const scopeCanvas = document.getElementById('scopeCanvas');
+                if (scopeCanvas) {
+                    scopeCanvas.width = scopeCanvas.offsetWidth || 600;
+                    scopeCanvas.height = scopeCanvas.offsetHeight || 90;
+                    this.scopeContext = scopeCanvas.getContext('2d');
+                }
+            }
+
+            startAnimations() {
+                this.animateParticles();
+                this.animateQuantum();
+                this.animateScope();
+            }
+
+            generateKeyboard() {
+                const keyboard = document.getElementById('keyboard');
+                if (!keyboard) return;
+
+                keyboard.innerHTML = '';
+                const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+                const scale = this.scales[this.currentScale];
+
+                scale.forEach(semitone => {
+                    const noteIndex = semitone % 12;
+                    const note = notes[noteIndex];
+                    const frequency = this.masterFreq * Math.pow(2, semitone / 12);
+
+                    const key = document.createElement('button');
+                    key.className = 'key';
+                    key.textContent = `${note}\n${Math.round(frequency)} Hz`;
+                    key.onclick = () => this.playNote(frequency, key);
+
+                    keyboard.appendChild(key);
+                });
+            }
+
+            async playNote(frequency, keyElement = null) {
+                await this.playFrequency(frequency, 0.3, 1.5);
+
+                if (keyElement) {
+                    keyElement.classList.add('playing');
+                    setTimeout(() => keyElement.classList.remove('playing'), 400);
+                }
+
+                this.createParticlesBurst('#f093fb');
+            }
+
+            async playFrequency(frequency, volume = 0.25, duration = 2, pan = 0, forcedType = null) {
+                if (!Number.isFinite(frequency) || frequency < 20 || frequency > 20000) return null;
+                await this.ensureAudioContext();
+
+                const now = this.audioContext.currentTime;
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                const panner = this.audioContext.createStereoPanner();
+
+                oscillator.type = forcedType || this.waveform;
+                oscillator.frequency.setValueAtTime(frequency, now);
+                panner.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+
+                gainNode.gain.setValueAtTime(0.0001, now);
+                gainNode.gain.linearRampToValueAtTime(volume, now + 0.02);
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                oscillator.connect(gainNode);
+                gainNode.connect(panner);
+                panner.connect(this.channelSplitter);
+
+                const entry = { osc: oscillator, gain: gainNode };
+                this.activeNodes.add(entry);
+                this.updateVoiceCountUI();
+
+                oscillator.onended = () => {
+                    this.activeNodes.delete(entry);
+                    this.updateVoiceCountUI();
+                    try {
+                        oscillator.disconnect();
+                        gainNode.disconnect();
+                        panner.disconnect();
+                    } catch (_) {}
+                };
+
+                oscillator.start(now);
+                oscillator.stop(now + duration + 0.02);
+
+                return oscillator;
+            }
+
+            async playBinauralBeat(carrierHz, beatHz, volume = 0.22, duration = 5) {
+                await this.playFrequency(carrierHz, volume, duration, -1, 'sine');
+                await this.playFrequency(carrierHz + beatHz, volume, duration, 1, 'sine');
+            }
+
+            playTeslaSequence() {
+                const teslaFreqs = [3, 6, 9, 12, 15, 18].map(n => (this.masterFreq * n) / 9);
+                teslaFreqs.forEach((freq, index) => {
+                    this.scheduleTask(() => {
+                        const pan = ((index % 2 === 0) ? -0.5 : 0.5);
+                        this.playFrequency(freq, 0.22, 1.5, pan);
+                        this.createParticlesBurst('#00f2fe');
+                    }, index * 280);
+                });
+            }
+
+            playFibonacci() {
+                const fibonacci = [1, 1, 2, 3, 5, 8, 13, 21];
+                fibonacci.forEach((num, index) => {
+                    this.scheduleTask(() => {
+                        const freq = (this.masterFreq * num) / 8;
+                        this.playFrequency(freq, 0.2, 1.1);
+                        this.createParticlesBurst('#ffd700');
+                    }, index * 360);
+                });
+            }
+
+            playGoldenRatio() {
+                const phi = 1.618033988749;
+                for (let i = 0; i < 8; i++) {
+                    const freq = this.masterFreq * Math.pow(phi, i / 4);
+                    this.scheduleTask(() => {
+                        this.playFrequency(freq, 0.2, 1.5);
+                        this.createParticlesBurst('#ff6b6b');
+                    }, i * 420);
+                }
+            }
+
+            playPlatonicSolids() {
+                const platonicRatios = [4, 6, 8, 12, 20];
+                platonicRatios.forEach((ratio, index) => {
+                    this.scheduleTask(() => {
+                        const freq = (this.masterFreq * ratio) / 8;
+                        this.playFrequency(freq, 0.22, 1.8);
+                        this.createParticlesBurst('#4ecdc4');
+                    }, index * 500);
+                });
+            }
+
+            playArohaOvertone() {
+                this.playFrequency(108, 0.22, 3.5, 0, 'sine');
+                this.playFrequency(408.3, 0.25, 3.5, 0, 'triangle');
+                this.playFrequency(816.6, 0.12, 3.5, 0, 'sine');
+                this.createParticlesBurst('#00f2fe', 45);
+            }
+
+            playSolfeggio(frequency) {
+                this.playFrequency(frequency, 0.35, 3);
+                const colors = {
+                    174: '#8B4513', 285: '#A0522D', 396: '#FF4500', 417: '#FF8C00',
+                    528: '#FFD700', 639: '#00E676', 741: '#00B0FF', 852: '#7C4DFF', 963: '#FFFFFF'
+                };
+                const color = colors[frequency] || '#f093fb';
+                for (let i = 0; i < 4; i++) {
+                    this.scheduleTask(() => this.createParticlesBurst(color), i * 180);
+                }
+            }
+
+            playElementFreq(element) {
+                this.currentElement = element;
+                const frequency = this.elementFreqs[element];
+                this.playFrequency(frequency, 0.32, 2.5);
+
+                const elementColors = {
+                    fire: '#FF4500', earth: '#A0522D', air: '#87CEEB',
+                    aether: '#DDA0DD', water: '#4169E1'
+                };
+                const color = elementColors[element];
+                for (let i = 0; i < 6; i++) {
+                    this.scheduleTask(() => this.createParticlesBurst(color), i * 140);
+                }
+            }
+
+            async startVoiceAnalysis() {
+                try {
+                    await this.ensureAudioContext();
+                    this.voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    this.voiceAnalyzer = this.audioContext.createAnalyser();
+                    const source = this.audioContext.createMediaStreamSource(this.voiceStream);
+                    source.connect(this.voiceAnalyzer);
+
+                    this.voiceAnalyzer.fftSize = 2048;
+                    this.voiceDataArray = new Uint8Array(this.voiceAnalyzer.frequencyBinCount);
+                    this.activeVoiceAnalysis = true;
+
+                    document.getElementById('startVoiceBtn').style.display = 'none';
+                    document.getElementById('stopVoiceBtn').style.display = 'inline-block';
+
+                    this.analyzeVoice();
+                } catch (error) {
+                    alert('Microphone access is required for voice analysis.');
+                }
+            }
+
+            stopVoiceAnalysis() {
+                this.activeVoiceAnalysis = false;
+                if (this.voiceRafId) {
+                    cancelAnimationFrame(this.voiceRafId);
+                    this.voiceRafId = null;
+                }
+                if (this.voiceStream) {
+                    this.voiceStream.getTracks().forEach(track => track.stop());
+                    this.voiceStream = null;
+                }
+                const startBtn = document.getElementById('startVoiceBtn');
+                const stopBtn = document.getElementById('stopVoiceBtn');
+                if (startBtn) startBtn.style.display = 'inline-block';
+                if (stopBtn) stopBtn.style.display = 'none';
+            }
+
+            analyzeVoice() {
+                if (!this.activeVoiceAnalysis || !this.voiceAnalyzer) return;
+
+                this.voiceAnalyzer.getByteFrequencyData(this.voiceDataArray);
+
+                let maxIndex = 0;
+                let maxValue = 0;
+                for (let i = 0; i < this.voiceDataArray.length; i++) {
+                    if (this.voiceDataArray[i] > maxValue) {
+                        maxValue = this.voiceDataArray[i];
+                        maxIndex = i;
+                    }
+                }
+
+                if (maxValue > 30) {
+                    const frequency = (maxIndex * this.audioContext.sampleRate) / this.voiceAnalyzer.fftSize;
+                    if (frequency > 80 && frequency < 2000) {
+                        document.getElementById('voiceFreq').textContent = Math.round(frequency) + ' Hz';
+                        document.getElementById('voiceNote').textContent = this.frequencyToNote(frequency);
+                        document.getElementById('voiceResonance').textContent = this.calculateResonance(frequency);
+                    }
+                }
+
+                this.voiceRafId = requestAnimationFrame(() => this.analyzeVoice());
+            }
+
+            frequencyToNote(frequency) {
+                const A4 = 440;
+                const C0 = A4 * Math.pow(2, -4.75);
+                const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+                const h = Math.round(12 * Math.log2(frequency / C0));
+                const octave = Math.floor(h / 12);
+                const n = ((h % 12) + 12) % 12;
+                return noteNames[n] + octave;
+            }
+
+            calculateResonance(frequency) {
+                const solfeggio = [174, 285, 396, 417, 528, 639, 741, 852, 963];
+                let minDiff = Infinity;
+                let closest = 0;
+
+                solfeggio.forEach(freq => {
+                    const diff = Math.abs(frequency - freq);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closest = freq;
+                    }
+                });
+
+                const resonance = Math.max(0, 100 - (minDiff / closest) * 100);
+                return Math.round(resonance) + '%';
+            }
+
+            harmonizeWithVoice() {
+                const voiceFreq = parseInt(document.getElementById('voiceFreq').textContent, 10);
+                if (voiceFreq > 0) {
+                    [1, 2, 3, 4, 5].forEach((harmonic, index) => {
+                        this.scheduleTask(() => {
+                            this.playFrequency(voiceFreq * harmonic, 0.14, 1.5);
+                        }, index * 180);
+                    });
+                    this.createParticlesBurst('#ff6b9d');
+                }
+            }
+
+            activateDNA(frequency) {
+                this.playFrequency(frequency, 0.35, 3.5);
+                this.createDNAVisualization();
+            }
+
+            activateFullDNA() {
+                [528, 741, 852].forEach((freq, index) => {
+                    this.scheduleTask(() => {
+                        this.playFrequency(freq, 0.25, 3.2);
+                        this.createDNAVisualization();
+                    }, index * 700);
+                });
+            }
+
+            createDNAVisualization() {
+                const dnaColors = ['#FF1493', '#00CED1', '#32CD32', '#FFD700'];
+                for (let i = 0; i < 8; i++) {
+                    this.scheduleTask(() => {
+                        this.createParticlesBurst(dnaColors[i % dnaColors.length]);
+                    }, i * 100);
+                }
+            }
+
+            alignToGalacticCenter() {
+                this.playFrequency(432, 0.3, 3);
+                const colors = ['#9370DB', '#BA55D3', '#DA70D6', '#FF69B4', '#FFB6C1'];
+                colors.forEach((color, index) => {
+                    this.scheduleTask(() => this.createParticlesBurst(color), index * 100);
+                });
+            }
+
+            updateGalacticAlignment(value) {
+                document.getElementById('galacticAlignment').textContent = value + '%';
+                const freq = 432 * (1 + (parseFloat(value) / 100));
+                if (Math.random() < 0.25) {
+                    this.playFrequency(freq, 0.08, 0.35);
+                }
+            }
+
+            synchronizeGalactic() {
+                const galacticFreqs = [432, 648, 864, 1296];
+                galacticFreqs.forEach((freq, index) => {
+                    this.scheduleTask(() => {
+                        this.playFrequency(freq, 0.22, 2.2);
+                        this.alignToGalacticCenter();
+                    }, index * 700);
+                });
+
+                const slider = document.getElementById('galacticSlider');
+                let currentValue = parseInt(slider.value, 10) || 0;
+                const step = () => {
+                    if (currentValue < 100) {
+                        currentValue = Math.min(100, currentValue + 2);
+                        slider.value = currentValue;
+                        document.getElementById('galacticAlignment').textContent = currentValue + '%';
+                        this.scheduleTask(step, 45);
+                    }
+                };
+                step();
+            }
+
+            generateQuantumNoise() {
+                const count = Math.max(4, Math.round(16 * this.quantumIntensity));
+                for (let i = 0; i < count; i++) {
+                    this.scheduleTask(() => {
+                        const quantumFreq = 200 + Math.random() * 800;
+                        const randomPan = (Math.random() * 2) - 1;
+                        this.playFrequency(quantumFreq, 0.1 * this.quantumIntensity + 0.04, 0.3, randomPan);
+                    }, i * 90);
+                }
+                this.triggerQuantumMode('noise');
+            }
+
+            generateZeroPoint() {
+                this.playBinauralBeat(this.masterFreq / 2, this.binauralOffset, 0.22 * this.quantumIntensity + 0.08, 5);
+                this.scheduleTask(() => {
+                    this.playBinauralBeat(this.masterFreq, this.binauralOffset * 2, 0.15 * this.quantumIntensity + 0.05, 4);
+                }, 900);
+                this.triggerQuantumMode('zeropoint');
+            }
+
+            generateEntanglement() {
+                const pairs = [[256, 512], [341, 682], [432, 864]];
+                pairs.forEach((pair, index) => {
+                    this.scheduleTask(() => {
+                        this.playFrequency(pair[0], 0.2, 2, -0.85);
+                        this.scheduleTask(() => {
+                            this.playFrequency(pair[1], 0.2, 2, 0.85);
+                        }, 100);
+                    }, index * 900);
+                });
+                this.triggerQuantumMode('entanglement');
+            }
+
+            generateCoherence() {
+                const coherenceFreqs = [111, 222, 333, 444, 555, 666, 777, 888, 999];
+                coherenceFreqs.forEach((freq, index) => {
+                    this.scheduleTask(() => {
+                        this.playFrequency(freq, 0.15, 1.1);
+                    }, index * 180);
+                });
+                this.triggerQuantumMode('coherence');
+            }
+
+            triggerQuantumMode(mode) {
+                this.quantumMode = mode;
+                this.quantumModeFrames = 90;
+            }
+
+            playCrystalFrequency(frequency) {
+                this.playFrequency(frequency, 0.32, 3);
+                const crystalColors = {
+                    194.18: '#E6E6FA', 210.42: '#9370DB', 221.23: '#FFB6C1',
+                    183.58: '#FFD700', 172.06: '#F5F5DC', 228.00: '#708090'
+                };
+                const color = crystalColors[frequency] || '#DDA0DD';
+                for (let i = 0; i < 5; i++) {
+                    this.scheduleTask(() => this.createParticlesBurst(color), i * 180);
+                }
+
+                document.querySelectorAll('.crystal').forEach(crystal => {
+                    if (Math.abs(parseFloat(crystal.dataset.freq) - frequency) < 0.01) {
+                        crystal.classList.add('active');
+                        setTimeout(() => crystal.classList.remove('active'), 1800);
+                    }
+                });
+            }
+
+            activateCrystalGrid() {
+                Object.values(this.crystalFreqs).forEach((freq, index) => {
+                    this.scheduleTask(() => this.playCrystalFrequency(freq), index * 450);
+                });
+            }
+
+            updateQuantumIntensity(value) {
+                this.quantumIntensity = parseFloat(value) / 100;
+                document.getElementById('quantumIntensity').textContent = value;
+            }
+
+            updateMatterDensity(type, value) {
+                document.getElementById(type + 'Value').textContent = value;
+                const stateFreqs = {
+                    solid: 100 + (value / 100) * 200,
+                    liquid: 200 + (value / 100) * 300,
+                    gas: 400 + (value / 100) * 400,
+                    aether: 600 + (value / 100) * 500
+                };
+                if (Math.random() < 0.15) {
+                    this.playFrequency(stateFreqs[type], 0.09, 0.45);
+                }
+            }
+
+            harmonizeElements() {
+                Object.values(this.elementFreqs).forEach(freq => {
+                    this.playFrequency(freq, 0.14, 3.8);
+                });
+
+                ['solid', 'liquid', 'gas', 'aether'].forEach(type => {
+                    const slider = document.getElementById(type + 'Slider');
+                    const valueDisplay = document.getElementById(type + 'Value');
+                    let currentValue = parseInt(slider.value, 10);
+
+                    const step = () => {
+                        if (currentValue !== 50) {
+                            currentValue += currentValue < 50 ? 1 : -1;
+                            slider.value = currentValue;
+                            valueDisplay.textContent = currentValue;
+                            this.scheduleTask(step, 35);
+                        }
+                    };
+                    step();
+                });
+
+                this.createParticlesBurst('#4ecdc4');
+            }
+
+            updateElectromagneticField() {
+                const electric = parseInt(document.getElementById('electricSlider').value, 10);
+                const magnetic = parseInt(document.getElementById('magneticSlider').value, 10);
+                const tesla = parseInt(document.getElementById('teslaSlider').value, 10);
+
+                document.getElementById('electricValue').textContent = electric;
+                document.getElementById('magneticValue').textContent = magnetic;
+                document.getElementById('teslaValue').textContent = tesla;
+
+                const totalField = (electric + magnetic + tesla) / 3;
+                const emfStrength = document.getElementById('emfStrength');
+
+                if (totalField < 33) {
+                    emfStrength.textContent = 'WEAK';
+                    emfStrength.style.color = '#4CAF50';
+                } else if (totalField < 67) {
+                    emfStrength.textContent = 'MODERATE';
+                    emfStrength.style.color = '#FF9800';
+                } else {
+                    emfStrength.textContent = 'STRONG';
+                    emfStrength.style.color = '#FF5252';
+                }
+
+                if (Math.random() < 0.2) {
+                    const emfFreq = 60 + (totalField / 100) * 240;
+                    this.playFrequency(emfFreq, 0.09, 0.3);
+                }
+            }
+
+            createParticlesBurst(color, count = 28) {
+                for (let i = 0; i < count; i++) {
+                    this.particles.push({
+                        x: window.innerWidth / 2 + (this.masterPan * window.innerWidth * 0.25),
+                        y: window.innerHeight / 2,
+                        vx: (Math.random() - 0.5) * 11,
+                        vy: (Math.random() - 0.5) * 11,
+                        life: 1.0,
+                        decay: 0.018 + Math.random() * 0.012,
+                        size: Math.random() * 4 + 2,
+                        color
+                    });
+                }
+            }
+
+            animateParticles() {
+                if (this.particleContext) {
+                    const ctx = this.particleContext;
+                    const canvas = document.getElementById('particleCanvas');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                    for (let i = this.particles.length - 1; i >= 0; i--) {
+                        const p = this.particles[i];
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.life -= p.decay;
+
+                        if (p.life <= 0) {
+                            this.particles.splice(i, 1);
+                            continue;
+                        }
+
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, p.life);
+                        ctx.fillStyle = p.color;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+                requestAnimationFrame(() => this.animateParticles());
+            }
+
+            animateQuantum() {
+                if (this.quantumContext) {
+                    const ctx = this.quantumContext;
+                    const canvas = document.getElementById('quantumCanvas');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                    const time = Date.now() * 0.002;
+                    const amp = 0.25 + this.quantumIntensity * 0.75;
+
+                    for (let x = 0; x < canvas.width; x += 22) {
+                        for (let y = 0; y < canvas.height; y += 22) {
+                            const wave = Math.sin(time + x * 0.015 + y * 0.015) * 0.5 + 0.5;
+                            ctx.fillStyle = `rgba(0, 242, 254, ${wave * 0.35 * amp})`;
+                            ctx.fillRect(x, y, 2.5, 2.5);
+                        }
+                    }
+
+                    if (this.quantumModeFrames > 0) {
+                        const progress = 1 - this.quantumModeFrames / 90;
+                        const cx = canvas.width / 2;
+                        const cy = canvas.height / 2;
+
+                        if (this.quantumMode === 'noise') {
+                            for (let i = 0; i < Math.round(90 * amp); i++) {
+                                ctx.fillStyle = `rgba(255, 215, 0, ${Math.random() * 0.75})`;
+                                ctx.fillRect(Math.random() * canvas.width, Math.random() * canvas.height, 3, 3);
+                            }
+                        } else if (this.quantumMode === 'zeropoint') {
+                            for (let i = 0; i < 24; i++) {
+                                const angle = (i / 24) * Math.PI * 2 + progress * 2;
+                                const radius = progress * 75 * amp;
+                                ctx.fillStyle = `rgba(0, 255, 255, ${1 - progress})`;
+                                ctx.beginPath();
+                                ctx.arc(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius, 3.5, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+                        } else if (this.quantumMode === 'entanglement') {
+                            for (let i = 0; i < 10; i++) {
+                                const angle = progress * Math.PI * 3 + (i / 10) * Math.PI * 2;
+                                const r = 45 * amp;
+                                const x1 = cx + Math.cos(angle) * r;
+                                const y1 = cy + Math.sin(angle) * r;
+                                const x2 = cx + Math.cos(angle + Math.PI) * r;
+                                const y2 = cy + Math.sin(angle + Math.PI) * r;
+
+                                ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - progress) * 0.5})`;
+                                ctx.beginPath();
+                                ctx.moveTo(x1, y1);
+                                ctx.lineTo(x2, y2);
+                                ctx.stroke();
+
+                                ctx.fillStyle = `rgba(240, 147, 251, ${1 - progress})`;
+                                ctx.beginPath();
+                                ctx.arc(x1, y1, 4, 0, Math.PI * 2);
+                                ctx.fill();
+
+                                ctx.fillStyle = `rgba(0, 242, 254, ${1 - progress})`;
+                                ctx.beginPath();
+                                ctx.arc(x2, y2, 4, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+                        } else if (this.quantumMode === 'coherence') {
+                            for (let r = 12; r < 110; r += 12) {
+                                const alpha = (Math.sin(progress * 10 + r * 0.1) * 0.5 + 0.5) * (1 - progress);
+                                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+                                ctx.lineWidth = 2;
+                                ctx.beginPath();
+                                ctx.arc(cx, cy, r * amp, 0, Math.PI * 2);
+                                ctx.stroke();
+                            }
+                        }
+                        this.quantumModeFrames--;
+                    }
+                }
+                requestAnimationFrame(() => this.animateQuantum());
+            }
+
+            animateScope() {
+                if (this.scopeContext) {
+                    const ctx = this.scopeContext;
+                    const canvas = document.getElementById('scopeCanvas');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#00f2fe';
+                    ctx.beginPath();
+
+                    const totalVoices = this.activeNodes.size + (this.dichoticDrone ? 2 : 0);
+                    if (this.analyser && totalVoices > 0) {
+                        const bufferLength = this.analyser.frequencyBinCount;
+                        const dataArray = new Uint8Array(bufferLength);
+                        this.analyser.getByteTimeDomainData(dataArray);
+
+                        const sliceWidth = canvas.width / bufferLength;
+                        let x = 0;
+
+                        for (let i = 0; i < bufferLength; i++) {
+                            const v = dataArray[i] / 128.0;
+                            const y = (v * canvas.height) / 2;
+                            if (i === 0) ctx.moveTo(x, y);
+                            else ctx.lineTo(x, y);
+                            x += sliceWidth;
+                        }
+                    } else {
+                        ctx.moveTo(0, canvas.height / 2);
+                        ctx.lineTo(canvas.width, canvas.height / 2);
+                    }
+                    ctx.stroke();
+                }
+                requestAnimationFrame(() => this.animateScope());
+            }
+        }
+
+        function calculateBirthFrequency() {
+            const birthDate = document.getElementById('birthDate').value;
+            const birthLocation = document.getElementById('birthLocation').value;
+
+            if (!birthDate) {
+                alert('Please enter your birth date');
+                return;
+            }
+
+            const [year, month, day] = birthDate.split('-').map(Number);
+
+            const lifePathNumber = calculateLifePathNumber(year, month, day);
+            document.getElementById('lifePathNumber').textContent = lifePathNumber;
+
+            const soulNumber = ((month + day - 1) % 9) + 1;
+            document.getElementById('soulNumber').textContent = soulNumber;
+
+            const destinyNumber = ((lifePathNumber + soulNumber - 1) % 9) + 1;
+            document.getElementById('destinyNumber').textContent = destinyNumber;
+
+            const birthFrequency = 432 + lifePathNumber * 11.11;
+
+            const astroResult = document.getElementById('astroResult');
+            astroResult.innerHTML = `
+                <h4>Cosmic Frequency Profile</h4>
+                <p><strong>Primary Frequency:</strong> ${birthFrequency.toFixed(2)} Hz</p>
+                <p><strong>Harmonic Series:</strong> ${(birthFrequency / 2).toFixed(1)} Hz, ${birthFrequency.toFixed(1)} Hz, ${(birthFrequency * 1.5).toFixed(1)} Hz</p>
+                <p><strong>Closest Solfeggio:</strong> ${getSolfeggioMatch(birthFrequency)}</p>
+                <p><strong>Element Resonance:</strong> ${getElementResonance(lifePathNumber)}</p>
+                <p><strong>Crystal Alignment:</strong> ${getCrystalAlignment(soulNumber)}</p>
+                ${birthLocation ? `<p><strong>Location:</strong> ${birthLocation}</p>` : ''}
+            `;
+
+            harmonicEngine.playFrequency(birthFrequency, 0.28, 3.5);
+            harmonicEngine.createParticlesBurst('#FFD700');
+        }
+
+        function calculateLifePathNumber(year, month, day) {
+            const reduceDigits = (n) => {
+                while (n > 9 && n !== 11 && n !== 22 && n !== 33) {
+                    n = n.toString().split('').reduce((a, b) => a + parseInt(b, 10), 0);
+                }
+                return n;
+            };
+            return reduceDigits(reduceDigits(year) + reduceDigits(month) + reduceDigits(day));
+        }
+
+        function getSolfeggioMatch(frequency) {
+            const solfeggio = [174, 285, 396, 417, 528, 639, 741, 852, 963];
+            let closest = solfeggio[0];
+            let minDiff = Math.abs(frequency - closest);
+
+            solfeggio.forEach(freq => {
+                const diff = Math.abs(frequency - freq);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closest = freq;
+                }
+            });
+
+            const names = {
+                174: 'Foundation', 285: 'Restoration', 396: 'Release',
+                417: 'Transition', 528: 'Transformation', 639: 'Connection',
+                741: 'Expression', 852: 'Intuition', 963: 'Crown'
+            };
+            return `${closest} Hz (${names[closest] || 'Harmonic'})`;
+        }
+
+        function getElementResonance(lifePathNumber) {
+            const elements = ['Fire', 'Earth', 'Air', 'Water', 'Aether'];
+            return elements[(lifePathNumber - 1) % 5];
+        }
+
+        function getCrystalAlignment(soulNumber) {
+            const crystals = [
+                'Quartz', 'Amethyst', 'Rose Quartz', 'Citrine',
+                'Selenite', 'Obsidian', 'Clear Quartz', 'Labradorite', 'Moldavite'
+            ];
+            return crystals[(soulNumber - 1) % crystals.length];
+        }
+
+        let harmonicEngine;
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const loader = document.getElementById('loadingScreen');
+                if (loader) loader.style.display = 'none';
+            }, 800);
+
+            harmonicEngine = new HarmonicGenesisEngine();
+        });
+
+        window.addEventListener('resize', () => {
+            const particleCanvas = document.getElementById('particleCanvas');
+            if (particleCanvas) {
+                particleCanvas.width = window.innerWidth;
+                particleCanvas.height = window.innerHeight;
+            }
+            const quantumCanvas = document.getElementById('quantumCanvas');
+            if (quantumCanvas) {
+                quantumCanvas.width = quantumCanvas.offsetWidth;
+                quantumCanvas.height = quantumCanvas.offsetHeight;
+            }
+            const scopeCanvas = document.getElementById('scopeCanvas');
+            if (scopeCanvas) {
+                scopeCanvas.width = scopeCanvas.offsetWidth;
+                scopeCanvas.height = scopeCanvas.offsetHeight;
+            }
+        });
+    </script>
+</body>
+</html>
