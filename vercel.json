@@ -1,13 +1,30 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    { "source": "/", "destination": "/index.html" },
-    { "source": "/harmonic_genesis_engine.html", "destination": "/public/harmonic_genesis_engine.html" },
-    { "source": "/harmonic_genesis_engine", "destination": "/public/harmonic_genesis_engine.html" }
-  ],
-  "functions": {
-    "server.cjs": {
-      "includeFiles": "public/**"
-    }
-  }
+    "$schema":  "https://openapi.vercel.sh/vercel.json",
+    "rewrites":  [
+                     {
+                         "source":  "/",
+                         "destination":  "/index.html"
+                     },
+                     {
+                         "source":  "/harmonic_genesis_engine.html",
+                         "destination":  "/public/harmonic_genesis_engine.html"
+                     },
+                     {
+                         "source":  "/harmonic_genesis_engine",
+                         "destination":  "/public/harmonic_genesis_engine.html"
+                     },
+                     {
+                         "source":  "/tab1-checkin",
+                         "destination":  null
+                     },
+                     {
+                         "source":  "/tab1-checkin.html",
+                         "destination":  null
+                     }
+                 ],
+    "functions":  {
+                      "server.cjs":  {
+                                         "includeFiles":  "public/**"
+                                     }
+                  }
 }
