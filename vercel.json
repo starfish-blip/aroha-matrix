@@ -15,11 +15,11 @@
                      },
                      {
                          "source":  "/tab1-checkin",
-                         "destination":  null
+                         "destination":  "/tab1-checkin.html"
                      },
                      {
                          "source":  "/tab1-checkin.html",
-                         "destination":  null
+                         "destination":  "/tab1-checkin.html"
                      }
                  ],
     "functions":  {
