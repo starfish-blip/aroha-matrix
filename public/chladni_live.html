@@ -204,6 +204,12 @@
         return orig.apply(this, arguments);
       };
       proxyFn.__arohaCc116Wrapped = true;
+      if (window.location.port === "8080" && (!apiBase || statePostUrl.startsWith(window.location.origin))) {
+        postStatusEl.textContent = `[${sourceTag}] local-only (port 8080) [${payload.chladni_mode.join(",")}] ${payload.ubo_harmonic}Hz`;
+        postStatusEl.className = "ok";
+        return;
+      }
+
       try {
         obj.handleMidiBytes = proxyFn;
       } catch (_) {
@@ -1406,6 +1412,46 @@ float arohaChladniNodalField(vec2 uvCentered) {
 precision highp float;
 const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
 out vec2 v_uv;
+// AROHA MIDI CC smoothing + 408.3 Hz Morse overtone gain -> ArohaTelemetryUBO slot 11 (u_row2.w)
+window.AROHA_MORSE_408_CONFIG = Object.assign({
+  freqHz: 408.3,
+  ccAlpha: 0.22,
+  morseGain: 0.85,
+  muted: false,
+  smoothedCc: 0.0,
+  smoothedSlot11: 0.0
+}, window.AROHA_MORSE_408_CONFIG || {});
+
+function arohaUpdateMorseSlot11(rawCcNorm, morseEnvNorm, telemetryArr) {
+  const cfg = window.AROHA_MORSE_408_CONFIG;
+  const clampedCc = Math.max(0.0, Math.min(1.0, Number.isFinite(rawCcNorm) ? rawCcNorm : cfg.smoothedCc));
+  const clampedEnv = Math.max(0.0, Math.min(1.0, Number.isFinite(morseEnvNorm) ? morseEnvNorm : 0.0));
+
+  // Exponential moving average smoothing on incoming MIDI CC (alpha in (0, 1])
+  cfg.smoothedCc = cfg.smoothedCc + cfg.ccAlpha * (clampedCc - cfg.smoothedCc);
+
+  // Couple smoothed MIDI CC gain with 408.3 Hz Morse envelope; zero out on panic mute
+  const activeGain = cfg.muted ? 0.0 : (cfg.smoothedCc * cfg.morseGain);
+  const targetSlot11 = cfg.muted ? 0.0 : Math.max(0.0, Math.min(1.0, clampedEnv * activeGain));
+
+  // Secondary slew filter so slot 11 never snaps abruptly during rapid keying or CC 116 mute
+  cfg.smoothedSlot11 = cfg.smoothedSlot11 + cfg.ccAlpha * (targetSlot11 - cfg.smoothedSlot11);
+
+  if (telemetryArr && telemetryArr.length > 11) {
+    telemetryArr[11] = cfg.smoothedSlot11;
+  }
+  return cfg.smoothedSlot11;
+}
+
+// AROHA 408.3 Hz Morse-coupled nodal anti-aliasing helper (slot 11 -> u_row2.w)
+float arohaNodalAA(float z, float morse408Env, float baseWidth) {
+  float fw = fwidth(z);
+  float envPulse = clamp(abs(morse408Env), 0.0, 1.0);
+  float edgeWidth = max(fw * baseWidth * (1.0 + 0.35 * envPulse), 0.0008);
+  float nodalMask = 1.0 - smoothstep(0.0, edgeWidth, abs(z));
+  return clamp(nodalMask, 0.0, 1.0);
+}
+
 void main() {
   vec2 p = POS[gl_VertexID];
   v_uv = p * 0.5 + 0.5;
@@ -1493,6 +1539,7 @@ void main() {
         }
         if (window.__arohaUboBuffer) {
           gl.bindBuffer(gl.UNIFORM_BUFFER, window.__arohaUboBuffer);
+          arohaStepTelemetryBeforeBufferSubData(typeof now === 'number' ? now : performance.now());
           gl.bufferSubData(gl.UNIFORM_BUFFER, 0, window.__arohaUboData);
           gl.bindBuffer(gl.UNIFORM_BUFFER, null);
         }
@@ -2115,6 +2162,7 @@ void main() {
 
     if (ubo.gl && ubo.buffer) {
       ubo.gl.bindBuffer(ubo.target, ubo.buffer);
+      arohaStepTelemetryBeforeBufferSubData(typeof now === 'number' ? now : performance.now());
       ubo.gl.bufferSubData(ubo.target, 0, arr);
     }
   }
@@ -3699,6 +3747,7 @@ vec2 arohaEvalNodalField(vec2 p, vec4 uboRow1) {
         if (uboData instanceof Float32Array && uboData.byteLength === 48) {
           const gl = window.__arohaActiveGl;
           gl.bindBuffer(gl.UNIFORM_BUFFER, window.__arohaActiveUbo);
+          arohaStepTelemetryBeforeBufferSubData(typeof now === 'number' ? now : performance.now());
           gl.bufferSubData(gl.UNIFORM_BUFFER, 0, uboData);
           window.arohaUboDirty = false;
         }
@@ -3885,6 +3934,200 @@ vec2 arohaEvalNodalField(vec2 p, vec4 uboRow1) {
     const t = setInterval(() => { if (bindNow()) clearInterval(t); }, 25);
   }
 })();
+
+// AROHA requestAnimationFrame + gl.bufferSubData hook for ArohaTelemetryUBO slot 11 (u_row2.w)
+function arohaComputeMorse408Envelope(nowMs) {
+  const cfg = window.AROHA_MORSE_408_CONFIG || {};
+  if (cfg.muted) return 0.0;
+  if (typeof window.arohaMorse408Env === "number" && Number.isFinite(window.arohaMorse408Env)) {
+    return Math.max(0.0, Math.min(1.0, window.arohaMorse408Env));
+  }
+  if (cfg.droneActive) return 1.0;
+  // 16 WPM CW dit unit ~= 75 ms; smooth keying pattern over a repeating gate window
+  const ditMs = 75.0;
+  const phase = ((nowMs || performance.now()) / ditMs) % 28.0;
+  const pattern = [
+    1,0, 1,0, 1,0, 0,0,   // S (...)
+    1,1,1,0, 1,0, 0,0,   // D (-..)
+    1,0, 1,1,1,0, 0,0,   // A (.-)
+    0,0, 0,0
+  ];
+  const idx = Math.floor(phase) % pattern.length;
+  const gate = pattern[idx] ? 1.0 : 0.0;
+  const edge = Math.min(1.0, (phase - Math.floor(phase)) / 0.25);
+  return gate * (pattern[idx] ? edge : (1.0 - edge));
+}
+
+function arohaStepTelemetryBeforeBufferSubData(nowMs) {
+  const arr = window.arohaTelemetryF32 || window.telemetryUboData || window.uboData || null;
+  const bind = window.AROHA_MIDI_MORSE_BINDING || {};
+  const rawCc = typeof bind.lastRawCcNorm === "number" ? bind.lastRawCcNorm : 0.85;
+  const morseEnv = arohaComputeMorse408Envelope(nowMs);
+  if (typeof arohaUpdateMorseSlot11 === "function") {
+    arohaUpdateMorseSlot11(rawCc, morseEnv, arr);
+  } else if (arr && arr.length > 11) {
+    arr[11] = morseEnv;
+  }
+  return arr;
+}
+
+function arohaUploadTelemetryUbo(gl, targetOrBuffer, arrArg, offsetBytes) {
+  const arr = arohaStepTelemetryBeforeBufferSubData(performance.now());
+  const data = arrArg || arr;
+  if (!gl || !data) return;
+  const target = (typeof targetOrBuffer === "number") ? targetOrBuffer : gl.UNIFORM_BUFFER;
+  if (typeof targetOrBuffer === "object" && targetOrBuffer !== null && typeof gl.bindBuffer === "function") {
+    gl.bindBuffer(gl.UNIFORM_BUFFER, targetOrBuffer);
+  }
+  if (typeof offsetBytes === "number") {
+    arohaStepTelemetryBeforeBufferSubData(typeof now === 'number' ? now : performance.now());
+    gl.bufferSubData(target, offsetBytes, data);
+  } else {
+    arohaStepTelemetryBeforeBufferSubData(typeof now === 'number' ? now : performance.now());
+    gl.bufferSubData(target, 0, data);
+  }
+}
 </script>
+<script>
+(function enableChordChladniReceiver() {
+  const CHANNEL_NAME = "aroha_chord_chladni_v1";
+  const BRIDGE_KEY = "aroha_live_chord_bridge_v1";
+
+  const state = {
+    schema: "aroha.chord-chladni-bridge.v1",
+    chord: { type: "major", root: "C3" },
+    tensionNorm01: 0.25,
+    tensionScore: 25,
+    wheel: {
+      datumHueDeg: 200.0,
+      dialRotationDeg: 0.0,
+      northHueDeg: 200.0,
+      southHueDeg: 20.0,
+      swatches: []
+    },
+    updatedAt: null
+  };
+
+  function clamp01(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return 0.25;
+    return Number(Math.max(0, Math.min(1, n)).toFixed(4));
+  }
+
+  function applyIncomingPayload(raw) {
+    if (!raw || typeof raw !== "object") return;
+    if (raw.chord && typeof raw.chord === "object") {
+      state.chord = {
+        type: raw.chord.type || state.chord.type,
+        root: raw.chord.root || state.chord.root
+      };
+    }
+    state.tensionNorm01 = clamp01(
+      raw.tensionNorm01 !== undefined ? raw.tensionNorm01 : (Number(raw.tensionScore ?? 25) / 100)
+    );
+    state.tensionScore = Number(raw.tensionScore ?? Math.round(state.tensionNorm01 * 100));
+    if (raw.wheel && typeof raw.wheel === "object") {
+      state.wheel = {
+        ...state.wheel,
+        ...raw.wheel,
+        datumHueDeg: Number(raw.wheel.datumHueDeg ?? 200.0),
+        dialRotationDeg: Number(raw.wheel.dialRotationDeg ?? 0.0),
+        northHueDeg: Number(raw.wheel.northHueDeg ?? 200.0),
+        southHueDeg: Number(raw.wheel.southHueDeg ?? 20.0)
+      };
+    }
+    state.updatedAt = raw.sentAt || new Date().toISOString();
+
+    window.arohaExternalTension01 = state.tensionNorm01;
+    window.arohaChordBridgeState = state;
+    window.dispatchEvent(new CustomEvent("aroha:chord-bridge-update", { detail: state }));
+  }
+
+  try {
+    const initialRaw = localStorage.getItem(BRIDGE_KEY);
+    if (initialRaw) applyIncomingPayload(JSON.parse(initialRaw));
+  } catch (_) {}
+
+  if ("BroadcastChannel" in window) {
+    const ch = new BroadcastChannel(CHANNEL_NAME);
+    ch.addEventListener("message", (ev) => applyIncomingPayload(ev.data));
+  }
+
+  window.addEventListener("storage", (ev) => {
+    if (ev.key === BRIDGE_KEY && ev.newValue) {
+      try { applyIncomingPayload(JSON.parse(ev.newValue)); } catch (_) {}
+    }
+  });
+
+  window.__arohaChordBridge = {
+    getState: () => state,
+    getTension01: () => state.tensionNorm01,
+    applyPayload: applyIncomingPayload
+  };
+})();
+</script>
+<!-- AROHA_LOOM_CHLADNI_BRIDGE_START -->
+<script>
+(() => {
+  if (window.__arohaLoomChladniBridgeInstalled) return;
+  window.__arohaLoomChladniBridgeInstalled = true;
+
+  const state = {
+    m: 3,
+    n: 4,
+    angle: 200.0,
+    density: 7.0,
+    rootHz: 220,
+    chord: "maj7",
+    stratumIndex: 0,
+    stratumLine: "",
+    updatedAt: null
+  };
+  window.__arohaChladniState = state;
+
+  function applyIncoming(raw) {
+    if (!raw || typeof raw !== "object") return;
+    const msg = raw.payload && typeof raw.payload === "object" ? raw.payload : raw;
+    const mode = msg.chladniMode || msg.mode || null;
+
+    if (mode && typeof mode.m === "number") state.m = mode.m;
+    if (mode && typeof mode.n === "number") state.n = mode.n;
+    if (typeof msg.angle === "number") state.angle = msg.angle;
+    if (typeof msg.density === "number") state.density = msg.density;
+    if (typeof msg.rootHz === "number") state.rootHz = msg.rootHz;
+    if (typeof msg.chord === "string") state.chord = msg.chord;
+    if (typeof msg.stratumIndex === "number") state.stratumIndex = msg.stratumIndex;
+    if (typeof msg.stratumLine === "string") state.stratumLine = msg.stratumLine;
+    state.updatedAt = msg.updatedAt || msg.timestamp || new Date().toISOString();
+
+    if (typeof window.setChladniMode === "function") {
+      window.setChladniMode(state.m, state.n);
+    }
+    window.dispatchEvent(new CustomEvent("aroha-chladni-mode-update", { detail: { ...state } }));
+  }
+
+  for (const key of ["aroha_loom_state_v1", "aroha_chord_chladni_v1"]) {
+    try {
+      const existing = localStorage.getItem(key);
+      if (existing) applyIncoming(JSON.parse(existing));
+    } catch (_) {}
+  }
+
+  window.addEventListener("storage", (ev) => {
+    if (!ev || !ev.newValue) return;
+    if (ev.key === "aroha_loom_state_v1" || ev.key === "aroha_chord_chladni_v1") {
+      try { applyIncoming(JSON.parse(ev.newValue)); } catch (_) {}
+    }
+  });
+
+  if (typeof BroadcastChannel !== "undefined") {
+    for (const chName of ["aroha_loom_state_v1", "aroha_chord_chladni_v1"]) {
+      const ch = new BroadcastChannel(chName);
+      ch.addEventListener("message", (ev) => applyIncoming(ev.data));
+    }
+  }
+})();
+</script>
+<!-- AROHA_LOOM_CHLADNI_BRIDGE_END -->
 </body>
 </html>

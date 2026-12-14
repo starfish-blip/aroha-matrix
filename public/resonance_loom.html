@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AROHA — 200.0° Resonance &amp; Homophone Loom</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131822;
+      --ink: #e8edf5;
+      --muted: #93a1b5;
+      --accent: #5eead4;
+      --warn: #f59e0b;
+      --border: #242d3d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    h1 { font-size: 1.05rem; margin: 0; letter-spacing: 0.03em; }
+    .meta { font-size: 0.82rem; color: var(--muted); }
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      padding: 18px 20px;
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    h2 { font-size: 0.92rem; margin: 0 0 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    label { font-size: 0.85rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 130px; }
+    input[type="range"], select, button {
+      font: inherit;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      padding: 6px 10px;
+    }
+    button { cursor: pointer; background: #1a2332; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #113838; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+    .swatch-preview {
+      width: 44px; height: 44px; border-radius: 8px;
+      border: 1px solid var(--border); flex: 0 0 auto;
+    }
+    .stratum-line {
+      font-size: 1.05rem;
+      padding: 10px 12px;
+      border-left: 3px solid var(--accent);
+      background: var(--bg);
+      border-radius: 0 8px 8px 0;
+      margin: 8px 0;
+    }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>200.0° Cook Strait Resonance &amp; Homophone Loom</h1>
+      <div class="meta">Datum: 200.0° Water · 180° North/South Axis · Bus: <code>aroha_chord_chladni_v1</code> + <code>aroha_loom_state_v1</code></div>
+    </div>
+    <div class="row" style="margin:0;">
+      <button id="btnAudio" class="primary">Enable Audio</button>
+      <button id="btnSnap180">Snap to 180° Opposition</button>
+      <button id="btnBroadcast">Pulse Chladni + Loom</button>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>1. 360° Datum, 180° Axis &amp; Density</h2>
+      <div class="row">
+        <div id="swatchBox" class="swatch-preview" title="Active Swatch"></div>
+        <label>
+          Wheel Angle (deg)
+          <input id="angleSlider" type="range" min="0" max="359.5" step="0.5" value="200" />
+        </label>
+        <label>
+          Density / Optical (0–14)
+          <input id="densitySlider" type="range" min="0" max="14" step="0.1" value="7.0" />
+        </label>
+      </div>
+      <div class="row">
+        <label>
+          Sky / Maramataka Offset (deg)
+          <input id="skyOffset" type="number" step="1" value="20" />
+        </label>
+        <label>
+          Base Root (Hz)
+          <input id="rootHz" type="number" min="55" max="880" step="1" value="220" />
+        </label>
+        <label>
+          Chord Quality
+          <select id="chordSelect">
+            <option value="maj7" selected>maj7 (Gemini 7h / +20° sky)</option>
+            <option value="fifth">Perfect 5th (3:2)</option>
+            <option value="sus4">Sus4</option>
+            <option value="min9">min9</option>
+          </select>
+        </label>
+      </div>
+      <div id="geoReadout" class="readout"></div>
+    </section>
+
+    <section>
+      <h2>2. Homophone Stratum &amp; Paired Reading</h2>
+      <div class="row">
+        <label>
+          Stratum Pass
+          <select id="stratumSelect">
+            <option value="0">Stratum 0 — Surface ("tail" / "floor" / "kneeds")</option>
+            <option value="1">Stratum 1 — Paired ("tale" / "flaw" / "needs")</option>
+            <option value="2">Stratum 2 — Unseen ("heeled" / "healed" / "All one")</option>
+            <option value="3">Stratum 3 — Polarised ("indi_viduals" / "multi_viduals")</option>
+          </select>
+        </label>
+        <button id="btnCycleStratum">Next Stratum</button>
+      </div>
+      <div id="stratumText" class="stratum-line"></div>
+      <div id="stratumPaired" class="muted"></div>
+      <div class="readout" id="bridgeReadout"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    const WATER_DATUM = 200.0;
+    const OPPOSITION_TARGET = 180.0;
+
+    const CHORD_RATIOS = {
+      maj7: [1, 1.25, 1.5, 1.875],
+      fifth: [1, 1.5, 2],
+      sus4: [1, 1.3333, 1.5, 2],
+      min9: [1, 1.2, 1.5, 1.8, 2.25]
+    };
+
+    const STRATA = [
+      {
+        label: "Stratum 0 (Surface)",
+        primary: "A weight drops onto the floor; knees bend as the tail turns.",
+        paired: "Paired reading: flaw · needs · tale — drift delta governs resonance."
+      },
+      {
+        label: "Stratum 1 (Paired)",
+        primary: "A flaw shows on the floor; needs answer what knees hold.",
+        paired: "Paired reading: tale · all one · healed across the 180° axis."
+      },
+      {
+        label: "Stratum 2 (Unseen)",
+        primary: "Heeled and healed in the quiet pass where All one meets the unseen.",
+        paired: "Paired reading: air / ear / heir / there across Cook Strait."
+      },
+      {
+        label: "Stratum 3 (Polarised)",
+        primary: "Polarised to the indi_viduals — multi_viduals in standing wave.",
+        paired: "Paired reading: single node vs. split anti-node symmetry."
+      }
+    ];
+
+    const bus = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("aroha_chord_chladni_v1") : null;
+    const loomBus = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("aroha_loom_state_v1") : null;
+
+    let audioCtx = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function shortestAngleDiff(a, b) {
+      let d = ((a - b + 540) % 360) - 180;
+      return d;
+    }
+
+    function playChord() {
+      if (!audioCtx) return;
+      const root = Number($("rootHz").value) || 220;
+      const quality = $("chordSelect").value;
+      const ratios = CHORD_RATIOS[quality] || CHORD_RATIOS.maj7;
+      const now = audioCtx.currentTime;
+
+      ratios.forEach((r, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = idx % 2 === 0 ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(root * r, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.06 / ratios.length, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.95);
+      });
+    }
+
+    function updateState(emitAudio = false) {
+      const angle = Number($("angleSlider").value);
+      const density = Number($("densitySlider").value);
+      const skyOffset = Number($("skyOffset").value) || 0;
+      const rootHz = Number($("rootHz").value) || 220;
+      const chord = $("chordSelect").value;
+      const stratumIdx = Number($("stratumSelect").value);
+
+      const datumDelta = shortestAngleDiff(angle, WATER_DATUM);
+      const axis180Delta = shortestAngleDiff(Math.abs(datumDelta), OPPOSITION_TARGET);
+      const hue = Math.round((angle + skyOffset + 360) % 360);
+      const lightness = Math.round(28 + (density / 14) * 38);
+
+      $("swatchBox").style.background = `hsl(${hue}, 78%, ${lightness}%)`;
+
+      const chladniM = Math.max(1, Math.min(8, Math.round(1 + (density / 14) * 6)));
+      const chladniN = Math.max(1, Math.min(8, Math.round(1 + (Math.abs(datumDelta) / 180) * 6)));
+
+      $("geoReadout").textContent =
+        `Angle: ${angle.toFixed(1)}° | Datum (200.0°) Δ: ${datumDelta >= 0 ? "+" : ""}${datumDelta.toFixed(1)}° | ` +
+        `Density: ${density.toFixed(1)}/14 | Hue: ${hue}° | Chladni (m,n): (${chladniM}, ${chladniN})`;
+
+      const s = STRATA[stratumIdx] || STRATA[0];
+      $("stratumText").textContent = s.primary;
+      $("stratumPaired").textContent = `${s.label} — ${s.paired}`;
+
+      const payload = {
+        type: "aroha_loom_state_v1",
+        timestamp: new Date().toISOString(),
+        waterDatum: WATER_DATUM,
+        angle,
+        datumDelta,
+        axis180Delta,
+        density,
+        skyOffset,
+        rootHz,
+        chord,
+        chladniMode: { m: chladniM, n: chladniN },
+        stratumIndex: stratumIdx,
+        stratumLine: s.primary
+      };
+
+      try {
+        localStorage.setItem("aroha_loom_state_v1", JSON.stringify(payload));
+        localStorage.setItem("aroha_chord_chladni_v1", JSON.stringify({
+          source: "resonance_loom",
+          rootHz,
+          chord,
+          angle,
+          density,
+          chladniMode: { m: chladniM, n: chladniN },
+          updatedAt: payload.timestamp
+        }));
+      } catch (_) {}
+
+      bus?.postMessage({ type: "aroha_chord_chladni_v1", payload });
+      loomBus?.postMessage(payload);
+
+      $("bridgeReadout").textContent = `180° Axis Residual: ${axis180Delta.toFixed(1)}° · Bus synced`;
+
+      if (emitAudio) playChord();
+    }
+
+    $("btnAudio").addEventListener("click", async () => {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+      $("btnAudio").textContent = "Audio Active";
+      playChord();
+    });
+
+    $("btnSnap180").addEventListener("click", () => {
+      const snapped = (WATER_DATUM + OPPOSITION_TARGET) % 360; // 20.0°
+      $("angleSlider").value = snapped.toFixed(1);
+      updateState(true);
+    });
+
+    $("btnBroadcast").addEventListener("click", () => updateState(true));
+
+    $("btnCycleStratum").addEventListener("click", () => {
+      const next = (Number($("stratumSelect").value) + 1) % STRATA.length;
+      $("stratumSelect").value = String(next);
+      updateState(false);
+    });
+
+    ["angleSlider", "densitySlider", "skyOffset", "rootHz", "chordSelect", "stratumSelect"].forEach((id) => {
+      $(id).addEventListener("input", () => updateState(false));
+      $(id).addEventListener("change", () => updateState(id === "chordSelect"));
+    });
+
+    updateState(false);
+  </script>
+</body>
+</html>
