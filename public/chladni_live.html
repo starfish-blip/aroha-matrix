@@ -301,6 +301,7 @@
   };
 })();
 </script>
+  <script src="./aroha_bridge_keepalive.js"></script>
 </head>
 <body>
   <canvas id="gl"></canvas>
@@ -4182,5 +4183,354 @@ function arohaUploadTelemetryUbo(gl, targetOrBuffer, arrArg, offsetBytes) {
   }
 })();
 </script>
+<!-- AROHA_RELATIONAL_BRIDGE_START -->
+<style>
+  #aroha-rel-bridge-hud {
+    position: fixed;
+    bottom: 12px;
+    right: 12px;
+    z-index: 9999;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    background: rgba(9, 13, 22, 0.9);
+    border: 1px solid rgba(34, 211, 238, 0.42);
+    color: #e5e7eb;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  }
+  #aroha-rel-bridge-hud .arb-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #64748b;
+    display: inline-block;
+  }
+  #aroha-rel-bridge-hud .arb-dot.live {
+    background: #10b981;
+    box-shadow: 0 0 8px #10b981;
+  }
+  #aroha-rel-bridge-hud .arb-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: #22d3ee;
+    display: inline-block;
+  }
+  #aroha-rel-bridge-hud button {
+    background: rgba(34, 211, 238, 0.14);
+    border: 1px solid rgba(34, 211, 238, 0.55);
+    color: #cffafe;
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-family: inherit;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  #aroha-rel-bridge-hud button.off {
+    background: rgba(148, 163, 184, 0.12);
+    border-color: rgba(148, 163, 184, 0.4);
+    color: #cbd5e1;
+  }
+</style>
+<div id="aroha-rel-bridge-hud" role="status" aria-live="polite">
+  <span class="arb-dot" id="arbDot"></span>
+  <span class="arb-swatch" id="arbSwatch"></span>
+  <span id="arbText">REL BRIDGE: STANDBY</span>
+  <button type="button" id="arbToggleBtn">Override: ON</button>
+</div>
+<script>
+(() => {
+  if (window.__arohaRelationalBridgeInstalled) return;
+  window.__arohaRelationalBridgeInstalled = true;
+
+  const bridge = {
+    active: false,
+    overrideEnabled: true,
+    seq: 0,
+    nodeId: '',
+    nodeTitle: 'Standby',
+    dominantRelType: 'anchors_and_measures',
+    carrierHz: 216,
+    binauralHz: 0,
+    frictionK: 0,
+    meanFrictionK: 0,
+    quarantined: false,
+    phaseLocked: true,
+    colorHex: '#22d3ee',
+    colorRgb: [0.133, 0.827, 0.933],
+    hueDeg: 188,
+    lastUboRow2: [0, 0, 0, 0]
+  };
+  window.__arohaRelationalBridge = bridge;
+
+  function hexToRgb01(hex) {
+    const clean = String(hex || '#22d3ee').replace('#', '').trim();
+    const full = clean.length === 3
+      ? clean.split('').map(c => c + c).join('')
+      : clean.padEnd(6, '0').slice(0, 6);
+    const num = parseInt(full, 16);
+    if (Number.isNaN(num)) return [0.133, 0.827, 0.933];
+    return [
+      ((num >> 16) & 255) / 255,
+      ((num >> 8) & 255) / 255,
+      (num & 255) / 255
+    ];
+  }
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  // 1. Hook WebGL2 48-byte std140 ArohaTelemetryUBO uploads to drive friction K in slot 11 (u_row2.w)
+  if (typeof WebGL2RenderingContext !== 'undefined' && WebGL2RenderingContext.prototype.bufferSubData) {
+    const origBufferSubData = WebGL2RenderingContext.prototype.bufferSubData;
+    WebGL2RenderingContext.prototype.bufferSubData = function(target, dstByteOffset, srcData, srcOffset, length) {
+      if (
+        bridge.active &&
+        bridge.overrideEnabled &&
+        target === this.UNIFORM_BUFFER &&
+        dstByteOffset === 0 &&
+        srcData &&
+        ArrayBuffer.isView(srcData) &&
+        srcData.byteLength === 48 &&
+        srcOffset === undefined
+      ) {
+        const f32 = new Float32Array(srcData.buffer.slice(srcData.byteOffset, srcData.byteOffset + 48));
+        const effectiveK = bridge.quarantined ? Math.max(0.85, bridge.frictionK) : bridge.frictionK;
+        f32[11] = Math.max(f32[11] || 0, effectiveK);
+        bridge.lastUboRow2 = [f32[8], f32[9], f32[10], f32[11]];
+        return origBufferSubData.call(this, target, dstByteOffset, f32);
+      }
+      return origBufferSubData.apply(this, arguments);
+    };
+  }
+
+  // 2. Hook WebGL2 color uniforms so nodal lines tint toward the active relationship color
+  if (typeof WebGL2RenderingContext !== 'undefined') {
+    const uniformNames = new WeakMap();
+    const origGetUniformLocation = WebGL2RenderingContext.prototype.getUniformLocation;
+    WebGL2RenderingContext.prototype.getUniformLocation = function(program, name) {
+      const loc = origGetUniformLocation.call(this, program, name);
+      if (loc && typeof name === 'string') {
+        uniformNames.set(loc, name);
+      }
+      return loc;
+    };
+
+    const isColorUniform = (loc) => {
+      const name = loc ? uniformNames.get(loc) : '';
+      return Boolean(name && /color|nodal|tint|glow|accent|line/i.test(name));
+    };
+
+    const origUniform3f = WebGL2RenderingContext.prototype.uniform3f;
+    WebGL2RenderingContext.prototype.uniform3f = function(loc, x, y, z) {
+      if (bridge.active && bridge.overrideEnabled && isColorUniform(loc)) {
+        const [r, g, b] = bridge.colorRgb;
+        return origUniform3f.call(this, loc, x * 0.35 + r * 0.65, y * 0.35 + g * 0.65, z * 0.35 + b * 0.65);
+      }
+      return origUniform3f.call(this, loc, x, y, z);
+    };
+
+    const origUniform3fv = WebGL2RenderingContext.prototype.uniform3fv;
+    WebGL2RenderingContext.prototype.uniform3fv = function(loc, data, srcOffset, srcLength) {
+      if (bridge.active && bridge.overrideEnabled && isColorUniform(loc) && data && data.length >= 3 && srcOffset === undefined) {
+        const [r, g, b] = bridge.colorRgb;
+        const mixed = new Float32Array([
+          data[0] * 0.35 + r * 0.65,
+          data[1] * 0.35 + g * 0.65,
+          data[2] * 0.35 + b * 0.65
+        ]);
+        return origUniform3fv.call(this, loc, mixed);
+      }
+      return origUniform3fv.apply(this, arguments);
+    };
+
+    const origUniform4f = WebGL2RenderingContext.prototype.uniform4f;
+    WebGL2RenderingContext.prototype.uniform4f = function(loc, x, y, z, w) {
+      if (bridge.active && bridge.overrideEnabled && isColorUniform(loc)) {
+        const [r, g, b] = bridge.colorRgb;
+        return origUniform4f.call(this, loc, x * 0.35 + r * 0.65, y * 0.35 + g * 0.65, z * 0.35 + b * 0.65, w);
+      }
+      return origUniform4f.call(this, loc, x, y, z, w);
+    };
+
+    const origUniform4fv = WebGL2RenderingContext.prototype.uniform4fv;
+    WebGL2RenderingContext.prototype.uniform4fv = function(loc, data, srcOffset, srcLength) {
+      if (bridge.active && bridge.overrideEnabled && isColorUniform(loc) && data && data.length >= 4 && srcOffset === undefined) {
+        const [r, g, b] = bridge.colorRgb;
+        const mixed = new Float32Array([
+          data[0] * 0.35 + r * 0.65,
+          data[1] * 0.35 + g * 0.65,
+          data[2] * 0.35 + b * 0.65,
+          data[3]
+        ]);
+        return origUniform4fv.call(this, loc, mixed);
+      }
+      return origUniform4fv.apply(this, arguments);
+    };
+  }
+
+  // 3. Drive carrierHz and binauralHz across existing controls, globals, and hooks
+  function syncInputControl(patterns, value) {
+    const inputs = document.querySelectorAll('input[type="range"], input[type="number"]');
+    for (const inp of inputs) {
+      const tag = `${inp.id} ${inp.name} ${inp.getAttribute('data-param') || ''}`.toLowerCase();
+      if (patterns.some(rx => rx.test(tag))) {
+        const min = inp.min !== '' ? Number(inp.min) : -Infinity;
+        const max = inp.max !== '' ? Number(inp.max) : Infinity;
+        const next = clamp(value, min, max);
+        if (Math.abs(Number(inp.value) - next) > 0.01) {
+          inp.value = String(next);
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+    }
+  }
+
+  function applyAudioAndVisualTargets() {
+    if (!bridge.overrideEnabled) return;
+
+    // Update CSS root variables & canvas glow accent
+    document.documentElement.style.setProperty('--aroha-nodal-color', bridge.colorHex);
+    const canvas = document.querySelector('canvas');
+    if (canvas) {
+      canvas.style.filter = `drop-shadow(0 0 ${Math.round(6 + bridge.frictionK * 14)}px ${bridge.colorHex}66)`;
+    }
+
+    // Sync matching DOM controls for carrierHz & binauralHz
+    syncInputControl([/carrier/, /base[-_]?freq/, /pitch/], bridge.carrierHz);
+    syncInputControl([/binaural/, /beat[-_]?freq/, /detune[-_]?hz/], bridge.binauralHz);
+
+    // Sync common global state objects if exposed by chladni_live.html
+    for (const key of ['state', 'arohaState', 'synthState', 'audioState']) {
+      const obj = window[key];
+      if (obj && typeof obj === 'object') {
+        if ('carrierHz' in obj) obj.carrierHz = bridge.carrierHz;
+        if ('binauralHz' in obj) obj.binauralHz = bridge.binauralHz;
+        if ('frictionK' in obj) obj.frictionK = bridge.frictionK;
+        if ('nodalColor' in obj) obj.nodalColor = bridge.colorHex;
+      }
+    }
+
+    // Invoke optional explicit hooks if defined in chladni_live.html
+    if (typeof window.arohaApplyRelationalSync === 'function') {
+      window.arohaApplyRelationalSync(bridge);
+    }
+    if (typeof window.setCarrierHz === 'function') {
+      window.setCarrierHz(bridge.carrierHz);
+    }
+    if (typeof window.setBinauralHz === 'function') {
+      window.setBinauralHz(bridge.binauralHz);
+    }
+  }
+
+  function updateHud() {
+    const dot = document.getElementById('arbDot');
+    const swatch = document.getElementById('arbSwatch');
+    const text = document.getElementById('arbText');
+    if (!dot || !swatch || !text) return;
+
+    dot.classList.toggle('live', bridge.active && bridge.overrideEnabled);
+    swatch.style.background = bridge.colorHex;
+
+    if (!bridge.active) {
+      text.textContent = 'REL BRIDGE: STANDBY';
+      return;
+    }
+
+    const shortTitle = bridge.nodeTitle.length > 22
+      ? bridge.nodeTitle.slice(0, 21) + '…'
+      : bridge.nodeTitle;
+    const qTag = bridge.quarantined ? ' [QUARANTINE]' : '';
+    text.textContent = `${shortTitle} · f0=${bridge.carrierHz.toFixed(1)}Hz · Δf=${bridge.binauralHz.toFixed(1)}Hz · K=${bridge.frictionK.toFixed(2)}${qTag}`;
+  }
+
+  function ingestPayload(raw) {
+    if (!raw || typeof raw !== 'object') return;
+
+    if (raw.schema === 'aroha_relational_bridge_v1') {
+      bridge.active = true;
+      bridge.seq = Number(raw.seq) || (bridge.seq + 1);
+      bridge.nodeId = raw.node?.id || '';
+      bridge.nodeTitle = raw.node?.title || 'Node';
+      bridge.carrierHz = Number(raw.audio?.carrierHz) || 216;
+      bridge.binauralHz = Number(raw.audio?.beatHz) || 0;
+      bridge.frictionK = Number(raw.friction?.maxK) || 0;
+      bridge.meanFrictionK = Number(raw.friction?.meanK) || 0;
+      bridge.quarantined = Boolean(raw.friction?.quarantined);
+      bridge.phaseLocked = raw.state?.phaseLocked !== false;
+      bridge.dominantRelType = raw.state?.dominantRelType || 'anchors_and_measures';
+      bridge.colorHex = raw.state?.colorHex || '#22d3ee';
+      bridge.colorRgb = hexToRgb01(bridge.colorHex);
+      bridge.hueDeg = Number(raw.state?.hueDeg) || 188;
+    } else if (raw.type === 'AROHA_RELATIONAL_SYNC') {
+      bridge.active = true;
+      bridge.seq += 1;
+      bridge.nodeId = raw.nodeId || '';
+      bridge.nodeTitle = raw.nodeTitle || 'Node';
+      bridge.carrierHz = Number(raw.carrierHz) || 216;
+      bridge.binauralHz = Number(raw.binauralHz) || 0;
+      bridge.frictionK = Number(raw.frictionK) || 0;
+      bridge.meanFrictionK = Number(raw.meanFrictionK) || 0;
+      bridge.quarantined = Boolean(raw.quarantined);
+      bridge.phaseLocked = raw.phaseLocked !== false;
+      bridge.dominantRelType = raw.dominantRelType || 'anchors_and_measures';
+      bridge.colorHex = raw.color || '#22d3ee';
+      bridge.colorRgb = hexToRgb01(bridge.colorHex);
+      bridge.hueDeg = Number(raw.hue) || 188;
+    } else {
+      return;
+    }
+
+    updateHud();
+    applyAudioAndVisualTargets();
+    window.dispatchEvent(new CustomEvent('aroha:relational-sync', { detail: { ...bridge } }));
+  }
+
+  if (typeof BroadcastChannel !== 'undefined') {
+    const chPrimary = new BroadcastChannel('aroha_relational_bridge_v1');
+    chPrimary.onmessage = (ev) => ingestPayload(ev.data);
+
+    const chCompat = new BroadcastChannel('aroha_chord_chladni_v1');
+    chCompat.onmessage = (ev) => ingestPayload(ev.data);
+  }
+
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === 'aroha_relational_bridge_state_v1' && ev.newValue) {
+      try {
+        ingestPayload(JSON.parse(ev.newValue));
+      } catch (_) {}
+    }
+  });
+
+  // Hydrate latest snapshot if relational_explorer.html already published one on this origin
+  try {
+    const cached = localStorage.getItem('aroha_relational_bridge_state_v1');
+    if (cached) ingestPayload(JSON.parse(cached));
+  } catch (_) {}
+
+  document.getElementById('arbToggleBtn')?.addEventListener('click', (e) => {
+    bridge.overrideEnabled = !bridge.overrideEnabled;
+    e.target.textContent = bridge.overrideEnabled ? 'Override: ON' : 'Override: OFF';
+    e.target.classList.toggle('off', !bridge.overrideEnabled);
+    if (!bridge.overrideEnabled) {
+      const canvas = document.querySelector('canvas');
+      if (canvas) canvas.style.filter = '';
+    } else {
+      applyAudioAndVisualTargets();
+    }
+    updateHud();
+  });
+})();
+</script>
+<!-- AROHA_RELATIONAL_BRIDGE_END -->
 </body>
 </html>

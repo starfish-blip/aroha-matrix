@@ -1,6 +1,6 @@
 class ArohaMaramataka {
     constructor() {
-        this.epochNewMoon = new Date('2026-01-18T19:52:00Z').getTime();
+        this.epochNewMoon = new Date('2026-12-09T00:51:00Z').getTime();
         this.synodicMonthDays = 29.5305877057;
     }
     getCurrentPhase(date = new Date()) {

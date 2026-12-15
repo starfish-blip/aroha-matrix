@@ -1,0 +1,3636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AROHA Relational Explorer (Local-First)</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --panel-2: #182234;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #22d3ee;
+      --accent-2: #a78bfa;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --ok: #10b981;
+      --slate: #94a3b8;
+      --border: #263248;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+    header .sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .status-banner {
+      display: none;
+      padding: 8px 20px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      background: rgba(34, 211, 238, 0.12);
+      border-bottom: 1px solid rgba(34, 211, 238, 0.35);
+      color: #cffafe;
+    }
+    .status-banner.visible { display: block; }
+    .status-banner.error {
+      background: rgba(239, 68, 68, 0.14);
+      border-bottom-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+    button, select, input, textarea {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+    }
+    button {
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.sm {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      font-family: var(--mono);
+    }
+    button.xs {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      font-family: var(--mono);
+    }
+    button.primary {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: var(--accent);
+      color: #cffafe;
+    }
+    button.ok-btn {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.6);
+      color: #a7f3d0;
+    }
+    button.amber-btn {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.6);
+      color: #fde68a;
+    }
+    button.warn-btn {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #fecaca;
+    }
+    button.learning {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: var(--warn);
+      color: #fef3c7;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 270px 1fr 370px;
+      gap: 14px;
+      padding: 14px;
+      min-height: calc(100vh - 64px);
+    }
+    @media (max-width: 1240px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .section-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin: 18px 0 10px;
+    }
+    .section-head-row h2 {
+      margin: 0;
+    }
+    .node-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+    .node-item {
+      text-align: left;
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .node-item.active {
+      border-color: var(--accent);
+      background: rgba(34, 211, 238, 0.1);
+    }
+    .node-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .node-title { font-weight: 600; font-size: 0.88rem; }
+    .key-badge {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      background: rgba(167, 139, 250, 0.1);
+      color: #ddd6fe;
+      white-space: nowrap;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      align-items: center;
+    }
+    .pill {
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .pill.observed { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+    .pill.inferred { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; }
+    .pill.confirmed, .pill.elevated { border-color: rgba(34, 211, 238, 0.55); color: #67e8f9; }
+    .pill.resolved { border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
+    .pill.conflict { border-color: rgba(239, 68, 68, 0.6); color: #fca5a5; }
+    .focus-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+    .focus-header h3 { margin: 0; font-size: 1.12rem; }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .inline-editor {
+      background: rgba(9, 13, 22, 0.72);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px;
+      margin: 10px 0 12px;
+    }
+    .inline-editor.resolve-box {
+      border-color: var(--ok);
+    }
+
+    /* Paste Notes Importer */
+    .importer-shell {
+      background: rgba(13, 20, 36, 0.85);
+      border: 1px solid rgba(167, 139, 250, 0.42);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 16px;
+    }
+    .importer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .importer-header h2 {
+      margin: 0;
+      color: #c4b5fd;
+    }
+    .importer-preview {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cand-section-title {
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .cand-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cand-item.cand-conflict {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.06);
+    }
+    .cand-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .cand-top input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .cand-top input[type="text"] {
+      flex: 1;
+      padding: 4px 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .cand-mini-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .cand-mini-grid select, .cand-mini-grid input {
+      padding: 4px 6px;
+      font-size: 0.74rem;
+      font-family: var(--mono);
+    }
+    .cand-rationale {
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+
+    /* Interactive SVG Datum & Wave Canvas + Audio + MIDI + BroadcastChannel Strips */
+    .viz-shell {
+      background: radial-gradient(circle at 50% 42%, #131c31 0%, #070b13 85%);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .viz-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(17, 24, 39, 0.9);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+    }
+    .audio-bar, .midi-bar, .midi-note-bar, .bridge-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: rgba(11, 17, 30, 0.95);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .midi-bar {
+      background: rgba(14, 21, 37, 0.96);
+    }
+    .midi-note-bar {
+      background: rgba(18, 24, 44, 0.97);
+    }
+    .bridge-bar {
+      background: rgba(10, 19, 32, 0.98);
+    }
+    .audio-controls-left, .midi-controls-left, .midi-bindings, .bridge-left, .bridge-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .audio-controls-left select, .midi-controls-left select, .midi-note-bar select {
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      padding: 3px 6px;
+    }
+    .audio-controls-left input[type="range"] {
+      width: 84px;
+      padding: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .midi-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: #d1d5db;
+    }
+    .midi-chip strong, .bridge-readout strong { color: var(--accent); }
+    .midi-chip.note-chip strong { color: #c4b5fd; }
+    .midi-dot, .bridge-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--slate);
+      margin-right: 4px;
+    }
+    .midi-dot.connected, .bridge-dot.connected { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+    .midi-dot.error, .bridge-dot.error { background: var(--danger); }
+    .audio-readout strong { color: var(--accent); }
+    .audio-readout strong.alert { color: #fca5a5; }
+    .viz-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .viz-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .viz-controls button {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      padding: 4px 8px;
+    }
+    #datumSvg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+    .svg-node-group { cursor: pointer; }
+    .svg-node-group:hover .node-halo { stroke-opacity: 1; }
+    .viz-hud {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: rgba(9, 13, 22, 0.92);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      min-height: 36px;
+      align-items: center;
+    }
+    .viz-hud strong { color: var(--accent); }
+
+    .rel-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .rel-card.quarantined-card {
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+    .rel-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .rel-type {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--accent-2);
+    }
+    .score {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--accent);
+    }
+    .contradiction-box {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .contradiction-box strong { color: #fca5a5; display: block; margin-bottom: 4px; }
+    .audit-box {
+      background: rgba(34, 211, 238, 0.06);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .audit-box strong { color: #a5f3fc; display: block; margin-bottom: 4px; font-size: 0.84rem; }
+    .note-box {
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-left: 2px solid var(--ok);
+      background: rgba(16, 185, 129, 0.07);
+      font-size: 0.78rem;
+      color: #d1fae5;
+    }
+    .form-grid {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    label { font-size: 0.76rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    textarea { min-height: 58px; resize: vertical; }
+    .hidden-input { display: none; }
+    .empty { color: var(--muted); font-size: 0.84rem; }
+  </style>
+  <script src="./aroha_bridge_keepalive.js"></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AROHA RELATIONAL EXPLORER</h1>
+      <div class="sub">Local-first concept graph · Markdown Audit Report · Paste Notes Importer · Oxygen 61 MIDI · BroadcastChannel</div>
+    </div>
+    <div class="toolbar">
+      <button id="exportAuditBtn" class="ok-btn">Export Audit (.md)</button>
+      <button id="exportBtn" class="primary">Export JSON</button>
+      <button id="importBtn">Import JSON</button>
+      <button id="resetBtn" class="warn-btn">Reset Seed Data</button>
+      <input type="file" id="fileInput" class="hidden-input" accept="application/json" />
+    </div>
+  </header>
+  <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+  <main class="layout">
+    <section class="card">
+      <h2>Concept Nodes</h2>
+      <div class="filter-bar">
+        <input type="search" id="searchInput" placeholder="Filter nodes or motifs..." style="width:100%" />
+      </div>
+      <div id="nodeList" class="node-list"></div>
+    </section>
+
+    <section class="card">
+      <div id="focusHeaderArea"></div>
+
+      <div class="viz-shell">
+        <div class="viz-bar">
+          <div class="viz-legend">
+            <span><i class="legend-dot" style="background:#22d3ee"></i>anchors</span>
+            <span><i class="legend-dot" style="background:#a78bfa"></i>mirrors</span>
+            <span><i class="legend-dot" style="background:#10b981"></i>modulates</span>
+            <span><i class="legend-dot" style="background:#f59e0b"></i>inverts</span>
+            <span><i class="legend-dot" style="background:#ef4444"></i>contradicts</span>
+            <span><i class="legend-dot" style="background:#94a3b8"></i>motif</span>
+          </div>
+          <div class="viz-controls">
+            <button id="audioToggleBtn">Audio: OFF</button>
+            <button id="phaseLockBtn" class="primary">Phase Lock: ON</button>
+            <button id="waveToggleBtn" class="primary">Wave: ON</button>
+          </div>
+        </div>
+        <div class="audio-bar">
+          <div class="audio-controls-left">
+            <span>Carrier:
+              <select id="carrierSelect" aria-label="Base Carrier Frequency">
+                <option value="108">108 Hz (Jotunheim)</option>
+                <option value="216" selected>216 Hz (Midgard)</option>
+                <option value="250.56">250.56 Hz (7.83x32)</option>
+                <option value="432">432 Hz (Nidavellir)</option>
+                <option id="midiCarrierOpt" value="216" disabled>216.00 Hz (MIDI)</option>
+              </select>
+            </span>
+            <span>Gain:
+              <input type="range" id="volumeSlider" min="0" max="100" value="35" aria-label="Master Oscillator Gain" />
+              <strong id="volumePctLabel" style="color:var(--accent);">35%</strong>
+            </span>
+          </div>
+          <div id="audioTelemetry" class="audio-readout">
+            Oscillators muted · Click <strong>Audio: OFF</strong> to synthesize friction K
+          </div>
+        </div>
+        <div class="midi-bar">
+          <div class="midi-controls-left">
+            <span><i id="midiDot" class="midi-dot"></i>MIDI:</span>
+            <select id="midiPortSelect" aria-label="Web MIDI Input Port">
+              <option value="">Scanning Web MIDI...</option>
+            </select>
+            <button id="midiReconnectBtn" class="xs">Scan</button>
+            <span id="midiLastCc" style="color:var(--slate);">LAST CC: --</span>
+          </div>
+          <div class="midi-bindings">
+            <span class="midi-chip">Carrier <strong id="ccCarrierBadge">CC 73</strong> <button type="button" class="xs midi-learn-btn" data-target="carrier">Learn</button></span>
+            <span class="midi-chip">Gain <strong id="ccGainBadge">CC 7</strong> <button type="button" class="xs midi-learn-btn" data-target="gain">Learn</button></span>
+            <span class="midi-chip">Phase Lock <strong id="ccPhaseBadge">CC 116</strong> <button type="button" class="xs midi-learn-btn" data-target="phaseLock">Learn</button></span>
+          </div>
+        </div>
+        <div class="midi-note-bar">
+          <div class="midi-controls-left">
+            <span>KEYS:
+              <select id="noteModeSelect" aria-label="MIDI Key Navigation Mode">
+                <option value="chromatic_transport" selected>Chromatic + Transport (C2/D2 Step, C3+ Direct)</option>
+                <option value="white_keys">White Keys Direct + Black Keys Filter</option>
+                <option value="step_only">Step Only (Below Root = Prev, Root+ = Next)</option>
+              </select>
+            </span>
+            <span class="midi-chip note-chip">Root <strong id="rootNoteBadge">C3 (48)</strong> <button type="button" class="xs midi-learn-btn" data-target="rootNote">Learn Key</button></span>
+            <button type="button" id="keyPitchSyncBtn" class="xs" title="Also tune carrier oscillator frequency to pressed MIDI key">Key Pitch: OFF</button>
+          </div>
+          <div id="midiLastNote" style="color:#c4b5fd;">LAST KEY: --</div>
+        </div>
+        <div class="bridge-bar">
+          <div class="bridge-left">
+            <span><i id="bridgeDot" class="bridge-dot connected"></i>CHLADNI SYNC:</span>
+            <button type="button" id="bridgeToggleBtn" class="xs primary">Sync: ON</button>
+            <button type="button" id="bridgePingBtn" class="xs">Ping</button>
+            <button type="button" id="copyReceiverBtn" class="xs">Copy Receiver Snippet</button>
+          </div>
+          <div id="bridgeTelemetry" class="bridge-readout">
+            Channels: <strong>aroha_relational_bridge_v1</strong> + <strong>aroha_chord_chladni_v1</strong>
+          </div>
+        </div>
+        <svg id="datumSvg" viewBox="0 0 680 420" role="img" aria-label="Interactive datum and wave relationship plot">
+          <defs>
+            <filter id="glowSoft" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="3" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <g id="svgStatic"></g>
+          <g id="svgWave"></g>
+          <g id="svgDynamic"></g>
+        </svg>
+        <div id="vizHud" class="viz-hud">
+          <span>Click any plotted node or press an Oxygen 61 key to focus. Radius encodes friction <strong>K</strong> (dashed red ring = <strong>K 0.75</strong>).</span>
+        </div>
+      </div>
+
+      <div id="relListArea"></div>
+
+      <h2 style="margin-top:16px;">Add Typed Relationship</h2>
+      <form id="edgeForm" class="form-grid">
+        <div class="two-col">
+          <label>
+            Target Node
+            <select id="targetSelect"></select>
+          </label>
+          <label>
+            Relationship Type
+            <select id="relTypeSelect">
+              <option value="anchors_and_measures">anchors_and_measures</option>
+              <option value="mirrors_mechanism">mirrors_mechanism</option>
+              <option value="modulates_over_time">modulates_over_time</option>
+              <option value="inverts_or_closes">inverts_or_closes</option>
+              <option value="contradicts">contradicts</option>
+            </select>
+          </label>
+        </div>
+        <div class="two-col">
+          <label>
+            Strength (0.1 - 1.0)
+            <input type="number" id="weightInput" min="0.1" max="1" step="0.05" value="0.8" />
+          </label>
+          <label>
+            Friction K (0.0 - 1.0)
+            <input type="number" id="frictionInput" min="0" max="1" step="0.05" value="0.2" />
+          </label>
+        </div>
+        <label>
+          Relational Rationale
+          <input type="text" id="rationaleInput" placeholder="Why these two nodes relate or clash..." required />
+        </label>
+        <button type="submit" id="addEdgeBtn" class="primary">Save Relationship to Local Graph</button>
+      </form>
+    </section>
+
+    <aside class="card">
+      <div class="importer-shell">
+        <div class="importer-header">
+          <h2>Paste Notes Importer</h2>
+          <button type="button" id="loadSampleNotesBtn" class="xs">Load Sample</button>
+        </div>
+        <textarea id="pasteNotesInput" style="width:100%; min-height:92px;" placeholder="Paste raw NotebookLM notes, bullet lists, or conversation excerpts here to extract candidate concept nodes, motifs, and friction K links..."></textarea>
+        <div class="action-row" style="margin-top:8px;">
+          <button type="button" id="extractNotesBtn" class="sm primary">Extract Candidates</button>
+          <button type="button" id="clearNotesBtn" class="sm">Clear</button>
+        </div>
+        <div id="importerPreviewArea"></div>
+      </div>
+
+      <h2>Quarantined &amp; High Friction</h2>
+      <div id="contradictionsPanel"></div>
+
+      <div class="section-head-row">
+        <h2>Resolved &amp; Elevated Audit Trail</h2>
+        <div class="action-row">
+          <button type="button" id="copyAuditMdBtn" class="xs">Copy MD</button>
+          <button type="button" id="sideExportAuditBtn" class="xs ok-btn">Export .md</button>
+        </div>
+      </div>
+      <div id="auditTrailPanel"></div>
+
+      <h2 style="margin-top:18px;">New Concept Node</h2>
+      <form id="nodeForm" class="form-grid">
+        <label>
+          Node Title
+          <input type="text" id="newTitle" placeholder="e.g. Chladni Nodal Symmetry" required />
+        </label>
+        <div class="two-col">
+          <label>
+            Domain
+            <select id="newDomain">
+              <option value="Observer/Datum">Observer/Datum</option>
+              <option value="Harmonic/Resonator">Harmonic/Resonator</option>
+              <option value="Maramataka/Starmap">Maramataka/Starmap</option>
+              <option value="Knot/Language">Knot/Language</option>
+            </select>
+          </label>
+          <label>
+            Epistemic Tier
+            <select id="newTier">
+              <option value="observed">observed</option>
+              <option value="inferred">inferred</option>
+              <option value="confirmed">confirmed</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          Shared Motifs (comma-separated)
+          <input type="text" id="newMotifs" placeholder="datum, reference, phase, loop" />
+        </label>
+        <label>
+          Summary Note
+          <textarea id="newSummary" placeholder="Concise statement of the concept or claim..."></textarea>
+        </label>
+        <button type="submit">Add Node</button>
+      </form>
+    </aside>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'aroha_relational_graph_v1';
+    const MIDI_STORAGE_KEY = 'aroha_midi_cc_map_v1';
+    const BRIDGE_STORAGE_KEY = 'aroha_relational_bridge_state_v1';
+    const DOMAINS = ['Observer/Datum', 'Harmonic/Resonator', 'Maramataka/Starmap', 'Knot/Language'];
+    const TIERS = ['observed', 'inferred', 'confirmed'];
+    const REL_TYPES = [
+      'anchors_and_measures',
+      'mirrors_mechanism',
+      'modulates_over_time',
+      'inverts_or_closes',
+      'contradicts'
+    ];
+
+    const REL_META = {
+      anchors_and_measures: { color: '#22d3ee', hue: 188, arc: [160, 215], waveFreq: 1.5, ratio: 1.0 },
+      mirrors_mechanism:    { color: '#a78bfa', hue: 258, arc: [-35, 20],  waveFreq: 2.2, ratio: 1.5 },
+      modulates_over_time:  { color: '#10b981', hue: 160, arc: [30, 72],   waveFreq: 3.0, ratio: 1.25 },
+      inverts_or_closes:    { color: '#f59e0b', hue: 38,  arc: [108, 150], waveFreq: 3.8, ratio: 1.3333 },
+      contradicts:          { color: '#ef4444', hue: 0,   arc: [76, 104],  waveFreq: 5.5, ratio: 1.4142 },
+      shared_motif:         { color: '#94a3b8', hue: 215, arc: [222, 248], waveFreq: 1.0, ratio: 1.125 }
+    };
+
+    const SEED_DATA = {
+      nodes: [
+        {
+          id: 'datum-plane',
+          title: '12:00 Observer & Datum Plane',
+          domain: 'Observer/Datum',
+          tier: 'confirmed',
+          motifs: ['reference', 'observer', 'measurement', 'baseline'],
+          summary: 'Fixed observer perspective and horizontal datum plane that keep displacement measurable without orbiting inside the state mesh.'
+        },
+        {
+          id: 'thermal-anchor',
+          title: '36.6°C Biological Baseline',
+          domain: 'Observer/Datum',
+          tier: 'observed',
+          motifs: ['baseline', 'reference', 'grounding', 'resistor'],
+          summary: 'Treats a steady thermal/somatic reference point as a grounding anchor against drift.'
+        },
+        {
+          id: 'handshake-gate',
+          title: 'Handshake & Quarantine Gate (K > 0.75)',
+          domain: 'Observer/Datum',
+          tier: 'confirmed',
+          motifs: ['boundary', 'filter', 'friction', 'quarantine'],
+          summary: 'Holds high-friction or unverified inferences in quarantine rather than letting unconfirmed claims enter permanent state.'
+        },
+        {
+          id: 'schumann-ref',
+          title: '7.83 Hz Schumann Reference',
+          domain: 'Harmonic/Resonator',
+          tier: 'observed',
+          motifs: ['reference', 'frequency', 'grounding', 'phase'],
+          summary: 'Fundamental cavity frequency used as an environmental/oscillator reference tone.'
+        },
+        {
+          id: 'octave-fader-bank',
+          title: '12-Octave Fader Bank (108 Hz - 442 kHz)',
+          domain: 'Harmonic/Resonator',
+          tier: 'inferred',
+          motifs: ['frequency', 'scale', 'resonance', 'modulation'],
+          summary: 'Maps twelve octave doublings across cosmological labels, audio gain, and visual particle coupling.'
+        },
+        {
+          id: 'phase-interference',
+          title: 'Phase Lock vs. Wave Interference',
+          domain: 'Harmonic/Resonator',
+          tier: 'observed',
+          motifs: ['phase', 'filter', 'interference', 'boundary'],
+          summary: 'Coherent signals lock into phase while out-of-phase waves interfere or cancel.'
+        },
+        {
+          id: 'maramataka-cycles',
+          title: 'Maramataka Lunar Phase Windows',
+          domain: 'Maramataka/Starmap',
+          tier: 'confirmed',
+          motifs: ['cycle', 'time', 'phase', 'transition'],
+          summary: 'Tracks recurring lunar phases as shifting operational contexts instead of treating time as a uniform line.'
+        },
+        {
+          id: 'starmap-84-grid',
+          title: 'Starmaps13 & 84-Node Coordinate Map',
+          domain: 'Maramataka/Starmap',
+          tier: 'inferred',
+          motifs: ['cycle', 'mapping', 'coordinates', 'alignment'],
+          summary: 'Maps celestial, zodiac, numerology, and tarot inputs into structured node coordinates.'
+        },
+        {
+          id: 'knot-loop-chain',
+          title: 'O - N - No - Not - Knot - Note Loop',
+          domain: 'Knot/Language',
+          tier: 'observed',
+          motifs: ['loop', 'negation', 'reversal', 'boundary'],
+          summary: 'Shows how negation, reversals, and homophones loop back to a center or flip meaning when inverted.'
+        },
+        {
+          id: 'emergence-third',
+          title: 'Emergent Third / Loop Closure',
+          domain: 'Knot/Language',
+          tier: 'inferred',
+          motifs: ['loop', 'reversal', 'transition', 'emergence'],
+          summary: 'Examines when two elements or a closed/open boundary produce a distinct third state or inversion.'
+        }
+      ],
+      edges: [
+        {
+          id: 'e1',
+          source: 'datum-plane',
+          target: 'schumann-ref',
+          type: 'anchors_and_measures',
+          weight: 0.9,
+          friction: 0.15,
+          status: 'active',
+          rationale: 'Both provide a stationary baseline against which relative shifts or offsets are measured.'
+        },
+        {
+          id: 'e2',
+          source: 'thermal-anchor',
+          target: 'schumann-ref',
+          type: 'anchors_and_measures',
+          weight: 0.85,
+          friction: 0.25,
+          status: 'active',
+          rationale: 'Both act as grounding reference points, though thermal physiology and electromagnetic cavity waves belong to distinct physical domains.'
+        },
+        {
+          id: 'e3',
+          source: 'handshake-gate',
+          target: 'phase-interference',
+          type: 'mirrors_mechanism',
+          weight: 0.9,
+          friction: 0.15,
+          status: 'active',
+          rationale: 'Quarantining high-friction claims parallels filtering out destructive/out-of-phase noise to protect coherent state.'
+        },
+        {
+          id: 'e4',
+          source: 'maramataka-cycles',
+          target: 'phase-interference',
+          type: 'modulates_over_time',
+          weight: 0.8,
+          friction: 0.2,
+          status: 'active',
+          rationale: 'Periodic lunar windows modulate timing and rhythm much like phase/state shifts over a cycle.'
+        },
+        {
+          id: 'e5',
+          source: 'maramataka-cycles',
+          target: 'starmap-84-grid',
+          type: 'modulates_over_time',
+          weight: 0.85,
+          friction: 0.1,
+          status: 'active',
+          rationale: 'Cyclic lunar phases pair with starmap/coordinate states to track change across time.'
+        },
+        {
+          id: 'e6',
+          source: 'knot-loop-chain',
+          target: 'emergence-third',
+          type: 'inverts_or_closes',
+          weight: 0.85,
+          friction: 0.2,
+          status: 'active',
+          rationale: 'Loop closures, negations, and reversals mirror how oppositions or boundary turns flip or close a state.'
+        },
+        {
+          id: 'e7',
+          source: 'octave-fader-bank',
+          target: 'schumann-ref',
+          type: 'contradicts',
+          weight: 0.8,
+          friction: 0.85,
+          status: 'quarantined',
+          rationale: 'Direct conflict in scope and epistemic grounding: measured low-frequency cavity/reference behavior vs. broad 12-octave cosmological mappings treated as equivalent.'
+        },
+        {
+          id: 'e8',
+          source: 'starmap-84-grid',
+          target: 'handshake-gate',
+          type: 'contradicts',
+          weight: 0.75,
+          friction: 0.8,
+          status: 'quarantined',
+          rationale: 'Tension between deterministic symbolic/coordinate mapping and strict epistemic quarantine (K > 0.75) before treating inferences as confirmed.'
+        }
+      ]
+    };
+
+    function normalizeEdge(edge) {
+      const friction = clamp01(edge.friction ?? 0.2);
+      const weight = Math.max(0.1, clamp01(edge.weight ?? 0.7));
+      let status = edge.status;
+      if (!status) {
+        status = (edge.type === 'contradicts' || friction >= 0.75) ? 'quarantined' : 'active';
+      }
+      return {
+        ...edge,
+        weight,
+        friction,
+        status,
+        resolutionNote: edge.resolutionNote || ''
+      };
+    }
+
+    function loadGraph() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(SEED_DATA);
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.nodes) && Array.isArray(parsed.edges)) {
+          return {
+            nodes: parsed.nodes,
+            edges: parsed.edges.map(normalizeEdge)
+          };
+        }
+      } catch (_) {}
+      return structuredClone(SEED_DATA);
+    }
+
+    function loadMidiMap() {
+      const defaults = {
+        carrierCc: 73,
+        gainCc: 7,
+        phaseLockCc: 116,
+        preferredPortId: '',
+        noteMode: 'chromatic_transport',
+        rootNote: 48,
+        prevNote: 36,
+        filterNote: 37,
+        nextNote: 38,
+        keyPitchSync: false
+      };
+      try {
+        const raw = localStorage.getItem(MIDI_STORAGE_KEY);
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          carrierCc: Number.isInteger(parsed.carrierCc) ? parsed.carrierCc : defaults.carrierCc,
+          gainCc: Number.isInteger(parsed.gainCc) ? parsed.gainCc : defaults.gainCc,
+          phaseLockCc: Number.isInteger(parsed.phaseLockCc) ? parsed.phaseLockCc : defaults.phaseLockCc,
+          preferredPortId: typeof parsed.preferredPortId === 'string' ? parsed.preferredPortId : '',
+          noteMode: ['chromatic_transport', 'white_keys', 'step_only'].includes(parsed.noteMode) ? parsed.noteMode : defaults.noteMode,
+          rootNote: Number.isInteger(parsed.rootNote) ? parsed.rootNote : defaults.rootNote,
+          prevNote: Number.isInteger(parsed.prevNote) ? parsed.prevNote : defaults.prevNote,
+          filterNote: Number.isInteger(parsed.filterNote) ? parsed.filterNote : defaults.filterNote,
+          nextNote: Number.isInteger(parsed.nextNote) ? parsed.nextNote : defaults.nextNote,
+          keyPitchSync: Boolean(parsed.keyPitchSync)
+        };
+      } catch (_) {
+        return defaults;
+      }
+    }
+
+    let state = {
+      graph: loadGraph(),
+      selectedNodeId: null,
+      relFilter: 'ALL',
+      search: '',
+      phaseLocked: true,
+      showWave: true,
+      tick: 0,
+      rafId: null,
+      plottedItems: [],
+      hoveredItem: null,
+      editingNodeId: null,
+      confirmDeleteNodeId: null,
+      editingEdgeId: null,
+      resolvingEdgeId: null,
+      confirmDeleteEdgeId: null,
+      importerDraft: null,
+      statusTimer: null
+    };
+    state.selectedNodeId = state.graph.nodes[0]?.id || null;
+
+    /* ========================================================================
+       MARKDOWN FRICTION & EPISTEMIC AUDIT REPORT GENERATOR
+       - Summarizes all Quarantined, Elevated, and Resolved links with K deltas
+       - Includes node epistemic tier distribution and net friction reduction
+    ======================================================================== */
+    function escapeMdCell(str) {
+      return String(str ?? '')
+        .replace(/\|/g, '\\|')
+        .replace(/\r?\n+/g, ' ')
+        .trim();
+    }
+
+    function formatSignedDelta(delta) {
+      const n = +Number(delta || 0).toFixed(2);
+      if (n > 0) return `+${n.toFixed(2)}`;
+      if (n < 0) return n.toFixed(2);
+      return '0.00';
+    }
+
+    function generateMarkdownAuditReport() {
+      const now = new Date();
+      const isoStamp = now.toISOString();
+      const nodes = state.graph.nodes;
+      const edges = state.graph.edges;
+
+      const quarantined = edges.filter(isEdgeQuarantined);
+      const elevated = edges.filter(e => e.status === 'elevated');
+      const resolved = edges.filter(e => e.status === 'resolved');
+      const standardActive = edges.filter(e => !isEdgeQuarantined(e) && e.status !== 'elevated' && e.status !== 'resolved');
+
+      const meanK = edges.length
+        ? (edges.reduce((acc, e) => acc + clamp01(e.friction), 0) / edges.length)
+        : 0;
+
+      const settled = [...elevated, ...resolved];
+      let netDeltaK = 0;
+      for (const e of settled) {
+        const orig = e.originalFriction !== undefined ? clamp01(e.originalFriction) : clamp01(e.friction);
+        netDeltaK += (clamp01(e.friction) - orig);
+      }
+
+      const tierCounts = { confirmed: 0, observed: 0, inferred: 0 };
+      for (const n of nodes) {
+        const t = TIERS.includes(n.tier) ? n.tier : 'inferred';
+        tierCounts[t] += 1;
+      }
+
+      const lines = [
+        '# AROHA Relational Friction & Epistemic Audit Report',
+        '',
+        `- **Generated:** ${isoStamp}`,
+        `- **Quarantine Gate Threshold:** \`K >= 0.75\` (or \`type = contradicts\`)`,
+        `- **Graph Totals:** ${nodes.length} concept nodes (${tierCounts.confirmed} confirmed, ${tierCounts.observed} observed, ${tierCounts.inferred} inferred) · ${edges.length} relationship edges`,
+        `- **Mean Graph Friction K:** \`${meanK.toFixed(2)}\``,
+        `- **Net Settled Friction Shift (ΔK across ${settled.length} elevated/resolved links):** \`${formatSignedDelta(netDeltaK)}\``,
+        '',
+        '## Summary Ledger',
+        '',
+        '| Bucket | Count | Criteria |',
+        '| :--- | :---: | :--- |',
+        `| **Quarantined / High Friction** | ${quarantined.length} | Active \`status = quarantined\`, \`type = contradicts\`, or \`K >= 0.75\` |`,
+        `| **Elevated (Confirmed)** | ${elevated.length} | Promoted to confirmed state with reduced friction \`K\` |`,
+        `| **Resolved (Reclassified)** | ${resolved.length} | Reclassified relationship type and lowered \`K < 0.75\` |`,
+        `| **Standard Active** | ${standardActive.length} | Baseline coherent links (\`K < 0.75\`) |`,
+        '',
+        '---',
+        '',
+        `## 1. Active Quarantined & High-Friction Links (${quarantined.length})`,
+        ''
+      ];
+
+      if (!quarantined.length) {
+        lines.push('_No active quarantined or high-friction links._', '');
+      } else {
+        lines.push(
+          '| Source Node | Target Node | Type | Current K | Excess Over 0.75 | Rationale |',
+          '| :--- | :--- | :--- | :---: | :---: | :--- |'
+        );
+        for (const e of quarantined) {
+          const a = getNode(e.source);
+          const b = getNode(e.target);
+          const curK = clamp01(e.friction);
+          const excess = formatSignedDelta(curK - 0.75);
+          lines.push(
+            `| ${escapeMdCell(a ? a.title : e.source)} | ${escapeMdCell(b ? b.title : e.target)} | \`${escapeMdCell(e.type)}\` | \`${curK.toFixed(2)}\` | \`${excess}\` | ${escapeMdCell(e.rationale)} |`
+          );
+        }
+        lines.push('');
+      }
+
+      lines.push(
+        `## 2. Elevated Links — Confirmed State (${elevated.length})`,
+        ''
+      );
+
+      if (!elevated.length) {
+        lines.push('_No elevated links recorded yet._', '');
+      } else {
+        lines.push(
+          '| Source Node | Target Node | Type | Original K | Current K | Friction ΔK | Audit Note |',
+          '| :--- | :--- | :--- | :---: | :---: | :---: | :--- |'
+        );
+        for (const e of elevated) {
+          const a = getNode(e.source);
+          const b = getNode(e.target);
+          const curK = clamp01(e.friction);
+          const origK = e.originalFriction !== undefined ? clamp01(e.originalFriction) : curK;
+          const deltaK = formatSignedDelta(curK - origK);
+          lines.push(
+            `| ${escapeMdCell(a ? a.title : e.source)} | ${escapeMdCell(b ? b.title : e.target)} | \`${escapeMdCell(e.type)}\` | \`${origK.toFixed(2)}\` | \`${curK.toFixed(2)}\` | \`${deltaK}\` | ${escapeMdCell(e.resolutionNote || e.rationale)} |`
+          );
+        }
+        lines.push('');
+      }
+
+      lines.push(
+        `## 3. Resolved Links — Reclassified & Settled (${resolved.length})`,
+        ''
+      );
+
+      if (!resolved.length) {
+        lines.push('_No resolved links recorded yet._', '');
+      } else {
+        lines.push(
+          '| Source Node | Target Node | Type Transition | Original K | Current K | Friction ΔK | Resolution Note |',
+          '| :--- | :--- | :--- | :---: | :---: | :---: | :--- |'
+        );
+        for (const e of resolved) {
+          const a = getNode(e.source);
+          const b = getNode(e.target);
+          const curK = clamp01(e.friction);
+          const origK = e.originalFriction !== undefined ? clamp01(e.originalFriction) : curK;
+          const deltaK = formatSignedDelta(curK - origK);
+          const typeTransition = (e.originalType && e.originalType !== e.type)
+            ? `\`${e.originalType}\` → \`${e.type}\``
+            : `\`${e.type}\``;
+          lines.push(
+            `| ${escapeMdCell(a ? a.title : e.source)} | ${escapeMdCell(b ? b.title : e.target)} | ${typeTransition} | \`${origK.toFixed(2)}\` | \`${curK.toFixed(2)}\` | \`${deltaK}\` | ${escapeMdCell(e.resolutionNote || e.rationale)} |`
+          );
+        }
+        lines.push('');
+      }
+
+      lines.push(
+        '## 4. Concept Node Epistemic Inventory',
+        '',
+        '| Node Title | Domain | Epistemic Tier | Motifs |',
+        '| :--- | :--- | :--- | :--- |'
+      );
+      for (const n of nodes) {
+        lines.push(
+          `| ${escapeMdCell(n.title)} | ${escapeMdCell(n.domain)} | \`${escapeMdCell(n.tier)}\` | ${escapeMdCell((n.motifs || []).join(', '))} |`
+        );
+      }
+      lines.push('');
+
+      return lines.join('\n');
+    }
+
+    function downloadMarkdownAuditReport() {
+      const md = generateMarkdownAuditReport();
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const filename = `aroha_friction_audit_${dateStr}.md`;
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showStatus(`Exported Markdown audit report (${filename}).`);
+    }
+
+    async function copyMarkdownAuditReport() {
+      const md = generateMarkdownAuditReport();
+      try {
+        await navigator.clipboard.writeText(md);
+        showStatus('Copied Markdown audit report to clipboard.');
+      } catch (_) {
+        showStatus('Clipboard blocked; use Export Audit (.md) to download the file.', true);
+      }
+    }
+
+    /* ========================================================================
+       PASTE NOTES EXTRACTOR (CANDIDATE NODES, MOTIFS & FRICTION LINKS)
+    ======================================================================== */
+    const DOMAIN_KEYWORDS = {
+      'Observer/Datum': [
+        'observer', 'datum', '36.6', 'baseline', 'quarantine', 'handshake',
+        'epistemic', 'tier', 'resistor', 'zero-point', 'zero point', 'telemetry',
+        'container', 'ledger', 'grounding', 'tangata whenua', 'sovereign'
+      ],
+      'Harmonic/Resonator': [
+        'hz', 'frequency', 'chladni', 'schumann', 'resonator', 'harmonic',
+        'octave', 'oscillator', 'binaural', 'midi', 'wave', 'nodal', 'acoustic',
+        'dsp', '408.3', '432', '108', '216', 'crystal', 'piezoelectric', 'overtone'
+      ],
+      'Maramataka/Starmap': [
+        'maramataka', 'lunar', 'moon', 'starmap', 'zodiac', 'astrology',
+        'tarot', 'numerology', 'celestial', '84-node', 'cycle', 'orbit',
+        'sky', 'season', 'transit', 'constellation', 'sun', 'star'
+      ],
+      'Knot/Language': [
+        'knot', 'unknot', 'palindrome', 'homophone', 'negation', 'wordplay',
+        'denote', 'topology', 'loop', 'inversion', 'ruru', 'ori', 'paradox',
+        'opposite', 'language', 'symbol', 'semantic', 'morph'
+      ]
+    };
+
+    const KNOWN_MOTIFS = [
+      'reference', 'observer', 'datum', 'baseline', 'grounding', 'resistor',
+      'frequency', 'resonance', 'phase', 'interference', 'filter', 'boundary',
+      'friction', 'quarantine', 'cycle', 'time', 'transition', 'mapping',
+      'coordinates', 'alignment', 'loop', 'negation', 'reversal', 'emergence',
+      'scale', 'symmetry', 'harmony', 'overtone', 'telemetry'
+    ];
+
+    const STOP_WORDS = new Set([
+      'the', 'and', 'for', 'that', 'this', 'with', 'from', 'into', 'are', 'was',
+      'were', 'been', 'being', 'have', 'has', 'had', 'does', 'did', 'will', 'would',
+      'could', 'should', 'can', 'may', 'might', 'must', 'about', 'above', 'after',
+      'again', 'all', 'also', 'any', 'because', 'before', 'between', 'both', 'but',
+      'each', 'even', 'every', 'for', 'how', 'its', 'just', 'like', 'more', 'most',
+      'not', 'now', 'only', 'other', 'out', 'over', 'same', 'some', 'such', 'than',
+      'their', 'them', 'then', 'there', 'these', 'they', 'through', 'under', 'until',
+      'very', 'what', 'when', 'where', 'which', 'while', 'who', 'why', 'you', 'your',
+      'user', 'gemini', 'assistant', 'system', 'note', 'notes', 'using', 'used'
+    ]);
+
+    function classifyDomain(text) {
+      const lower = text.toLowerCase();
+      let bestDomain = 'Observer/Datum';
+      let bestHits = -1;
+      for (const [domain, words] of Object.entries(DOMAIN_KEYWORDS)) {
+        let hits = 0;
+        for (const w of words) {
+          if (lower.includes(w)) hits += 1;
+        }
+        if (hits > bestHits) {
+          bestHits = hits;
+          bestDomain = domain;
+        }
+      }
+      return bestDomain;
+    }
+
+    function classifyEpistemicTier(text) {
+      const lower = text.toLowerCase();
+      if (/\b(confirmed|verified|invariant|locked|axiom|established|tier 3)\b/.test(lower)) {
+        return 'confirmed';
+      }
+      if (/\b(measured|observed|empirical|logged|sensor|recorded|hardware|hz|36\.6|tier 1)\b/.test(lower)) {
+        return 'observed';
+      }
+      return 'inferred';
+    }
+
+    function extractMotifsFromText(text) {
+      const lower = text.toLowerCase();
+      const found = [];
+      for (const m of KNOWN_MOTIFS) {
+        if (lower.includes(m) && !found.includes(m)) {
+          found.push(m);
+        }
+        if (found.length >= 5) break;
+      }
+      if (found.length < 3) {
+        const tokens = lower.replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(w => w.length >= 4 && !STOP_WORDS.has(w));
+        const counts = new Map();
+        for (const t of tokens) counts.set(t, (counts.get(t) || 0) + 1);
+        const top = Array.from(counts.entries())
+          .sort((a, b) => b[1] - a[1])
+          .map(([w]) => w);
+        for (const w of top) {
+          if (!found.includes(w)) found.push(w);
+          if (found.length >= 4) break;
+        }
+      }
+      return found.length ? found : ['concept', 'note'];
+    }
+
+    function inferEdgeSemantics(text, sharedMotifs) {
+      const lower = text.toLowerCase();
+      if (/\b(contradict\w*|conflict\w*|tension|versus|vs\.?|however|unverified|quarantine\w*|clash\w*|mismatch\w*|incompatible|debated|anecdotal|friction|noise|chaos)\b/.test(lower)) {
+        const kMatch = lower.match(/k\s*[=>]\s*(0?\.\d+|1\.0)/);
+        const kVal = kMatch ? Math.max(0.75, clamp01(parseFloat(kMatch[1]))) : 0.82;
+        return {
+          type: 'contradicts',
+          friction: kVal,
+          weight: 0.8,
+          reasonCue: 'conflict/high-friction cue detected in note text'
+        };
+      }
+      if (/\b(invert\w*|opposite\w*|revers\w*|palindrome\w*|negat\w*|flip\w*|loop\w*|knot\w*|closure|3\s*-\s*1\s*=\s*1|1\s*\+\s*1\s*=\s*3|paradox)\b/.test(lower)) {
+        return {
+          type: 'inverts_or_closes',
+          friction: 0.25,
+          weight: 0.8,
+          reasonCue: 'inversion/loop-closure cue detected'
+        };
+      }
+      if (/\b(cycle\w*|lunar|maramataka|phase\w*|over time|periodic|schedule|window\w*|transit\w*|orbit\w*)\b/.test(lower)) {
+        return {
+          type: 'modulates_over_time',
+          friction: 0.2,
+          weight: 0.8,
+          reasonCue: 'cyclic/phase modulation cue detected'
+        };
+      }
+      if (/\b(anchor\w*|measure\w*|datum|baseline|ground\w*|calibrat\w*|reference|resistor|36\.6|7\.83)\b/.test(lower)) {
+        return {
+          type: 'anchors_and_measures',
+          friction: 0.15,
+          weight: 0.85,
+          reasonCue: 'anchor/reference measurement cue detected'
+        };
+      }
+      return {
+        type: 'mirrors_mechanism',
+        friction: 0.22,
+        weight: Math.min(0.9, +(0.6 + sharedMotifs.length * 0.08).toFixed(2)),
+        reasonCue: sharedMotifs.length ? `shared motifs (${sharedMotifs.join(', ')})` : 'structural parallel in pasted text'
+      };
+    }
+
+    function parseNotebookNotesToCandidates(rawText) {
+      const cleanedLines = rawText
+        .replace(/\r\n/g, '\n')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(l => l && !/^[-=]{3,}$/.test(l) && !/^\*\*Timestamp\*\*/i.test(l));
+
+      const sections = [];
+      let current = null;
+
+      for (const line of cleanedLines) {
+        const strippedSpeaker = line.replace(/^\*\*(User|Gemini|Assistant|System)\*\*\s*:\s*/i, '').trim();
+        if (!strippedSpeaker) continue;
+
+        const headingMatch = strippedSpeaker.match(/^#{1,6}\s+(.+)$/);
+        const boldBulletMatch = strippedSpeaker.match(/^(?:[-*•]|\d+[.)])\s+\*\*([^*]{3,75})\*\*\s*[:—–-]?\s*(.*)$/);
+        const plainBulletMatch = strippedSpeaker.match(/^(?:[-*•]|\d+[.)])\s+(.+)$/);
+
+        if (headingMatch) {
+          if (current && (current.title || current.body.length)) sections.push(current);
+          current = { title: headingMatch[1].replace(/[*#`]/g, '').trim(), body: [] };
+        } else if (boldBulletMatch) {
+          if (current && (current.title || current.body.length)) sections.push(current);
+          current = {
+            title: boldBulletMatch[1].replace(/[*#`]/g, '').trim(),
+            body: boldBulletMatch[2] ? [boldBulletMatch[2].trim()] : []
+          };
+        } else if (plainBulletMatch && (!current || current.body.length >= 2)) {
+          if (current && (current.title || current.body.length)) sections.push(current);
+          const text = plainBulletMatch[1].trim();
+          const colonIdx = text.indexOf(':');
+          if (colonIdx > 3 && colonIdx < 64) {
+            current = {
+              title: text.slice(0, colonIdx).replace(/[*#`]/g, '').trim(),
+              body: [text.slice(colonIdx + 1).trim()]
+            };
+          } else {
+            const words = text.split(/\s+/);
+            current = {
+              title: words.slice(0, 6).join(' ').replace(/[,:;.*#`]+$/, ''),
+              body: [text]
+            };
+          }
+        } else {
+          if (!current) {
+            const firstSentence = strippedSpeaker.split(/(?<=[.!?])\s+/)[0] || strippedSpeaker;
+            const words = firstSentence.split(/\s+/);
+            current = {
+              title: words.slice(0, 6).join(' ').replace(/[,:;.*#`]+$/, ''),
+              body: [strippedSpeaker]
+            };
+          } else {
+            current.body.push(strippedSpeaker);
+          }
+        }
+      }
+      if (current && (current.title || current.body.length)) sections.push(current);
+
+      const candidateNodes = [];
+      const seenTitles = new Set();
+
+      for (let i = 0; i < sections.length && candidateNodes.length < 8; i += 1) {
+        const sec = sections[i];
+        const title = (sec.title || `Concept ${i + 1}`).slice(0, 72).trim();
+        const normTitle = title.toLowerCase();
+        if (!title || title.length < 3 || seenTitles.has(normTitle)) continue;
+        seenTitles.add(normTitle);
+
+        const summary = sec.body.join(' ').trim() || title;
+        const combined = `${title} ${summary}`;
+        const existingMatch = state.graph.nodes.find(
+          n => n.title.toLowerCase() === normTitle || normTitle.includes(n.title.toLowerCase())
+        );
+
+        candidateNodes.push({
+          tempId: `cand-node-${i}-${Date.now().toString(36)}`,
+          checked: true,
+          title,
+          domain: classifyDomain(combined),
+          tier: classifyEpistemicTier(combined),
+          motifs: extractMotifsFromText(combined),
+          summary: summary.slice(0, 320),
+          existingNodeId: existingMatch ? existingMatch.id : null,
+          existingNodeTitle: existingMatch ? existingMatch.title : null
+        });
+      }
+
+      const candidateEdges = [];
+      const edgePairKeys = new Set();
+
+      for (const cn of candidateNodes) {
+        const cnMotifSet = new Set(cn.motifs);
+        let bestExisting = null;
+        let bestOverlap = [];
+
+        for (const ex of state.graph.nodes) {
+          if (cn.existingNodeId && ex.id === cn.existingNodeId) continue;
+          const overlap = (ex.motifs || []).filter(m => cnMotifSet.has(m));
+          if (overlap.length > bestOverlap.length) {
+            bestOverlap = overlap;
+            bestExisting = ex;
+          }
+        }
+
+        if (bestExisting && bestOverlap.length >= 1) {
+          const pairKey = `${cn.tempId}::${bestExisting.id}`;
+          if (!edgePairKeys.has(pairKey)) {
+            edgePairKeys.add(pairKey);
+            const sem = inferEdgeSemantics(`${cn.title} ${cn.summary}`, bestOverlap);
+            candidateEdges.push({
+              tempId: `cand-edge-ex-${candidateEdges.length}-${Date.now().toString(36)}`,
+              checked: true,
+              sourceRef: cn.tempId,
+              sourceLabel: cn.title,
+              targetRef: `existing:${bestExisting.id}`,
+              targetLabel: bestExisting.title,
+              type: sem.type,
+              weight: sem.weight,
+              friction: sem.friction,
+              rationale: `Extracted link (${sem.reasonCue}) connecting "${cn.title}" with "${bestExisting.title}".`
+            });
+          }
+        }
+      }
+
+      for (let i = 0; i < candidateNodes.length; i += 1) {
+        for (let j = i + 1; j < candidateNodes.length; j += 1) {
+          const a = candidateNodes[i];
+          const b = candidateNodes[j];
+          const setA = new Set(a.motifs);
+          const overlap = b.motifs.filter(m => setA.has(m));
+          const combined = `${a.title} ${a.summary} ${b.title} ${b.summary}`;
+          const sem = inferEdgeSemantics(combined, overlap);
+
+          if (overlap.length >= 1 || sem.type === 'contradicts') {
+            const pairKey = `${a.tempId}::${b.tempId}`;
+            if (edgePairKeys.has(pairKey)) continue;
+            edgePairKeys.add(pairKey);
+            candidateEdges.push({
+              tempId: `cand-edge-in-${candidateEdges.length}-${Date.now().toString(36)}`,
+              checked: true,
+              sourceRef: a.tempId,
+              sourceLabel: a.title,
+              targetRef: b.tempId,
+              targetLabel: b.title,
+              type: sem.type,
+              weight: sem.weight,
+              friction: sem.friction,
+              rationale: `Extracted from pasted notes (${sem.reasonCue}).`
+            });
+          }
+        }
+      }
+
+      return { nodes: candidateNodes, edges: candidateEdges };
+    }
+
+    function renderImporterPreview() {
+      const area = document.getElementById('importerPreviewArea');
+      const draft = state.importerDraft;
+      if (!draft) {
+        area.innerHTML = '';
+        return;
+      }
+
+      if (!draft.nodes.length) {
+        area.innerHTML = '<div class="importer-preview"><div class="empty">No distinct candidate concepts detected. Try pasting headings, bullets, or multi-sentence notes.</div></div>';
+        return;
+      }
+
+      const checkedNodeCount = draft.nodes.filter(n => n.checked).length;
+      const checkedEdgeCount = draft.edges.filter(e => e.checked).length;
+
+      area.innerHTML = `
+        <div class="importer-preview">
+          <div class="cand-section-title">Candidate Nodes (${checkedNodeCount}/${draft.nodes.length} selected)</div>
+          ${draft.nodes.map((n, idx) => `
+            <div class="cand-item">
+              <div class="cand-top">
+                <input type="checkbox" class="cand-node-check" data-idx="${idx}" ${n.checked ? 'checked' : ''} />
+                <input type="text" class="cand-node-title" data-idx="${idx}" value="${escapeHtml(n.title)}" />
+              </div>
+              <div class="cand-mini-grid">
+                <select class="cand-node-domain" data-idx="${idx}">
+                  ${DOMAINS.map(d => `<option value="${escapeHtml(d)}" ${d === n.domain ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+                </select>
+                <select class="cand-node-tier" data-idx="${idx}">
+                  ${TIERS.map(t => `<option value="${t}" ${t === n.tier ? 'selected' : ''}>${t}</option>`).join('')}
+                </select>
+              </div>
+              <div class="meta-row">
+                ${n.existingNodeId
+                  ? `<span class="pill confirmed">merges with: ${escapeHtml(truncate(n.existingNodeTitle, 22))}</span>`
+                  : '<span class="pill observed">new node</span>'}
+                <span>motifs: ${escapeHtml(n.motifs.join(', '))}</span>
+              </div>
+            </div>
+          `).join('')}
+
+          ${draft.edges.length ? `
+            <div class="cand-section-title" style="margin-top:4px;">Candidate Links &amp; Friction (${checkedEdgeCount}/${draft.edges.length} selected)</div>
+            ${draft.edges.map((e, idx) => {
+              const isHighFriction = e.type === 'contradicts' || Number(e.friction) >= 0.75;
+              return `
+                <div class="cand-item ${isHighFriction ? 'cand-conflict' : ''}">
+                  <div class="cand-top">
+                    <input type="checkbox" class="cand-edge-check" data-idx="${idx}" ${e.checked ? 'checked' : ''} />
+                    <span style="font-size:0.78rem; font-weight:600;">${escapeHtml(truncate(e.sourceLabel, 20))} ↔ ${escapeHtml(truncate(e.targetLabel, 20))}</span>
+                  </div>
+                  <div class="cand-mini-grid">
+                    <select class="cand-edge-type" data-idx="${idx}">
+                      ${REL_TYPES.map(t => `<option value="${t}" ${t === e.type ? 'selected' : ''}>${t}</option>`).join('')}
+                    </select>
+                    <input type="number" class="cand-edge-k" data-idx="${idx}" min="0" max="1" step="0.05" value="${Number(e.friction).toFixed(2)}" title="Friction K (0.0 - 1.0)" />
+                  </div>
+                  <div class="cand-rationale">${escapeHtml(e.rationale)}</div>
+                </div>
+              `;
+            }).join('')}
+          ` : ''}
+
+          <div class="action-row" style="margin-top:4px;">
+            <button type="button" id="commitImportedCandidatesBtn" class="sm ok-btn">Import Selected to Graph</button>
+            <button type="button" id="dismissDraftBtn" class="sm">Dismiss</button>
+          </div>
+        </div>
+      `;
+
+      area.querySelectorAll('.cand-node-check').forEach(cb => {
+        cb.addEventListener('change', () => {
+          draft.nodes[Number(cb.dataset.idx)].checked = cb.checked;
+          renderImporterPreview();
+        });
+      });
+      area.querySelectorAll('.cand-node-title').forEach(inp => {
+        inp.addEventListener('input', () => {
+          draft.nodes[Number(inp.dataset.idx)].title = inp.value;
+        });
+      });
+      area.querySelectorAll('.cand-node-domain').forEach(sel => {
+        sel.addEventListener('change', () => {
+          draft.nodes[Number(sel.dataset.idx)].domain = sel.value;
+        });
+      });
+      area.querySelectorAll('.cand-node-tier').forEach(sel => {
+        sel.addEventListener('change', () => {
+          draft.nodes[Number(sel.dataset.idx)].tier = sel.value;
+        });
+      });
+
+      area.querySelectorAll('.cand-edge-check').forEach(cb => {
+        cb.addEventListener('change', () => {
+          draft.edges[Number(cb.dataset.idx)].checked = cb.checked;
+          renderImporterPreview();
+        });
+      });
+      area.querySelectorAll('.cand-edge-type').forEach(sel => {
+        sel.addEventListener('change', () => {
+          draft.edges[Number(sel.dataset.idx)].type = sel.value;
+          renderImporterPreview();
+        });
+      });
+      area.querySelectorAll('.cand-edge-k').forEach(inp => {
+        inp.addEventListener('change', () => {
+          draft.edges[Number(inp.dataset.idx)].friction = clamp01(inp.value);
+          renderImporterPreview();
+        });
+      });
+
+      area.querySelector('#dismissDraftBtn')?.addEventListener('click', () => {
+        state.importerDraft = null;
+        renderImporterPreview();
+      });
+
+      area.querySelector('#commitImportedCandidatesBtn')?.addEventListener('click', commitImportedCandidates);
+    }
+
+    function commitImportedCandidates() {
+      const draft = state.importerDraft;
+      if (!draft) return;
+
+      const resolvedIdMap = new Map();
+      let addedNodes = 0;
+      let mergedNodes = 0;
+      let firstImportedNodeId = null;
+
+      for (const cn of draft.nodes) {
+        if (!cn.checked) continue;
+        const cleanTitle = (cn.title || '').trim();
+        if (!cleanTitle) continue;
+
+        if (cn.existingNodeId && getNode(cn.existingNodeId)) {
+          const existing = getNode(cn.existingNodeId);
+          const mergedMotifs = Array.from(new Set([...(existing.motifs || []), ...(cn.motifs || [])]));
+          existing.motifs = mergedMotifs;
+          resolvedIdMap.set(cn.tempId, existing.id);
+          if (!firstImportedNodeId) firstImportedNodeId = existing.id;
+          mergedNodes += 1;
+        } else {
+          const newId = cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+          state.graph.nodes.push({
+            id: newId,
+            title: cleanTitle,
+            domain: cn.domain,
+            tier: cn.tier,
+            motifs: cn.motifs || [],
+            summary: cn.summary || ''
+          });
+          resolvedIdMap.set(cn.tempId, newId);
+          if (!firstImportedNodeId) firstImportedNodeId = newId;
+          addedNodes += 1;
+        }
+      }
+
+      let addedEdges = 0;
+      let quarantinedEdges = 0;
+
+      for (const ce of draft.edges) {
+        if (!ce.checked) continue;
+        const srcId = resolvedIdMap.get(ce.sourceRef);
+        const dstId = ce.targetRef.startsWith('existing:')
+          ? ce.targetRef.slice('existing:'.length)
+          : resolvedIdMap.get(ce.targetRef);
+
+        if (!srcId || !dstId || srcId === dstId) continue;
+        if (!getNode(srcId) || !getNode(dstId)) continue;
+
+        const friction = clamp01(ce.friction);
+        const isQ = ce.type === 'contradicts' || friction >= 0.75;
+        state.graph.edges.push({
+          id: 'edge-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+          source: srcId,
+          target: dstId,
+          type: ce.type,
+          weight: Math.max(0.1, clamp01(ce.weight || 0.75)),
+          friction,
+          status: isQ ? 'quarantined' : 'active',
+          rationale: ce.rationale,
+          resolutionNote: ''
+        });
+        addedEdges += 1;
+        if (isQ) quarantinedEdges += 1;
+      }
+
+      if (firstImportedNodeId) {
+        state.selectedNodeId = firstImportedNodeId;
+        state.relFilter = 'ALL';
+      }
+
+      state.importerDraft = null;
+      clearInlineModes();
+      saveGraph();
+      renderAll('notes_imported');
+      renderImporterPreview();
+      showStatus(
+        `Imported ${addedNodes} new node(s), merged ${mergedNodes}, added ${addedEdges} link(s)` +
+        (quarantinedEdges ? ` (${quarantinedEdges} routed to Quarantine).` : '.')
+      );
+    }
+
+    /* ========================================================================
+       BROADCASTCHANNEL LIVE BRIDGE TO CHLADNI_LIVE.HTML
+    ======================================================================== */
+    const bridgeEngine = {
+      enabled: true,
+      primaryChannel: null,
+      chladniChannel: null,
+      seq: 0
+    };
+
+    function initBridgeChannels() {
+      const dot = document.getElementById('bridgeDot');
+      if (typeof BroadcastChannel === 'undefined') {
+        dot.className = 'bridge-dot error';
+        document.getElementById('bridgeTelemetry').textContent = 'BroadcastChannel unavailable in this browser context';
+        return;
+      }
+      bridgeEngine.primaryChannel = new BroadcastChannel('aroha_relational_bridge_v1');
+      bridgeEngine.chladniChannel = new BroadcastChannel('aroha_chord_chladni_v1');
+      dot.className = 'bridge-dot connected';
+    }
+
+    function broadcastBridgeState(reason = 'state_sync') {
+      if (!bridgeEngine.enabled) return;
+      const node = getNode(state.selectedNodeId);
+      if (!node) return;
+
+      const m = computeAudioMetrics();
+      const beatOffset = +(m.meanK * 28).toFixed(2);
+      const frictionFreq = +(m.f0 * m.ratio + beatOffset).toFixed(2);
+
+      const leadItem = state.hoveredItem || state.plottedItems[0] || null;
+      const dominantType = leadItem ? leadItem.edge.type : 'anchors_and_measures';
+      const dominantMeta = REL_META[dominantType] || REL_META.anchors_and_measures;
+
+      bridgeEngine.seq += 1;
+      const payload = {
+        schema: 'aroha_relational_bridge_v1',
+        sourceApp: 'relational_explorer',
+        seq: bridgeEngine.seq,
+        timestamp: Date.now(),
+        event: reason,
+        node: {
+          id: node.id,
+          title: node.title,
+          domain: node.domain,
+          tier: node.tier,
+          motifs: node.motifs || []
+        },
+        audio: {
+          enabled: audioEngine.enabled,
+          carrierHz: m.f0,
+          frictionHz: frictionFreq,
+          beatHz: beatOffset,
+          ratio: +m.ratio.toFixed(4),
+          gain: +audioEngine.volume.toFixed(2)
+        },
+        friction: {
+          meanK: m.meanK,
+          maxK: m.maxK,
+          quarantined: m.quarantined,
+          activeCount: state.plottedItems.length
+        },
+        state: {
+          phaseLocked: state.phaseLocked,
+          relFilter: state.relFilter,
+          dominantRelType: dominantType,
+          colorHex: dominantMeta.color,
+          hueDeg: dominantMeta.hue
+        }
+      };
+
+      const chladniCompatPayload = {
+        type: 'AROHA_RELATIONAL_SYNC',
+        source: 'relational_explorer',
+        timestamp: payload.timestamp,
+        event: reason,
+        nodeId: node.id,
+        nodeTitle: node.title,
+        carrierHz: m.f0,
+        binauralHz: beatOffset,
+        frictionK: m.maxK,
+        meanFrictionK: m.meanK,
+        quarantined: m.quarantined,
+        phaseLocked: state.phaseLocked,
+        color: dominantMeta.color,
+        hue: dominantMeta.hue,
+        dominantRelType: dominantType
+      };
+
+      try {
+        bridgeEngine.primaryChannel?.postMessage(payload);
+        bridgeEngine.chladniChannel?.postMessage(chladniCompatPayload);
+        localStorage.setItem(BRIDGE_STORAGE_KEY, JSON.stringify(payload));
+      } catch (_) {}
+
+      const tel = document.getElementById('bridgeTelemetry');
+      if (tel) {
+        tel.innerHTML = `
+          <span>TX #${bridgeEngine.seq} [<strong>${escapeHtml(reason)}</strong>] · f0=<strong>${m.f0}Hz</strong> · maxK=<strong>${m.maxK.toFixed(2)}</strong> · Lock=<strong>${state.phaseLocked ? 'ON' : 'OFF'}</strong></span>
+        `;
+      }
+    }
+
+    function getChladniReceiverSnippet() {
+      return [
+        '<script>',
+        '(() => {',
+        "  const ch = new BroadcastChannel('aroha_relational_bridge_v1');",
+        '  ch.onmessage = (ev) => {',
+        '    const msg = ev.data;',
+        "    if (!msg || msg.schema !== 'aroha_relational_bridge_v1') return;",
+        '    window.__arohaRelationalState = msg;',
+        '    if (typeof window.arohaApplyRelationalSync === "function") {',
+        '      window.arohaApplyRelationalSync(msg);',
+        '    }',
+        "    window.dispatchEvent(new CustomEvent('aroha:relational-sync', { detail: msg }));",
+        '  };',
+        '})();',
+        '<\/script>'
+      ].join('\n');
+    }
+
+    /* ========================================================================
+       WEB AUDIO FRICTION-K SYNTHESIS ENGINE
+    ======================================================================== */
+    const audioEngine = {
+      ctx: null,
+      enabled: false,
+      baseFreq: 216,
+      volume: 0.35,
+      masterGain: null,
+      filter: null,
+      carrierOsc: null,
+      carrierGain: null,
+      frictionOsc: null,
+      frictionGain: null,
+      overtoneOsc: null,
+      overtoneGain: null,
+      lfoOsc: null,
+      lfoGain: null
+    };
+
+    function initAudioGraph() {
+      if (audioEngine.ctx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(600, ctx.currentTime);
+      filter.Q.setValueAtTime(1.8, ctx.currentTime);
+      filter.connect(masterGain);
+      masterGain.connect(ctx.destination);
+
+      const carrierOsc = ctx.createOscillator();
+      carrierOsc.type = 'sine';
+      carrierOsc.frequency.setValueAtTime(audioEngine.baseFreq, ctx.currentTime);
+      const carrierGain = ctx.createGain();
+      carrierGain.gain.setValueAtTime(0.42, ctx.currentTime);
+      carrierOsc.connect(carrierGain);
+      carrierGain.connect(filter);
+
+      const frictionOsc = ctx.createOscillator();
+      frictionOsc.type = 'sine';
+      frictionOsc.frequency.setValueAtTime(audioEngine.baseFreq, ctx.currentTime);
+      const frictionGain = ctx.createGain();
+      frictionGain.gain.setValueAtTime(0.36, ctx.currentTime);
+      frictionOsc.connect(frictionGain);
+      frictionGain.connect(filter);
+
+      const overtoneOsc = ctx.createOscillator();
+      overtoneOsc.type = 'triangle';
+      overtoneOsc.frequency.setValueAtTime(audioEngine.baseFreq * 1.4142, ctx.currentTime);
+      const overtoneGain = ctx.createGain();
+      overtoneGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      overtoneOsc.connect(overtoneGain);
+      overtoneGain.connect(filter);
+
+      const lfoOsc = ctx.createOscillator();
+      lfoOsc.type = 'sine';
+      lfoOsc.frequency.setValueAtTime(0.5, ctx.currentTime);
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      lfoOsc.connect(lfoGain);
+      lfoGain.connect(frictionOsc.detune);
+
+      carrierOsc.start();
+      frictionOsc.start();
+      overtoneOsc.start();
+      lfoOsc.start();
+
+      audioEngine.ctx = ctx;
+      audioEngine.masterGain = masterGain;
+      audioEngine.filter = filter;
+      audioEngine.carrierOsc = carrierOsc;
+      audioEngine.carrierGain = carrierGain;
+      audioEngine.frictionOsc = frictionOsc;
+      audioEngine.frictionGain = frictionGain;
+      audioEngine.overtoneOsc = overtoneOsc;
+      audioEngine.overtoneGain = overtoneGain;
+      audioEngine.lfoOsc = lfoOsc;
+      audioEngine.lfoGain = lfoGain;
+    }
+
+    function rampParam(param, target, duration = 0.12) {
+      if (!audioEngine.ctx) return;
+      const now = audioEngine.ctx.currentTime;
+      param.cancelScheduledValues(now);
+      const current = Math.max(0.0001, param.value);
+      param.setValueAtTime(current, now);
+      param.exponentialRampToValueAtTime(Math.max(0.0001, target), now + duration);
+    }
+
+    function computeAudioMetrics() {
+      const f0 = audioEngine.baseFreq;
+      if (state.hoveredItem) {
+        const it = state.hoveredItem;
+        const k = clamp01(it.edge.friction);
+        const ratio = (it.meta && it.meta.ratio) ? it.meta.ratio : 1.0;
+        return {
+          modeLabel: `Audition: ${truncate(it.other.title, 20)}`,
+          f0,
+          meanK: k,
+          maxK: k,
+          ratio,
+          quarantined: it.isQuarantined || k >= 0.75
+        };
+      }
+
+      const items = state.plottedItems;
+      if (!items.length) {
+        return {
+          modeLabel: 'Datum Baseline (0 links)',
+          f0,
+          meanK: 0,
+          maxK: 0,
+          ratio: 1.0,
+          quarantined: false
+        };
+      }
+
+      let sumK = 0;
+      let maxK = 0;
+      let weightedRatio = 0;
+      let weightSum = 0;
+      let quarantined = false;
+
+      for (const it of items) {
+        const k = clamp01(it.edge.friction);
+        const w = Math.max(0.1, Number(it.score) || 0.5);
+        const r = (it.meta && it.meta.ratio) ? it.meta.ratio : 1.0;
+        sumK += k;
+        if (k > maxK) maxK = k;
+        weightedRatio += r * w;
+        weightSum += w;
+        if (it.isQuarantined || k >= 0.75) quarantined = true;
+      }
+
+      return {
+        modeLabel: `${items.length} active link(s)`,
+        f0,
+        meanK: +(sumK / items.length).toFixed(2),
+        maxK: +maxK.toFixed(2),
+        ratio: weightSum > 0 ? weightedRatio / weightSum : 1.0,
+        quarantined
+      };
+    }
+
+    function updateAudioEngine() {
+      const telemetryEl = document.getElementById('audioTelemetry');
+      const m = computeAudioMetrics();
+      const beatOffset = +(m.meanK * 28).toFixed(2);
+      const frictionFreq = +(m.f0 * m.ratio + beatOffset).toFixed(2);
+
+      if (!audioEngine.enabled) {
+        telemetryEl.innerHTML = `
+          <span>Muted · Preview: f0=<strong>${m.f0}Hz</strong> → fK=<strong>${frictionFreq}Hz</strong> (Δf=${beatOffset}Hz · maxK=<strong class="${m.quarantined ? 'alert' : ''}">${m.maxK.toFixed(2)}</strong>)</span>
+        `;
+        return;
+      }
+
+      initAudioGraph();
+      if (audioEngine.ctx.state === 'suspended') {
+        audioEngine.ctx.resume();
+      }
+
+      const targetMaster = Math.max(0.0001, audioEngine.volume * 0.38);
+      rampParam(audioEngine.masterGain.gain, targetMaster, 0.12);
+      rampParam(audioEngine.carrierOsc.frequency, m.f0, 0.1);
+      rampParam(audioEngine.frictionOsc.frequency, frictionFreq, 0.12);
+
+      const cutoff = 360 + m.meanK * 2400 + (m.quarantined ? 700 : 0);
+      rampParam(audioEngine.filter.frequency, cutoff, 0.14);
+
+      const overtoneFreq = m.f0 * (1.4142 + Math.max(0, m.maxK - 0.75) * 0.35);
+      rampParam(audioEngine.overtoneOsc.frequency, overtoneFreq, 0.12);
+      const overtoneLevel = m.quarantined ? (0.14 + (m.maxK - 0.75) * 0.45) : 0.0001;
+      rampParam(audioEngine.overtoneGain.gain, overtoneLevel, 0.15);
+
+      if (state.phaseLocked) {
+        rampParam(audioEngine.lfoGain.gain, 0.0001, 0.1);
+      } else {
+        rampParam(audioEngine.lfoOsc.frequency, 0.35 + m.meanK * 2.6, 0.12);
+        rampParam(audioEngine.lfoGain.gain, 6 + m.meanK * 42, 0.12);
+      }
+
+      telemetryEl.innerHTML = `
+        <span>${escapeHtml(m.modeLabel)} · f0=<strong>${m.f0}Hz</strong> · fK=<strong>${frictionFreq}Hz</strong> (Δf=${beatOffset}Hz) · maxK=<strong class="${m.quarantined ? 'alert' : ''}">${m.maxK.toFixed(2)}${m.quarantined ? ' [QUARANTINE]' : ''}</strong></span>
+      `;
+    }
+
+    function toggleAudio() {
+      const btn = document.getElementById('audioToggleBtn');
+      if (!audioEngine.enabled) {
+        initAudioGraph();
+        if (audioEngine.ctx.state === 'suspended') {
+          audioEngine.ctx.resume();
+        }
+        audioEngine.enabled = true;
+        btn.textContent = 'Audio: ON';
+        btn.classList.add('primary');
+        updateAudioEngine();
+        broadcastBridgeState('audio_toggle');
+        showStatus(`Web Audio enabled (Carrier ${audioEngine.baseFreq} Hz mapped to friction K).`);
+      } else {
+        audioEngine.enabled = false;
+        btn.textContent = 'Audio: OFF';
+        btn.classList.remove('primary');
+        if (audioEngine.ctx && audioEngine.masterGain) {
+          rampParam(audioEngine.masterGain.gain, 0.0001, 0.1);
+        }
+        updateAudioEngine();
+        broadcastBridgeState('audio_toggle');
+        showStatus('Web Audio muted.');
+      }
+    }
+
+    function setPhaseLockState(locked) {
+      state.phaseLocked = Boolean(locked);
+      const btn = document.getElementById('phaseLockBtn');
+      btn.textContent = state.phaseLocked ? 'Phase Lock: ON' : 'Phase Lock: OFF';
+      btn.classList.toggle('primary', state.phaseLocked);
+      syncAnimationLoop();
+      updateAudioEngine();
+      broadcastBridgeState('phase_lock');
+    }
+
+    /* ========================================================================
+       M-AUDIO OXYGEN 61 WEB MIDI CC + NOTE ON ENGINE
+    ======================================================================== */
+    const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const WHITE_KEY_PCS = new Set([0, 2, 4, 5, 7, 9, 11]);
+
+    function midiNoteToName(note) {
+      const n = Math.max(0, Math.min(127, Number(note) || 0));
+      const pc = NOTE_NAMES[n % 12];
+      const oct = Math.floor(n / 12) - 1;
+      return `${pc}${oct}`;
+    }
+
+    function isWhiteKey(note) {
+      return WHITE_KEY_PCS.has(((Number(note) % 12) + 12) % 12);
+    }
+
+    function getAssignedMidiNoteForIndex(idx) {
+      const mode = midiEngine.map.noteMode;
+      const root = midiEngine.map.rootNote;
+      if (mode === 'step_only') return null;
+      if (mode === 'white_keys') {
+        let cur = root;
+        let found = 0;
+        while (cur <= 127) {
+          if (isWhiteKey(cur)) {
+            if (found === idx) return cur;
+            found += 1;
+          }
+          cur += 1;
+        }
+        return null;
+      }
+      const target = root + idx;
+      return target <= 127 ? target : null;
+    }
+
+    const midiEngine = {
+      access: null,
+      activeInputId: '',
+      map: loadMidiMap(),
+      learnTarget: null,
+      lastCcValues: {}
+    };
+
+    function saveMidiMap() {
+      localStorage.setItem(MIDI_STORAGE_KEY, JSON.stringify(midiEngine.map));
+    }
+
+    function refreshMidiBadges() {
+      document.getElementById('ccCarrierBadge').textContent = `CC ${midiEngine.map.carrierCc}`;
+      document.getElementById('ccGainBadge').textContent = `CC ${midiEngine.map.gainCc}`;
+      document.getElementById('ccPhaseBadge').textContent = `CC ${midiEngine.map.phaseLockCc}`;
+      document.getElementById('rootNoteBadge').textContent = `${midiNoteToName(midiEngine.map.rootNote)} (${midiEngine.map.rootNote})`;
+      document.getElementById('noteModeSelect').value = midiEngine.map.noteMode;
+
+      const pitchBtn = document.getElementById('keyPitchSyncBtn');
+      pitchBtn.textContent = midiEngine.map.keyPitchSync ? 'Key Pitch: ON' : 'Key Pitch: OFF';
+      pitchBtn.classList.toggle('primary', midiEngine.map.keyPitchSync);
+
+      document.querySelectorAll('.midi-learn-btn').forEach(btn => {
+        const isLearning = midiEngine.learnTarget === btn.dataset.target;
+        const idleText = btn.dataset.target === 'rootNote' ? 'Learn Key' : 'Learn';
+        btn.textContent = isLearning ? (btn.dataset.target === 'rootNote' ? 'Press Key...' : 'Move CC...') : idleText;
+        btn.classList.toggle('learning', isLearning);
+      });
+    }
+
+    function bindMidiInputPort(portId) {
+      if (!midiEngine.access) return;
+      for (const input of midiEngine.access.inputs.values()) {
+        input.onmidimessage = null;
+      }
+      midiEngine.activeInputId = '';
+      const dot = document.getElementById('midiDot');
+      const sel = document.getElementById('midiPortSelect');
+
+      const chosen = portId ? midiEngine.access.inputs.get(portId) : null;
+      if (chosen) {
+        chosen.onmidimessage = handleMidiMessage;
+        midiEngine.activeInputId = chosen.id;
+        midiEngine.map.preferredPortId = chosen.id;
+        saveMidiMap();
+        sel.value = chosen.id;
+        dot.className = 'midi-dot connected';
+      } else {
+        dot.className = 'midi-dot';
+      }
+    }
+
+    function refreshMidiPorts() {
+      const sel = document.getElementById('midiPortSelect');
+      const dot = document.getElementById('midiDot');
+      if (!midiEngine.access) return;
+
+      const inputs = Array.from(midiEngine.access.inputs.values());
+      if (!inputs.length) {
+        sel.innerHTML = '<option value="">No MIDI devices detected</option>';
+        dot.className = 'midi-dot';
+        midiEngine.activeInputId = '';
+        return;
+      }
+
+      sel.innerHTML = inputs
+        .map(inp => `<option value="${escapeHtml(inp.id)}">${escapeHtml(inp.name || 'MIDI Input')}</option>`)
+        .join('');
+
+      let targetPort = inputs.find(i => i.id === midiEngine.activeInputId)
+        || inputs.find(i => i.id === midiEngine.map.preferredPortId)
+        || inputs.find(i => /oxygen|m-audio/i.test(i.name || ''))
+        || inputs[0];
+
+      bindMidiInputPort(targetPort.id);
+    }
+
+    function getNavigableNodes() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.graph.nodes.filter(n => {
+        if (!q) return true;
+        return (
+          n.title.toLowerCase().includes(q) ||
+          n.domain.toLowerCase().includes(q) ||
+          (n.motifs || []).some(m => m.toLowerCase().includes(q))
+        );
+      });
+      return filtered.length ? filtered : state.graph.nodes;
+    }
+
+    function stepConceptNode(delta, sourceLabel = 'MIDI Step') {
+      const list = getNavigableNodes();
+      if (!list.length) return;
+      const curIdx = list.findIndex(n => n.id === state.selectedNodeId);
+      const baseIdx = curIdx >= 0 ? curIdx : 0;
+      const nextIdx = (baseIdx + delta + list.length) % list.length;
+      const targetNode = list[nextIdx];
+      state.selectedNodeId = targetNode.id;
+      state.relFilter = 'ALL';
+      clearInlineModes();
+      renderAll('midi_note_step');
+      showStatus(`${sourceLabel} → [${nextIdx + 1}/${list.length}] ${targetNode.title}`);
+    }
+
+    function selectConceptNodeByIndex(idx, sourceLabel = 'MIDI Key') {
+      const list = state.graph.nodes;
+      if (!list.length) return;
+      const wrapped = ((idx % list.length) + list.length) % list.length;
+      const targetNode = list[wrapped];
+      state.selectedNodeId = targetNode.id;
+      state.relFilter = 'ALL';
+      clearInlineModes();
+      renderAll('midi_note_select');
+      showStatus(`${sourceLabel} → #${wrapped + 1} ${targetNode.title}`);
+    }
+
+    function cycleRelationshipFilter(sourceLabel = 'MIDI Filter') {
+      const node = getNode(state.selectedNodeId);
+      if (!node) return;
+      const relatedAll = computeRelated(node.id);
+      const types = ['ALL', ...new Set(relatedAll.map(r => r.edge.type))];
+      if (types.length <= 1) return;
+      const curIdx = types.indexOf(state.relFilter);
+      const nextType = types[(curIdx + 1) % types.length];
+      state.relFilter = nextType;
+      renderFocusView('midi_filter_cycle');
+      showStatus(`${sourceLabel} → Filter: ${nextType}`);
+    }
+
+    function maybeSyncCarrierToMidiNote(note) {
+      if (!midiEngine.map.keyPitchSync) return;
+      let freq = 432 * Math.pow(2, (note - 69) / 12);
+      while (freq < 108) freq *= 2;
+      while (freq > 432) freq /= 2;
+      const rounded = +freq.toFixed(2);
+      audioEngine.baseFreq = rounded;
+      const sel = document.getElementById('carrierSelect');
+      const customOpt = document.getElementById('midiCarrierOpt');
+      customOpt.disabled = false;
+      customOpt.value = String(rounded);
+      customOpt.textContent = `${rounded.toFixed(2)} Hz (${midiNoteToName(note)})`;
+      sel.value = String(rounded);
+      updateAudioEngine();
+    }
+
+    function handleMidiNoteOn(note) {
+      const noteLabel = `${midiNoteToName(note)} (${note})`;
+      const lastNoteEl = document.getElementById('midiLastNote');
+
+      if (midiEngine.learnTarget === 'rootNote') {
+        midiEngine.map.rootNote = note;
+        midiEngine.learnTarget = null;
+        saveMidiMap();
+        refreshMidiBadges();
+        renderNodeList();
+        lastNoteEl.textContent = `LAST KEY: ${noteLabel} → Set as Root`;
+        showStatus(`Mapped Root Key to ${noteLabel} (Node #1).`);
+        return;
+      }
+
+      const mode = midiEngine.map.noteMode;
+      const root = midiEngine.map.rootNote;
+
+      if (mode === 'step_only') {
+        const delta = note < root ? -1 : 1;
+        stepConceptNode(delta, `Key ${noteLabel} (${delta < 0 ? 'Prev' : 'Next'})`);
+        maybeSyncCarrierToMidiNote(note);
+        lastNoteEl.textContent = `LAST KEY: ${noteLabel} → ${delta < 0 ? 'Prev' : 'Next'} Node`;
+        return;
+      }
+
+      if (note === midiEngine.map.prevNote && root > midiEngine.map.nextNote) {
+        stepConceptNode(-1, `Key ${noteLabel} (Prev)`);
+        lastNoteEl.textContent = `LAST KEY: ${noteLabel} → Prev Node`;
+        return;
+      }
+      if (note === midiEngine.map.nextNote && root > midiEngine.map.nextNote) {
+        stepConceptNode(1, `Key ${noteLabel} (Next)`);
+        lastNoteEl.textContent = `LAST KEY: ${noteLabel} → Next Node`;
+        return;
+      }
+      if (note === midiEngine.map.filterNote && root > midiEngine.map.nextNote) {
+        cycleRelationshipFilter(`Key ${noteLabel}`);
+        lastNoteEl.textContent = `LAST KEY: ${noteLabel} → Filter ${state.relFilter}`;
+        return;
+      }
+
+      if (mode === 'white_keys') {
+        if (!isWhiteKey(note)) {
+          cycleRelationshipFilter(`Black Key ${noteLabel}`);
+          lastNoteEl.textContent = `LAST KEY: ${noteLabel} → Filter ${state.relFilter}`;
+          return;
+        }
+        let steps = 0;
+        if (note >= root) {
+          for (let n = root; n < note; n += 1) {
+            if (isWhiteKey(n)) steps += 1;
+          }
+        } else {
+          for (let n = root - 1; n >= note; n -= 1) {
+            if (isWhiteKey(n)) steps -= 1;
+          }
+        }
+        selectConceptNodeByIndex(steps, `Key ${noteLabel}`);
+        maybeSyncCarrierToMidiNote(note);
+        lastNoteEl.textContent = `LAST KEY: ${noteLabel} → Node #${((steps % state.graph.nodes.length) + state.graph.nodes.length) % state.graph.nodes.length + 1}`;
+        return;
+      }
+
+      const offset = note - root;
+      selectConceptNodeByIndex(offset, `Key ${noteLabel}`);
+      maybeSyncCarrierToMidiNote(note);
+      const total = state.graph.nodes.length || 1;
+      const resolvedNum = (((offset % total) + total) % total) + 1;
+      lastNoteEl.textContent = `LAST KEY: ${noteLabel} → Node #${resolvedNum}`;
+    }
+
+    function handleMidiMessage(event) {
+      const data = event.data;
+      if (!data || data.length < 3) return;
+      const status = data[0];
+      const command = status & 0xf0;
+      const d1 = data[1];
+      const d2 = data[2];
+
+      if (command === 0x90 && d2 > 0) {
+        handleMidiNoteOn(d1);
+        return;
+      }
+
+      if (command !== 0xb0) return;
+
+      const cc = d1;
+      const val = d2;
+      document.getElementById('midiLastCc').textContent = `LAST CC: ${cc} (${val})`;
+
+      if (midiEngine.learnTarget && midiEngine.learnTarget !== 'rootNote') {
+        const target = midiEngine.learnTarget;
+        if (target === 'carrier') midiEngine.map.carrierCc = cc;
+        if (target === 'gain') midiEngine.map.gainCc = cc;
+        if (target === 'phaseLock') midiEngine.map.phaseLockCc = cc;
+        midiEngine.learnTarget = null;
+        midiEngine.lastCcValues[cc] = val;
+        saveMidiMap();
+        refreshMidiBadges();
+        showStatus(`Mapped ${target} to MIDI CC ${cc}.`);
+        return;
+      }
+
+      if (cc === midiEngine.map.carrierCc) {
+        const freq = +(108 * Math.pow(4, val / 127)).toFixed(2);
+        audioEngine.baseFreq = freq;
+        const sel = document.getElementById('carrierSelect');
+        const customOpt = document.getElementById('midiCarrierOpt');
+        customOpt.disabled = false;
+        customOpt.value = String(freq);
+        customOpt.textContent = `${freq.toFixed(2)} Hz (MIDI CC ${cc})`;
+        sel.value = String(freq);
+        updateAudioEngine();
+        broadcastBridgeState('midi_carrier');
+      }
+
+      if (cc === midiEngine.map.gainCc) {
+        const pct = Math.round((val / 127) * 100);
+        document.getElementById('volumeSlider').value = String(pct);
+        document.getElementById('volumePctLabel').textContent = `${pct}%`;
+        audioEngine.volume = pct / 100;
+        updateAudioEngine();
+      }
+
+      if (cc === midiEngine.map.phaseLockCc) {
+        const prev = midiEngine.lastCcValues[cc] ?? 0;
+        if (val >= 64 && prev < 64) {
+          setPhaseLockState(!state.phaseLocked);
+          showStatus(`MIDI CC ${cc}: Phase Lock ${state.phaseLocked ? 'ON' : 'OFF'}.`);
+        }
+      }
+
+      midiEngine.lastCcValues[cc] = val;
+    }
+
+    async function initWebMidi() {
+      const sel = document.getElementById('midiPortSelect');
+      const dot = document.getElementById('midiDot');
+      refreshMidiBadges();
+
+      if (!navigator.requestMIDIAccess) {
+        sel.innerHTML = '<option value="">Web MIDI unsupported in browser</option>';
+        dot.className = 'midi-dot error';
+        return;
+      }
+
+      try {
+        const access = await navigator.requestMIDIAccess({ sysex: false });
+        midiEngine.access = access;
+        access.onstatechange = () => refreshMidiPorts();
+        refreshMidiPorts();
+      } catch (err) {
+        sel.innerHTML = '<option value="">Web MIDI permission blocked</option>';
+        dot.className = 'midi-dot error';
+      }
+    }
+
+    const SVG_CFG = {
+      w: 680,
+      h: 420,
+      cx: 340,
+      cy: 185,
+      datumY: 360,
+      rMin: 36,
+      rSpan: 124
+    };
+
+    function clamp01(val) {
+      const n = Number(val);
+      if (Number.isNaN(n)) return 0;
+      return Math.max(0, Math.min(1, +n.toFixed(2)));
+    }
+
+    function isEdgeQuarantined(edge) {
+      if (edge.status === 'elevated' || edge.status === 'resolved') return false;
+      return edge.status === 'quarantined' || edge.type === 'contradicts' || Number(edge.friction) >= 0.75;
+    }
+
+    function radiusForK(k) {
+      const clamped = clamp01(k);
+      return SVG_CFG.rMin + clamped * SVG_CFG.rSpan;
+    }
+
+    function saveGraph() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.graph));
+    }
+
+    function getNode(id) {
+      return state.graph.nodes.find(n => n.id === id);
+    }
+
+    function getEdge(id) {
+      return state.graph.edges.find(e => e.id === id);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function truncate(str, max) {
+      return str.length > max ? str.slice(0, max - 1) + '…' : str;
+    }
+
+    function showStatus(msg, isError = false) {
+      const el = document.getElementById('statusBanner');
+      el.textContent = msg;
+      el.classList.toggle('error', isError);
+      el.classList.add('visible');
+      clearTimeout(state.statusTimer);
+      state.statusTimer = setTimeout(() => el.classList.remove('visible'), 3600);
+    }
+
+    function clearInlineModes() {
+      state.editingNodeId = null;
+      state.confirmDeleteNodeId = null;
+      state.editingEdgeId = null;
+      state.resolvingEdgeId = null;
+      state.confirmDeleteEdgeId = null;
+      state.hoveredItem = null;
+    }
+
+    function computeRelated(nodeId) {
+      const origin = getNode(nodeId);
+      if (!origin) return [];
+      const originMotifs = new Set(origin.motifs || []);
+
+      const directEdges = state.graph.edges.filter(
+        e => e.source === nodeId || e.target === nodeId
+      );
+
+      const results = [];
+      for (const edge of directEdges) {
+        const otherId = edge.source === nodeId ? edge.target : edge.source;
+        const other = getNode(otherId);
+        if (!other) continue;
+        const sharedMotifs = (other.motifs || []).filter(m => originMotifs.has(m));
+        const motifBonus = Math.min(0.25, sharedMotifs.length * 0.08);
+        const score = Math.min(1, +(edge.weight * 0.75 + motifBonus).toFixed(2));
+        results.push({
+          edge,
+          other,
+          sharedMotifs,
+          score,
+          isInferredMotif: false,
+          isQuarantined: isEdgeQuarantined(edge)
+        });
+      }
+
+      const linkedIds = new Set(results.map(r => r.other.id));
+      for (const candidate of state.graph.nodes) {
+        if (candidate.id === nodeId || linkedIds.has(candidate.id)) continue;
+        const sharedMotifs = (candidate.motifs || []).filter(m => originMotifs.has(m));
+        if (sharedMotifs.length > 0) {
+          results.push({
+            edge: {
+              id: `inferred-${nodeId}-${candidate.id}`,
+              source: nodeId,
+              target: candidate.id,
+              type: 'shared_motif',
+              weight: 0.4,
+              friction: 0.3,
+              status: 'active',
+              rationale: `Shares motif overlap (${sharedMotifs.join(', ')}) without an explicit edge yet.`
+            },
+            other: candidate,
+            sharedMotifs,
+            score: +(sharedMotifs.length * 0.15).toFixed(2),
+            isInferredMotif: true,
+            isQuarantined: false
+          });
+        }
+      }
+
+      return results.sort((a, b) => b.score - a.score);
+    }
+
+    function elevateEdge(edgeId) {
+      const edge = getEdge(edgeId);
+      if (!edge) return;
+      if (edge.originalFriction === undefined) {
+        edge.originalFriction = edge.friction;
+      }
+      edge.status = 'elevated';
+      edge.friction = Math.min(edge.friction, 0.35);
+      const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      edge.resolutionNote = `Elevated to confirmed state at ${stamp} (original K=${Number(edge.originalFriction).toFixed(2)}).`;
+      state.resolvingEdgeId = null;
+      state.editingEdgeId = null;
+      saveGraph();
+      renderAll('quarantine_elevated');
+      showStatus(`Elevated link to Confirmed (K moved to ${edge.friction.toFixed(2)}).`);
+    }
+
+    function resolveEdge(edgeId, newType, newFriction, note) {
+      const edge = getEdge(edgeId);
+      if (!edge) return;
+      if (edge.originalFriction === undefined) {
+        edge.originalFriction = edge.friction;
+      }
+      if (edge.originalType === undefined) {
+        edge.originalType = edge.type;
+      }
+      edge.type = newType;
+      edge.friction = clamp01(newFriction);
+      edge.status = 'resolved';
+      const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      edge.resolutionNote = (note && note.trim())
+        ? `${note.trim()} (${stamp})`
+        : `Resolved friction at ${stamp} (original K=${Number(edge.originalFriction).toFixed(2)}).`;
+      state.resolvingEdgeId = null;
+      state.editingEdgeId = null;
+      saveGraph();
+      renderAll('quarantine_resolved');
+      showStatus(`Resolved quarantined link (${edge.type}, K=${edge.friction.toFixed(2)}).`);
+    }
+
+    function reQuarantineEdge(edgeId) {
+      const edge = getEdge(edgeId);
+      if (!edge) return;
+      edge.status = 'quarantined';
+      edge.friction = edge.originalFriction !== undefined
+        ? Math.max(0.75, clamp01(edge.originalFriction))
+        : Math.max(0.75, edge.friction);
+      if (edge.originalType) {
+        edge.type = edge.originalType;
+      }
+      edge.resolutionNote = '';
+      saveGraph();
+      renderAll('edge_requarantined');
+      showStatus(`Returned link to Quarantine (K=${edge.friction.toFixed(2)}).`);
+    }
+
+    function deleteEdge(edgeId) {
+      const before = state.graph.edges.length;
+      state.graph.edges = state.graph.edges.filter(e => e.id !== edgeId);
+      if (state.graph.edges.length !== before) {
+        if (state.editingEdgeId === edgeId) state.editingEdgeId = null;
+        if (state.resolvingEdgeId === edgeId) state.resolvingEdgeId = null;
+        if (state.confirmDeleteEdgeId === edgeId) state.confirmDeleteEdgeId = null;
+        saveGraph();
+        renderAll('edge_deleted');
+        showStatus('Deleted relationship edge.');
+      }
+    }
+
+    function deleteNode(nodeId) {
+      const target = getNode(nodeId);
+      if (!target) return;
+      state.graph.nodes = state.graph.nodes.filter(n => n.id !== nodeId);
+      state.graph.edges = state.graph.edges.filter(e => e.source !== nodeId && e.target !== nodeId);
+      if (state.selectedNodeId === nodeId) {
+        state.selectedNodeId = state.graph.nodes[0]?.id || null;
+      }
+      clearInlineModes();
+      saveGraph();
+      renderAll('node_deleted');
+      showStatus(`Deleted node "${target.title}" and its connected edges.`);
+    }
+
+    function promoteMotifEdge(sourceId, targetId, sharedMotifs) {
+      const newEdge = {
+        id: 'edge-' + Date.now(),
+        source: sourceId,
+        target: targetId,
+        type: 'mirrors_mechanism',
+        weight: 0.65,
+        friction: 0.25,
+        status: 'active',
+        rationale: `Promoted from shared motifs: ${sharedMotifs.join(', ')}.`,
+        resolutionNote: ''
+      };
+      state.graph.edges.push(newEdge);
+      state.editingEdgeId = newEdge.id;
+      saveGraph();
+      renderAll('motif_promoted');
+      showStatus('Promoted motif overlap to an explicit edge — refine details inline.');
+    }
+
+    function renderStaticSvgLayer() {
+      const g = document.getElementById('svgStatic');
+      const { cx, cy, datumY } = SVG_CFG;
+      const r25 = radiusForK(0.25);
+      const r50 = radiusForK(0.50);
+      const r75 = radiusForK(0.75);
+      const r100 = radiusForK(1.0);
+
+      g.innerHTML = `
+        <circle cx="${cx}" cy="${cy}" r="${r25}" fill="none" stroke="rgba(255,255,255,0.07)" stroke-dasharray="3,3" />
+        <circle cx="${cx}" cy="${cy}" r="${r50}" fill="none" stroke="rgba(34,211,238,0.14)" />
+        <circle cx="${cx}" cy="${cy}" r="${r75}" fill="none" stroke="rgba(239,68,68,0.55)" stroke-width="1.4" stroke-dasharray="6,4" />
+        <circle cx="${cx}" cy="${cy}" r="${r100}" fill="none" stroke="rgba(255,255,255,0.06)" />
+
+        <text x="${cx + r25 + 4}" y="${cy - 4}" fill="rgba(156,163,175,0.55)" font-family="monospace" font-size="8.5">K=0.25</text>
+        <text x="${cx + r50 + 4}" y="${cy - 4}" fill="rgba(34,211,238,0.65)" font-family="monospace" font-size="8.5">K=0.50</text>
+        <text x="${cx + r75 + 4}" y="${cy - 4}" fill="rgba(252,165,165,0.9)" font-family="monospace" font-size="8.5">K=0.75 QUARANTINE</text>
+
+        <line x1="${cx}" y1="24" x2="${cx}" y2="${cy}" stroke="rgba(34,211,238,0.55)" stroke-width="1.3" stroke-dasharray="4,4" />
+        <ellipse cx="${cx}" cy="22" rx="12" ry="7" fill="#090d16" stroke="#22d3ee" stroke-width="1.6" />
+        <circle cx="${cx}" cy="22" r="3" fill="#22d3ee" filter="url(#glowSoft)" />
+        <text x="${cx + 18}" y="25" fill="#22d3ee" font-family="monospace" font-size="9" letter-spacing="0.8">OBSERVER [12:00]</text>
+
+        <line x1="36" y1="${datumY}" x2="644" y2="${datumY}" stroke="rgba(34,211,238,0.55)" stroke-width="1.5" stroke-dasharray="7,4" />
+        <text x="40" y="${datumY + 15}" fill="rgba(34,211,238,0.75)" font-family="monospace" font-size="9" letter-spacing="1">MANIFESTED DATUM PLANE (ORTHOGRAPHIC PROJECTION &amp; COMPOSITE WAVE)</text>
+      `;
+    }
+
+    function computeSvgLayout(visibleItems) {
+      const byType = new Map();
+      for (const item of visibleItems) {
+        const t = item.edge.type;
+        if (!byType.has(t)) byType.set(t, []);
+        byType.get(t).push(item);
+      }
+
+      const positioned = [];
+      for (const [type, list] of byType.entries()) {
+        const meta = REL_META[type] || REL_META.shared_motif;
+        const [degStart, degEnd] = meta.arc;
+        list.forEach((item, idx) => {
+          const frac = list.length === 1 ? 0.5 : idx / (list.length - 1);
+          const deg = degStart + (degEnd - degStart) * frac;
+          const rad = (deg * Math.PI) / 180;
+          positioned.push({
+            ...item,
+            meta,
+            baseRad: rad,
+            baseRadius: radiusForK(item.edge.friction)
+          });
+        });
+      }
+      return positioned;
+    }
+
+    function renderSvgFrame() {
+      const waveGroup = document.getElementById('svgWave');
+      const dynGroup = document.getElementById('svgDynamic');
+      const node = getNode(state.selectedNodeId);
+      if (!node) {
+        waveGroup.innerHTML = '';
+        dynGroup.innerHTML = '';
+        return;
+      }
+
+      const { cx, cy, datumY } = SVG_CFG;
+      const items = state.plottedItems;
+
+      if (state.showWave) {
+        const pts = [];
+        const phase = state.phaseLocked ? 0 : state.tick;
+        for (let x = 40; x <= 640; x += 6) {
+          const norm = (x - 40) / 600;
+          let yOff = 0;
+          if (items.length === 0) {
+            yOff = Math.sin(norm * Math.PI * 4 + phase) * 4;
+          } else {
+            for (let i = 0; i < items.length; i++) {
+              const it = items[i];
+              const k = Number(it.edge.friction) || 0.1;
+              const amp = (2.5 + k * 9) / Math.sqrt(items.length);
+              const freq = it.meta.waveFreq * 2;
+              yOff += Math.sin(norm * Math.PI * 2 * freq + phase * (1 + k * 1.4) + i * 0.9) * amp;
+            }
+          }
+          const y = (datumY + Math.max(-22, Math.min(22, yOff))).toFixed(1);
+          pts.push(`${x},${y}`);
+        }
+        const highFriction = items.some(it => it.isQuarantined);
+        const waveColor = highFriction ? 'rgba(245,158,11,0.58)' : 'rgba(34,211,238,0.48)';
+        waveGroup.innerHTML = `<polyline points="${pts.join(' ')}" fill="none" stroke="${waveColor}" stroke-width="1.6" />`;
+      } else {
+        waveGroup.innerHTML = '';
+      }
+
+      let markup = `
+        <circle cx="${cx}" cy="${cy}" r="14" fill="rgba(34,211,238,0.14)" stroke="#22d3ee" stroke-width="1.2" />
+        <circle cx="${cx}" cy="${cy}" r="7" fill="#ffffff" filter="url(#glowSoft)" />
+        <text x="${cx}" y="${cy - 18}" text-anchor="middle" fill="#f9fafb" font-family="monospace" font-size="9.5" font-weight="bold">${escapeHtml(truncate(node.title, 28))}</text>
+      `;
+
+      items.forEach((it, idx) => {
+        const k = Number(it.edge.friction) || 0;
+        const wobble = state.phaseLocked ? 0 : Math.sin(state.tick * (1.2 + k * 2.2) + idx * 1.7) * (0.025 + k * 0.06);
+        const radWobble = state.phaseLocked ? 0 : Math.cos(state.tick * 1.5 + idx) * (k * 4);
+        const angle = it.baseRad + wobble;
+        const r = Math.max(SVG_CFG.rMin, Math.min(SVG_CFG.rMin + SVG_CFG.rSpan, it.baseRadius + radWobble));
+        const x = cx + r * Math.cos(angle);
+        const y = cy + r * Math.sin(angle);
+        const color = it.meta.color;
+        const nodeR = 5 + it.score * 4.5;
+        const isDashed = it.edge.type === 'shared_motif' || it.isQuarantined;
+        const anchor = x >= cx ? 'start' : 'end';
+        const labelX = x >= cx ? x + nodeR + 6 : x - nodeR - 6;
+        const statusTag = (it.edge.status === 'elevated' || it.edge.status === 'resolved')
+          ? ` · ${it.edge.status.toUpperCase()}`
+          : '';
+        const haloColor = it.edge.status === 'elevated' ? '#22d3ee' : (it.edge.status === 'resolved' ? '#10b981' : color);
+
+        markup += `
+          <g class="svg-node-group" data-node-id="${escapeHtml(it.other.id)}" data-item-idx="${idx}">
+            <line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"
+                  stroke="${color}" stroke-opacity="${isDashed ? '0.65' : '0.55'}"
+                  stroke-width="${(1 + it.score * 1.4).toFixed(1)}"
+                  ${isDashed ? 'stroke-dasharray="4,3"' : ''} />
+
+            <line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${datumY}"
+                  stroke="${color}" stroke-opacity="0.32" stroke-width="1.1" stroke-dasharray="2,3" />
+            <circle cx="${x.toFixed(1)}" cy="${datumY}" r="3.6" fill="${color}" />
+
+            <circle class="node-halo" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(nodeR + 5).toFixed(1)}"
+                    fill="none" stroke="${haloColor}" stroke-opacity="${statusTag ? '0.9' : '0.45'}"
+                    ${statusTag ? '' : 'stroke-dasharray="2,2"'} />
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${nodeR.toFixed(1)}"
+                    fill="${color}" filter="url(#glowSoft)" />
+
+            <text x="${labelX.toFixed(1)}" y="${(y + 2).toFixed(1)}" text-anchor="${anchor}"
+                  fill="${color}" font-family="monospace" font-size="9.5" font-weight="600">
+              ${escapeHtml(truncate(it.other.title, 22))}
+            </text>
+            <text x="${labelX.toFixed(1)}" y="${(y + 12).toFixed(1)}" text-anchor="${anchor}"
+                  fill="rgba(229,231,235,0.72)" font-family="monospace" font-size="8">
+              ${escapeHtml(it.edge.type)} · K=${k.toFixed(2)}${escapeHtml(statusTag)}
+            </text>
+          </g>
+        `;
+      });
+
+      dynGroup.innerHTML = markup;
+    }
+
+    function syncAnimationLoop() {
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+      renderSvgFrame();
+      if (!state.phaseLocked) {
+        const step = () => {
+          state.tick += 0.035;
+          renderSvgFrame();
+          state.rafId = requestAnimationFrame(step);
+        };
+        state.rafId = requestAnimationFrame(step);
+      }
+    }
+
+    function setHudDefault() {
+      const hud = document.getElementById('vizHud');
+      const count = state.plottedItems.length;
+      const quarantined = state.plottedItems.filter(i => i.isQuarantined).length;
+      hud.innerHTML = `
+        <span>Plotted: <strong>${count}</strong> related node(s) · Active quarantined: <strong>${quarantined}</strong></span>
+        <span>Click node or press Oxygen 61 key · Hover to audition K tone</span>
+      `;
+    }
+
+    function renderNodeList() {
+      const q = state.search.trim().toLowerCase();
+      const listEl = document.getElementById('nodeList');
+      const indexById = new Map(state.graph.nodes.map((n, idx) => [n.id, idx]));
+      const filtered = state.graph.nodes.filter(n => {
+        if (!q) return true;
+        return (
+          n.title.toLowerCase().includes(q) ||
+          n.domain.toLowerCase().includes(q) ||
+          (n.motifs || []).some(m => m.toLowerCase().includes(q))
+        );
+      });
+
+      listEl.innerHTML = filtered.map(n => {
+        const active = n.id === state.selectedNodeId ? 'active' : '';
+        const globalIdx = indexById.get(n.id) ?? 0;
+        const assignedMidi = getAssignedMidiNoteForIndex(globalIdx);
+        const keyBadge = assignedMidi !== null
+          ? `<span class="key-badge" title="MIDI Note ${assignedMidi}">${midiNoteToName(assignedMidi)}</span>`
+          : `<span class="key-badge">#${globalIdx + 1}</span>`;
+        return `
+          <button class="node-item ${active}" data-id="${escapeHtml(n.id)}">
+            <span class="node-title-row">
+              <span class="node-title">${escapeHtml(n.title)}</span>
+              ${keyBadge}
+            </span>
+            <span class="meta-row">
+              <span>${escapeHtml(n.domain)}</span>
+              <span class="pill ${escapeHtml(n.tier)}">${escapeHtml(n.tier)}</span>
+            </span>
+          </button>
+        `;
+      }).join('') || '<div class="empty">No matching nodes.</div>';
+
+      listEl.querySelectorAll('.node-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedNodeId = btn.dataset.id;
+          state.relFilter = 'ALL';
+          clearInlineModes();
+          renderAll('node_select');
+        });
+      });
+    }
+
+    function buildResolveFormHtml(edge) {
+      const defaultType = edge.type === 'contradicts' ? 'inverts_or_closes' : edge.type;
+      return `
+        <form class="inline-editor resolve-box form-grid resolve-edge-form" data-edge-id="${escapeHtml(edge.id)}">
+          <div style="font-family:var(--mono); font-size:0.74rem; color:#6ee7b7;">RESOLVE QUARANTINED LINK</div>
+          <div class="two-col">
+            <label>
+              Reclassify Relationship Type
+              <select name="type">
+                ${REL_TYPES.map(t => `<option value="${t}" ${t === defaultType ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </label>
+            <label>
+              Adjusted Friction K (0.0 - 0.74)
+              <input type="number" name="friction" min="0" max="0.74" step="0.05" value="0.25" required />
+            </label>
+          </div>
+          <label>
+            Resolution Note
+            <input type="text" name="note" value="${escapeHtml(edge.resolutionNote || '')}" placeholder="Explain how the conflict or scope mismatch was resolved..." />
+          </label>
+          <div class="action-row">
+            <button type="submit" class="sm ok-btn">Apply Resolution</button>
+            <button type="button" class="sm cancel-resolve-btn">Cancel</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function buildEditEdgeFormHtml(edge) {
+      return `
+        <form class="inline-editor form-grid edit-edge-form" data-edge-id="${escapeHtml(edge.id)}">
+          <div style="font-family:var(--mono); font-size:0.74rem; color:#67e8f9;">EDIT RELATIONSHIP EDGE</div>
+          <div class="two-col">
+            <label>
+              Relationship Type
+              <select name="type">
+                ${REL_TYPES.map(t => `<option value="${t}" ${t === edge.type ? 'selected' : ''}>${t}</option>`).join('')}
+              </select>
+            </label>
+            <label>
+              Epistemic Status
+              <select name="status">
+                <option value="active" ${edge.status === 'active' ? 'selected' : ''}>active</option>
+                <option value="quarantined" ${edge.status === 'quarantined' ? 'selected' : ''}>quarantined</option>
+                <option value="elevated" ${edge.status === 'elevated' ? 'selected' : ''}>elevated</option>
+                <option value="resolved" ${edge.status === 'resolved' ? 'selected' : ''}>resolved</option>
+              </select>
+            </label>
+          </div>
+          <div class="two-col">
+            <label>
+              Strength (0.1 - 1.0)
+              <input type="number" name="weight" min="0.1" max="1" step="0.05" value="${Number(edge.weight).toFixed(2)}" required />
+            </label>
+            <label>
+              Friction K (0.0 - 1.0)
+              <input type="number" name="friction" min="0" max="1" step="0.05" value="${Number(edge.friction).toFixed(2)}" required />
+            </label>
+          </div>
+          <label>
+            Relational Rationale
+            <input type="text" name="rationale" value="${escapeHtml(edge.rationale || '')}" required />
+          </label>
+          <div class="action-row">
+            <button type="submit" class="sm primary">Save Edge</button>
+            <button type="button" class="sm cancel-edit-edge-btn">Cancel</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function renderFocusView(syncReason = 'state_sync') {
+      const headerEl = document.getElementById('focusHeaderArea');
+      const listEl = document.getElementById('relListArea');
+      const node = getNode(state.selectedNodeId);
+
+      if (!node) {
+        headerEl.innerHTML = '<div class="empty">No concept node selected. Add a new node on the right to begin.</div>';
+        listEl.innerHTML = '';
+        state.plottedItems = [];
+        syncAnimationLoop();
+        updateAudioEngine();
+        return;
+      }
+
+      const relatedAll = computeRelated(node.id);
+      const types = ['ALL', ...new Set(relatedAll.map(r => r.edge.type))];
+      if (!types.includes(state.relFilter)) state.relFilter = 'ALL';
+
+      const visible = state.relFilter === 'ALL'
+        ? relatedAll
+        : relatedAll.filter(r => r.edge.type === state.relFilter);
+
+      state.plottedItems = computeSvgLayout(visible);
+      state.hoveredItem = null;
+
+      const isEditingNode = state.editingNodeId === node.id;
+      const isConfirmingNodeDelete = state.confirmDeleteNodeId === node.id;
+
+      headerEl.innerHTML = `
+        <div class="focus-header">
+          <div>
+            <h3>${escapeHtml(node.title)}</h3>
+            <div class="meta-row" style="margin-top:4px;">
+              <span class="pill">${escapeHtml(node.domain)}</span>
+              <span class="pill ${escapeHtml(node.tier)}">${escapeHtml(node.tier)}</span>
+              ${(node.motifs || []).map(m => `<span class="pill">#${escapeHtml(m)}</span>`).join('')}
+            </div>
+          </div>
+          <div class="action-row">
+            <button id="editNodeBtn" class="sm ${isEditingNode ? 'primary' : ''}">${isEditingNode ? 'Close Editor' : 'Edit Node'}</button>
+            ${isConfirmingNodeDelete
+              ? `<button id="confirmDeleteNodeBtn" class="sm warn-btn">Confirm Delete</button>
+                 <button id="cancelDeleteNodeBtn" class="sm">Cancel</button>`
+              : `<button id="deleteNodeBtn" class="sm warn-btn">Delete Node</button>`
+            }
+          </div>
+        </div>
+        ${isEditingNode ? `
+          <form id="editNodeForm" class="inline-editor form-grid">
+            <div style="font-family:var(--mono); font-size:0.74rem; color:#67e8f9;">EDIT SELECTED NODE</div>
+            <label>
+              Title
+              <input type="text" name="title" value="${escapeHtml(node.title)}" required />
+            </label>
+            <div class="two-col">
+              <label>
+                Domain
+                <select name="domain">
+                  ${DOMAINS.map(d => `<option value="${escapeHtml(d)}" ${d === node.domain ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+                </select>
+              </label>
+              <label>
+                Epistemic Tier
+                <select name="tier">
+                  ${TIERS.map(t => `<option value="${t}" ${t === node.tier ? 'selected' : ''}>${t}</option>`).join('')}
+                </select>
+              </label>
+            </div>
+            <label>
+              Motifs (comma-separated)
+              <input type="text" name="motifs" value="${escapeHtml((node.motifs || []).join(', '))}" />
+            </label>
+            <label>
+              Summary
+              <textarea name="summary">${escapeHtml(node.summary || '')}</textarea>
+            </label>
+            <div class="action-row">
+              <button type="submit" class="sm primary">Save Node Changes</button>
+              <button type="button" id="cancelEditNodeBtn" class="sm">Cancel</button>
+            </div>
+          </form>
+        ` : `<p style="margin:0 0 10px; font-size:0.88rem;">${escapeHtml(node.summary || '')}</p>`}
+        <div class="filter-bar">
+          <strong style="font-size:0.78rem; color:var(--muted);">Filter:</strong>
+          ${types.map(t => `
+            <button class="filter-chip ${state.relFilter === t ? 'primary' : ''}" data-type="${escapeHtml(t)}">${escapeHtml(t)}</button>
+          `).join('')}
+        </div>
+      `;
+
+      listEl.innerHTML = visible.map(item => {
+        const e = item.edge;
+        const typeColor = (REL_META[e.type] || REL_META.shared_motif).color;
+        const isEditing = !item.isInferredMotif && state.editingEdgeId === e.id;
+        const isResolving = !item.isInferredMotif && state.resolvingEdgeId === e.id;
+        const isConfirmDel = !item.isInferredMotif && state.confirmDeleteEdgeId === e.id;
+
+        return `
+          <div class="rel-card ${item.isQuarantined ? 'quarantined-card' : ''}">
+            <div class="rel-top">
+              <div>
+                <span class="rel-type" style="color:${typeColor}">${escapeHtml(e.type)}</span>
+                <strong style="margin-left:8px;">${escapeHtml(item.other.title)}</strong>
+              </div>
+              <div class="action-row">
+                <span class="score">rel ${item.score} · K=${Number(e.friction).toFixed(2)}</span>
+                ${item.isInferredMotif ? `
+                  <button class="sm primary promote-motif-btn"
+                          data-source="${escapeHtml(node.id)}"
+                          data-target="${escapeHtml(item.other.id)}"
+                          data-motifs="${escapeHtml(item.sharedMotifs.join(','))}">
+                    Promote to Edge
+                  </button>
+                ` : `
+                  ${item.isQuarantined ? `
+                    <button class="sm primary elevate-edge-btn" data-edge-id="${escapeHtml(e.id)}">Elevate</button>
+                    <button class="sm ok-btn open-resolve-btn" data-edge-id="${escapeHtml(e.id)}">Resolve</button>
+                  ` : ''}
+                  <button class="sm edit-edge-btn" data-edge-id="${escapeHtml(e.id)}">${isEditing ? 'Close' : 'Edit'}</button>
+                  ${isConfirmDel ? `
+                    <button class="sm warn-btn confirm-del-edge-btn" data-edge-id="${escapeHtml(e.id)}">Confirm Delete</button>
+                    <button class="sm cancel-del-edge-btn">Cancel</button>
+                  ` : `
+                    <button class="sm warn-btn ask-del-edge-btn" data-edge-id="${escapeHtml(e.id)}">Delete</button>
+                  `}
+                `}
+              </div>
+            </div>
+            <div style="font-size:0.84rem; color:#d1d5db;">${escapeHtml(e.rationale)}</div>
+            ${e.resolutionNote ? `<div class="note-box">${escapeHtml(e.resolutionNote)}</div>` : ''}
+            <div class="meta-row" style="margin-top:6px;">
+              <span>Domain: ${escapeHtml(item.other.domain)}</span>
+              <span class="pill ${escapeHtml(item.other.tier)}">${escapeHtml(item.other.tier)}</span>
+              ${item.sharedMotifs.length ? `<span>Motifs: ${escapeHtml(item.sharedMotifs.join(', '))}</span>` : ''}
+              ${item.isQuarantined ? '<span class="pill conflict">quarantined</span>' : ''}
+              ${e.status === 'elevated' ? '<span class="pill elevated">elevated / confirmed</span>' : ''}
+              ${e.status === 'resolved' ? '<span class="pill resolved">resolved</span>' : ''}
+            </div>
+            ${isEditing ? buildEditEdgeFormHtml(e) : ''}
+            ${isResolving ? buildResolveFormHtml(e) : ''}
+          </div>
+        `;
+      }).join('') || '<div class="empty">No relationships match this filter.</div>';
+
+      headerEl.querySelector('#editNodeBtn')?.addEventListener('click', () => {
+        state.editingNodeId = isEditingNode ? null : node.id;
+        state.confirmDeleteNodeId = null;
+        renderFocusView('ui_toggle');
+      });
+
+      headerEl.querySelector('#cancelEditNodeBtn')?.addEventListener('click', () => {
+        state.editingNodeId = null;
+        renderFocusView('ui_toggle');
+      });
+
+      headerEl.querySelector('#deleteNodeBtn')?.addEventListener('click', () => {
+        state.confirmDeleteNodeId = node.id;
+        renderFocusView('ui_toggle');
+      });
+
+      headerEl.querySelector('#cancelDeleteNodeBtn')?.addEventListener('click', () => {
+        state.confirmDeleteNodeId = null;
+        renderFocusView('ui_toggle');
+      });
+
+      headerEl.querySelector('#confirmDeleteNodeBtn')?.addEventListener('click', () => {
+        deleteNode(node.id);
+      });
+
+      headerEl.querySelector('#editNodeForm')?.addEventListener('submit', ev => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const title = String(fd.get('title') || '').trim();
+        if (!title) return;
+        node.title = title;
+        node.domain = String(fd.get('domain') || node.domain);
+        node.tier = String(fd.get('tier') || node.tier);
+        node.motifs = String(fd.get('motifs') || '')
+          .split(',')
+          .map(s => s.trim().toLowerCase())
+          .filter(Boolean);
+        node.summary = String(fd.get('summary') || '').trim();
+        state.editingNodeId = null;
+        saveGraph();
+        renderAll('node_updated');
+        showStatus(`Saved updates to "${node.title}".`);
+      });
+
+      headerEl.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.relFilter = btn.dataset.type;
+          renderFocusView('filter_change');
+        });
+      });
+
+      bindEdgeActionListeners(listEl);
+
+      setHudDefault();
+      syncAnimationLoop();
+      updateAudioEngine();
+      if (syncReason !== 'ui_toggle') {
+        broadcastBridgeState(syncReason);
+      }
+    }
+
+    function bindEdgeActionListeners(root) {
+      root.querySelectorAll('.promote-motif-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const motifs = (btn.dataset.motifs || '').split(',').filter(Boolean);
+          promoteMotifEdge(btn.dataset.source, btn.dataset.target, motifs);
+        });
+      });
+
+      root.querySelectorAll('.edit-edge-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.edgeId;
+          state.editingEdgeId = state.editingEdgeId === id ? null : id;
+          state.resolvingEdgeId = null;
+          state.confirmDeleteEdgeId = null;
+          renderFocusView('ui_toggle');
+        });
+      });
+
+      root.querySelectorAll('.cancel-edit-edge-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.editingEdgeId = null;
+          renderFocusView('ui_toggle');
+        });
+      });
+
+      root.querySelectorAll('.edit-edge-form').forEach(form => {
+        form.addEventListener('submit', ev => {
+          ev.preventDefault();
+          const edge = getEdge(form.dataset.edgeId);
+          if (!edge) return;
+          const fd = new FormData(form);
+          const nextType = String(fd.get('type') || edge.type);
+          const nextStatus = String(fd.get('status') || edge.status);
+          const nextWeight = Math.max(0.1, clamp01(fd.get('weight')));
+          const nextFriction = clamp01(fd.get('friction'));
+          const nextRationale = String(fd.get('rationale') || '').trim();
+          if (!nextRationale) return;
+
+          if (edge.originalFriction === undefined && nextFriction !== edge.friction) {
+            edge.originalFriction = edge.friction;
+          }
+          if (edge.originalType === undefined && nextType !== edge.type) {
+            edge.originalType = edge.type;
+          }
+
+          edge.type = nextType;
+          edge.weight = nextWeight;
+          edge.friction = nextFriction;
+          edge.rationale = nextRationale;
+          if (nextStatus === 'active' && (nextType === 'contradicts' || nextFriction >= 0.75)) {
+            edge.status = 'quarantined';
+          } else {
+            edge.status = nextStatus;
+          }
+          state.editingEdgeId = null;
+          saveGraph();
+          renderAll('edge_updated');
+          showStatus('Updated relationship edge.');
+        });
+      });
+
+      root.querySelectorAll('.open-resolve-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.edgeId;
+          state.resolvingEdgeId = state.resolvingEdgeId === id ? null : id;
+          state.editingEdgeId = null;
+          state.confirmDeleteEdgeId = null;
+          renderAll('ui_toggle');
+        });
+      });
+
+      root.querySelectorAll('.cancel-resolve-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.resolvingEdgeId = null;
+          renderAll('ui_toggle');
+        });
+      });
+
+      root.querySelectorAll('.resolve-edge-form').forEach(form => {
+        form.addEventListener('submit', ev => {
+          ev.preventDefault();
+          const fd = new FormData(form);
+          resolveEdge(
+            form.dataset.edgeId,
+            String(fd.get('type') || 'inverts_or_closes'),
+            Number(fd.get('friction')),
+            String(fd.get('note') || '')
+          );
+        });
+      });
+
+      root.querySelectorAll('.elevate-edge-btn').forEach(btn => {
+        btn.addEventListener('click', () => elevateEdge(btn.dataset.edgeId));
+      });
+
+      root.querySelectorAll('.requarantine-edge-btn').forEach(btn => {
+        btn.addEventListener('click', () => reQuarantineEdge(btn.dataset.edgeId));
+      });
+
+      root.querySelectorAll('.ask-del-edge-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.confirmDeleteEdgeId = btn.dataset.edgeId;
+          renderAll('ui_toggle');
+        });
+      });
+
+      root.querySelectorAll('.cancel-del-edge-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.confirmDeleteEdgeId = null;
+          renderAll('ui_toggle');
+        });
+      });
+
+      root.querySelectorAll('.confirm-del-edge-btn').forEach(btn => {
+        btn.addEventListener('click', () => deleteEdge(btn.dataset.edgeId));
+      });
+
+      root.querySelectorAll('.focus-edge-node-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nodeId = btn.dataset.nodeId;
+          if (getNode(nodeId)) {
+            state.selectedNodeId = nodeId;
+            state.relFilter = 'ALL';
+            renderAll('node_select');
+          }
+        });
+      });
+    }
+
+    function renderContradictions() {
+      const panel = document.getElementById('contradictionsPanel');
+      const auditPanel = document.getElementById('auditTrailPanel');
+      const quarantined = state.graph.edges.filter(isEdgeQuarantined);
+      const settled = state.graph.edges.filter(e => e.status === 'elevated' || e.status === 'resolved');
+
+      if (!quarantined.length) {
+        panel.innerHTML = '<div class="empty">No active quarantined or high-friction links.</div>';
+      } else {
+        panel.innerHTML = quarantined.map(e => {
+          const a = getNode(e.source);
+          const b = getNode(e.target);
+          const isResolving = state.resolvingEdgeId === e.id;
+          const isConfirmDel = state.confirmDeleteEdgeId === e.id;
+          return `
+            <div class="contradiction-box">
+              <strong>${escapeHtml(a ? a.title : e.source)} ↔ ${escapeHtml(b ? b.title : e.target)}</strong>
+              <div class="meta-row" style="margin-bottom:6px;">
+                <span class="pill conflict">type: ${escapeHtml(e.type)}</span>
+                <span class="pill conflict">friction K = ${Number(e.friction).toFixed(2)}</span>
+              </div>
+              <div style="font-size:0.82rem; margin-bottom:8px;">${escapeHtml(e.rationale)}</div>
+              <div class="action-row">
+                <button class="sm focus-edge-node-btn" data-node-id="${escapeHtml(e.source)}">Focus</button>
+                <button class="sm primary elevate-edge-btn" data-edge-id="${escapeHtml(e.id)}">Elevate</button>
+                <button class="sm ok-btn open-resolve-btn" data-edge-id="${escapeHtml(e.id)}">${isResolving ? 'Close' : 'Resolve'}</button>
+                ${isConfirmDel ? `
+                  <button class="sm warn-btn confirm-del-edge-btn" data-edge-id="${escapeHtml(e.id)}">Confirm Purge</button>
+                  <button class="sm cancel-del-edge-btn">Cancel</button>
+                ` : `
+                  <button class="sm warn-btn ask-del-edge-btn" data-edge-id="${escapeHtml(e.id)}">Purge (3-1=1)</button>
+                `}
+              </div>
+              ${isResolving ? buildResolveFormHtml(e) : ''}
+            </div>
+          `;
+        }).join('');
+        bindEdgeActionListeners(panel);
+      }
+
+      if (!settled.length) {
+        auditPanel.innerHTML = '<div class="empty">No elevated or resolved links yet.</div>';
+      } else {
+        auditPanel.innerHTML = settled.map(e => {
+          const a = getNode(e.source);
+          const b = getNode(e.target);
+          const curK = clamp01(e.friction);
+          const origK = e.originalFriction !== undefined ? clamp01(e.originalFriction) : curK;
+          const deltaStr = formatSignedDelta(curK - origK);
+          return `
+            <div class="audit-box">
+              <strong>${escapeHtml(a ? a.title : e.source)} ↔ ${escapeHtml(b ? b.title : e.target)}</strong>
+              <div class="meta-row" style="margin-bottom:6px;">
+                <span class="pill ${escapeHtml(e.status)}">${escapeHtml(e.status)}</span>
+                <span class="pill">${escapeHtml(e.type)}</span>
+                <span class="pill">K=${curK.toFixed(2)} (ΔK ${deltaStr})</span>
+              </div>
+              ${e.resolutionNote ? `<div class="note-box" style="margin-bottom:8px;">${escapeHtml(e.resolutionNote)}</div>` : ''}
+              <div class="action-row">
+                <button class="sm focus-edge-node-btn" data-node-id="${escapeHtml(e.source)}">Focus</button>
+                <button class="sm amber-btn requarantine-edge-btn" data-edge-id="${escapeHtml(e.id)}">Re-Quarantine</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        bindEdgeActionListeners(auditPanel);
+      }
+    }
+
+    function populateTargetSelect() {
+      const sel = document.getElementById('targetSelect');
+      const btn = document.getElementById('addEdgeBtn');
+      const current = state.selectedNodeId;
+      const targets = state.graph.nodes.filter(n => n.id !== current);
+      sel.innerHTML = targets
+        .map(n => `<option value="${escapeHtml(n.id)}">${escapeHtml(n.title)}</option>`)
+        .join('');
+      btn.disabled = !current || targets.length === 0;
+    }
+
+    function renderAll(syncReason = 'state_sync') {
+      renderNodeList();
+      populateTargetSelect();
+      renderFocusView(syncReason);
+      renderContradictions();
+    }
+
+    // Markdown Audit Report export & copy bindings
+    document.getElementById('exportAuditBtn').addEventListener('click', downloadMarkdownAuditReport);
+    document.getElementById('sideExportAuditBtn').addEventListener('click', downloadMarkdownAuditReport);
+    document.getElementById('copyAuditMdBtn').addEventListener('click', copyMarkdownAuditReport);
+
+    // Paste Notes Importer bindings
+    document.getElementById('loadSampleNotesBtn').addEventListener('click', () => {
+      document.getElementById('pasteNotesInput').value = [
+        '### Chladni Nodal Plate Symmetry',
+        'Measured standing-wave nodal patterns on a vibrating plate lock into sharp geometric lines at 432 Hz and 408.3 Hz overtone resonance.',
+        '',
+        '### Bio-Crystalline Piezoelectric Lattice vs. Scalar Speculation',
+        'However, extrapolating mineral lattice resonance into unverified scalar healing claims creates high epistemic friction (K = 0.84) and requires handshake quarantine before elevation.',
+        '',
+        '### Ruru Darkness & Predator-Prey Inversion',
+        'In the O-N-No-Not-Knot topology, predator and prey form an inverted loop where the observer at the zero point closes the boundary.'
+      ].join('\n');
+      showStatus('Loaded sample notebook excerpt — click Extract Candidates.');
+    });
+
+    document.getElementById('extractNotesBtn').addEventListener('click', () => {
+      const raw = document.getElementById('pasteNotesInput').value.trim();
+      if (!raw) {
+        showStatus('Paste notebook text first before extracting candidates.', true);
+        return;
+      }
+      state.importerDraft = parseNotebookNotesToCandidates(raw);
+      renderImporterPreview();
+      showStatus(`Extracted ${state.importerDraft.nodes.length} candidate node(s) and ${state.importerDraft.edges.length} link(s).`);
+    });
+
+    document.getElementById('clearNotesBtn').addEventListener('click', () => {
+      document.getElementById('pasteNotesInput').value = '';
+      state.importerDraft = null;
+      renderImporterPreview();
+    });
+
+    const svgEl = document.getElementById('datumSvg');
+    svgEl.addEventListener('click', e => {
+      const g = e.target.closest('.svg-node-group');
+      if (!g) return;
+      const targetId = g.getAttribute('data-node-id');
+      if (targetId && getNode(targetId)) {
+        state.selectedNodeId = targetId;
+        state.relFilter = 'ALL';
+        clearInlineModes();
+        renderAll('node_select');
+      }
+    });
+
+    svgEl.addEventListener('mouseover', e => {
+      const g = e.target.closest('.svg-node-group');
+      if (!g) return;
+      const idx = Number(g.getAttribute('data-item-idx'));
+      const item = state.plottedItems[idx];
+      if (!item) return;
+      state.hoveredItem = item;
+      updateAudioEngine();
+      broadcastBridgeState('hover_audition');
+      document.getElementById('vizHud').innerHTML = `
+        <span><strong>${escapeHtml(item.other.title)}</strong> [${escapeHtml(item.edge.type)} · rel ${item.score} · K=${Number(item.edge.friction).toFixed(2)}]</span>
+        <span>${escapeHtml(item.edge.rationale)}</span>
+      `;
+    });
+
+    svgEl.addEventListener('mouseout', e => {
+      if (e.target.closest('.svg-node-group') && !e.relatedTarget?.closest?.('.svg-node-group')) {
+        state.hoveredItem = null;
+        setHudDefault();
+        updateAudioEngine();
+        broadcastBridgeState('hover_clear');
+      }
+    });
+
+    document.getElementById('audioToggleBtn').addEventListener('click', toggleAudio);
+
+    document.getElementById('carrierSelect').addEventListener('change', e => {
+      audioEngine.baseFreq = parseFloat(e.target.value) || 216;
+      updateAudioEngine();
+      broadcastBridgeState('carrier_select');
+    });
+
+    document.getElementById('volumeSlider').addEventListener('input', e => {
+      const pct = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+      document.getElementById('volumePctLabel').textContent = `${pct}%`;
+      audioEngine.volume = pct / 100;
+      updateAudioEngine();
+    });
+
+    document.getElementById('midiPortSelect').addEventListener('change', e => {
+      bindMidiInputPort(e.target.value);
+    });
+
+    document.getElementById('midiReconnectBtn').addEventListener('click', () => {
+      if (midiEngine.access) {
+        refreshMidiPorts();
+        showStatus('Refreshed Web MIDI ports.');
+      } else {
+        initWebMidi();
+      }
+    });
+
+    document.getElementById('noteModeSelect').addEventListener('change', e => {
+      midiEngine.map.noteMode = e.target.value;
+      saveMidiMap();
+      renderNodeList();
+      showStatus(`MIDI key mode: ${e.target.options[e.target.selectedIndex].text}`);
+    });
+
+    document.getElementById('keyPitchSyncBtn').addEventListener('click', () => {
+      midiEngine.map.keyPitchSync = !midiEngine.map.keyPitchSync;
+      saveMidiMap();
+      refreshMidiBadges();
+      showStatus(midiEngine.map.keyPitchSync
+        ? 'Key Pitch sync ON: MIDI keys also tune carrier oscillator.'
+        : 'Key Pitch sync OFF: MIDI keys select nodes without retuning carrier.');
+    });
+
+    document.querySelectorAll('.midi-learn-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.target;
+        midiEngine.learnTarget = (midiEngine.learnTarget === target) ? null : target;
+        refreshMidiBadges();
+        if (midiEngine.learnTarget === 'rootNote') {
+          showStatus('Press any key on your Oxygen 61 to set it as Root Key (Node #1)...');
+        } else if (midiEngine.learnTarget) {
+          showStatus(`Move any fader, knob, or button on your Oxygen 61 to bind ${target}...`);
+        }
+      });
+    });
+
+    document.getElementById('bridgeToggleBtn').addEventListener('click', e => {
+      bridgeEngine.enabled = !bridgeEngine.enabled;
+      e.target.textContent = bridgeEngine.enabled ? 'Sync: ON' : 'Sync: OFF';
+      e.target.classList.toggle('primary', bridgeEngine.enabled);
+      const dot = document.getElementById('bridgeDot');
+      dot.className = bridgeEngine.enabled ? 'bridge-dot connected' : 'bridge-dot';
+      if (bridgeEngine.enabled) {
+        broadcastBridgeState('sync_enabled');
+        showStatus('BroadcastChannel sync to chladni_live.html enabled.');
+      } else {
+        document.getElementById('bridgeTelemetry').textContent = 'Sync paused';
+        showStatus('BroadcastChannel sync paused.');
+      }
+    });
+
+    document.getElementById('bridgePingBtn').addEventListener('click', () => {
+      broadcastBridgeState('manual_ping');
+      showStatus(`Sent BroadcastChannel frame #${bridgeEngine.seq}.`);
+    });
+
+    document.getElementById('copyReceiverBtn').addEventListener('click', async () => {
+      const snippet = getChladniReceiverSnippet();
+      try {
+        await navigator.clipboard.writeText(snippet);
+        showStatus('Copied BroadcastChannel receiver snippet for chladni_live.html to clipboard.');
+      } catch (_) {
+        showStatus('Clipboard permission blocked; inspect getChladniReceiverSnippet() in console.', true);
+      }
+    });
+
+    document.getElementById('phaseLockBtn').addEventListener('click', () => {
+      setPhaseLockState(!state.phaseLocked);
+    });
+
+    document.getElementById('waveToggleBtn').addEventListener('click', e => {
+      state.showWave = !state.showWave;
+      e.target.textContent = state.showWave ? 'Wave: ON' : 'Wave: OFF';
+      e.target.classList.toggle('primary', state.showWave);
+      renderSvgFrame();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderNodeList();
+    });
+
+    document.getElementById('edgeForm').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!state.selectedNodeId) return;
+      const target = document.getElementById('targetSelect').value;
+      const type = document.getElementById('relTypeSelect').value;
+      const weight = Math.max(0.1, clamp01(document.getElementById('weightInput').value));
+      const friction = clamp01(document.getElementById('frictionInput').value);
+      const rationale = document.getElementById('rationaleInput').value.trim();
+      if (!target || !rationale) return;
+
+      const status = (type === 'contradicts' || friction >= 0.75) ? 'quarantined' : 'active';
+      state.graph.edges.push({
+        id: 'edge-' + Date.now(),
+        source: state.selectedNodeId,
+        target,
+        type,
+        weight,
+        friction,
+        status,
+        rationale,
+        resolutionNote: ''
+      });
+      saveGraph();
+      document.getElementById('rationaleInput').value = '';
+      renderAll('edge_added');
+      showStatus(status === 'quarantined'
+        ? `Added relationship edge to Quarantine (K=${friction.toFixed(2)}).`
+        : 'Saved new relationship edge.');
+    });
+
+    document.getElementById('nodeForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('newTitle').value.trim();
+      if (!title) return;
+      const domain = document.getElementById('newDomain').value;
+      const tier = document.getElementById('newTier').value;
+      const motifs = document.getElementById('newMotifs').value
+        .split(',')
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean);
+      const summary = document.getElementById('newSummary').value.trim();
+      const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString(36);
+
+      state.graph.nodes.push({ id, title, domain, tier, motifs, summary });
+      state.selectedNodeId = id;
+      clearInlineModes();
+      saveGraph();
+      e.target.reset();
+      renderAll('node_added');
+      showStatus(`Added node "${title}".`);
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.graph, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'aroha_relational_graph.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showStatus('Exported aroha_relational_graph.json.');
+    });
+
+    document.getElementById('importBtn').addEventListener('click', () => {
+      document.getElementById('fileInput').click();
+    });
+
+    document.getElementById('fileInput').addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!Array.isArray(parsed.nodes) || !Array.isArray(parsed.edges)) {
+          showStatus('Invalid graph JSON: expected nodes and edges arrays.', true);
+          return;
+        }
+        state.graph = {
+          nodes: parsed.nodes,
+          edges: parsed.edges.map(normalizeEdge)
+        };
+        state.selectedNodeId = state.graph.nodes[0]?.id || null;
+        state.relFilter = 'ALL';
+        clearInlineModes();
+        saveGraph();
+        renderAll('graph_imported');
+        showStatus(`Imported ${state.graph.nodes.length} nodes and ${state.graph.edges.length} edges.`);
+      } catch (err) {
+        showStatus('Failed to import JSON: ' + err.message, true);
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state.graph = structuredClone(SEED_DATA);
+      state.selectedNodeId = state.graph.nodes[0]?.id || null;
+      state.relFilter = 'ALL';
+      state.importerDraft = null;
+      renderImporterPreview();
+      clearInlineModes();
+      saveGraph();
+      renderAll('graph_reset');
+      showStatus('Reset graph to seed dataset.');
+    });
+
+    initBridgeChannels();
+    renderStaticSvgLayer();
+    renderAll('init');
+    initWebMidi();
+  </script>
+</body>
+</html>

@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AROHA — Minimal Check-In (Two-Mode Sandbox Build)</title>
+<style>
+  :root {
+    --bg: #07090f;
+    --panel: #101522;
+    --border: rgba(214, 182, 106, 0.28);
+    --sci-border: rgba(94, 234, 212, 0.35);
+    --gold: #d6b66a;
+    --cyan: #5eead4;
+    --warn: #f59e0b;
+    --text: #eef2ff;
+    --muted: rgba(238, 242, 255, 0.65);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 28px 18px 60px; }
+  header { text-align: center; margin-bottom: 22px; }
+  .kicker { letter-spacing: 0.32em; font-size: 11px; color: var(--gold); text-transform: uppercase; }
+  h1 { font-size: 28px; font-weight: 600; margin: 8px 0 6px; }
+  .sub { font-size: 13px; color: var(--muted); margin: 0; }
+  .mode-bar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+  .mode-btn {
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .mode-btn.active-natural {
+    background: var(--gold);
+    color: #090b10;
+    border-color: var(--gold);
+  }
+  .mode-btn.active-scientific {
+    background: var(--cyan);
+    color: #061316;
+    border-color: var(--cyan);
+  }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  @media (min-width: 820px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  body.scientific .card { border-color: var(--sci-border); }
+  .card h2 { font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 10px; color: var(--gold); }
+  body.scientific .card h2 { color: var(--cyan); }
+  .meta-line { font-size: 12px; color: var(--muted); margin-bottom: 12px; font-family: ui-monospace, monospace; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  input[type="text"], textarea, select {
+    width: 100%;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+  }
+  textarea { min-height: 68px; resize: vertical; }
+  .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: var(--text); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  button.action {
+    padding: 9px 14px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  button.primary { background: var(--gold); color: #090b10; border-color: var(--gold); }
+  body.scientific button.primary { background: var(--cyan); color: #061316; border-color: var(--cyan); }
+  .entry {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 10px;
+    font-size: 12px;
+    background: rgba(0, 0, 0, 0.25);
+  }
+  .entry-head { display: flex; justify-content: space-between; gap: 8px; font-family: ui-monospace, monospace; color: var(--gold); margin-bottom: 6px; }
+  body.scientific .entry-head { color: var(--cyan); }
+  .tag { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-family: ui-monospace, monospace; background: rgba(255,255,255,0.08); }
+  .tag-warn { color: var(--warn); border: 1px solid rgba(245, 158, 11, 0.4); }
+  .status-msg { margin-top: 10px; font-size: 12px; color: var(--cyan); font-family: ui-monospace, monospace; }
+  .empty { font-size: 12px; color: var(--muted); font-style: italic; margin-top: 8px; }
+</style>
+</head>
+<body class="natural">
+<div class="wrap">
+  <header>
+    <div class="kicker">AROHA × STARMAPS13 • SANDBOX MODULE</div>
+    <h1>Minimal Check-In &amp; Assumption Tracker</h1>
+    <p class="sub" id="cycle-banner"></p>
+  </header>
+
+  <div class="mode-bar" role="group" aria-label="Operating Mode">
+    <button id="btn-natural" class="mode-btn active-natural" onclick="setMode('natural')">Natural Mode (Interpretive)</button>
+    <button id="btn-scientific" class="mode-btn" onclick="setMode('scientific')">Scientific Mode (Empirical)</button>
+  </div>
+
+  <div class="grid">
+    <!-- Check-In Input Card -->
+    <section class="card">
+      <h2 id="input-heading">Natural Mode — Through Nature, Then Through Me</h2>
+      <div class="meta-line" id="mode-summary"></div>
+
+      <label for="through-nature">1. Through Nature (external physical behavior, cycle, or natural pattern)</label>
+      <textarea id="through-nature" placeholder="Observe what is happening externally first..."></textarea>
+
+      <label for="through-me">2. Through Me (observer vantage point, reflection, or personal read)</label>
+      <textarea id="through-me" placeholder="Record your own read from the observer vantage point..."></textarea>
+
+      <label for="telemetry-check">3. Measurable Telemetry / Check (required to pass Scientific Mode active state)</label>
+      <input id="telemetry-check" type="text" placeholder="e.g. 36.6 C baseline, 285.31 Hz measured, timestamped observation" />
+
+      <label class="check-row">
+        <input id="empirical-verified" type="checkbox" />
+        <span>Verified against empirical / measurable observation (passes Scientific Mode gate)</span>
+      </label>
+
+      <div class="actions">
+        <button class="action primary" onclick="saveCheckin()">Save Entry</button>
+        <button class="action" onclick="exportMarkdown('changelog')">Export Change Log (.md)</button>
+      </div>
+      <div class="status-msg" id="checkin-status"></div>
+    </section>
+
+    <!-- Active State vs Cleared Learning Record -->
+    <div class="grid grid-2">
+      <section class="card">
+        <h2 id="active-list-title">Active Entries — Natural Mode</h2>
+        <div class="meta-line" id="active-list-meta"></div>
+        <div id="active-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Cleared / Learning Record (Preserved)</h2>
+        <div class="meta-line">Items cleared out of Scientific Mode active state are kept here to track learning patterns.</div>
+        <div id="learning-list"></div>
+      </section>
+    </div>
+
+    <!-- Spelling & Prediction Assumption Log -->
+    <section class="card">
+      <h2>Spelling &amp; Prediction Assumption Log</h2>
+      <div class="meta-line">Capture every voice-to-text, spelling, or predictor mismatch and the driver behind the assumption.</div>
+
+      <div class="grid grid-2">
+        <div>
+          <label for="raw-string">Observed Raw / Garbled String</label>
+          <input id="raw-string" type="text" placeholder="Exact transcribed or mistyped phrase" />
+
+          <label for="intended-term">Intended Meaning / Target Term</label>
+          <input id="intended-term" type="text" placeholder="What you actually meant" />
+
+          <label for="predictor-guess">System / Predictor Guess</label>
+          <input id="predictor-guess" type="text" placeholder="What was assumed or substituted" />
+        </div>
+        <div>
+          <label for="assumption-driver">Assumption Driver</label>
+          <select id="assumption-driver">
+            <option value="phonetic-match">Phonetic / sound-shape match</option>
+            <option value="context-bias">Context / probability bias from surrounding words</option>
+            <option value="dictionary-token-snap">Dictionary / spellcheck / token snapping</option>
+            <option value="missing-quarantine-pause">Missing pause / low-confidence quarantine gate</option>
+          </select>
+
+          <label for="pattern-note">Learning Pattern Note</label>
+          <textarea id="pattern-note" placeholder="Why this happened and how to catch it earlier next time..."></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="action primary" onclick="saveAssumption()">Log Assumption Mismatch</button>
+        <button class="action" onclick="exportMarkdown('assumptions')">Export Assumption Log (.md)</button>
+      </div>
+      <div class="status-msg" id="assumption-status"></div>
+      <div id="assumption-list"></div>
+    </section>
+
+    <!-- Local Change Log View -->
+    <section class="card">
+      <h2>Session Change Log</h2>
+      <div class="meta-line">Every mode switch, entry save, verification/clear transition, and assumption log entry is recorded here.</div>
+      <div id="changelog-list"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEYS = {
+  entries: 'aroha_minimal_checkin_v1',
+  learning: 'aroha_minimal_learning_v1',
+  assumptions: 'aroha_minimal_assumptions_v1',
+  changelog: 'aroha_minimal_changelog_v1'
+};
+
+const SYNODIC_DAYS = 29.53058867;
+const KNOWN_NEW_MOON_MS = new Date('2026-12-09T00:51:00Z').getTime();
+
+let currentMode = 'natural';
+
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function loadJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJson(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+const HAKIHEA_MARAMATAKA_NIGHTS = [
+  { name: 'Whiro', note: 'New Moon dark phase; quiet planning & observation' },
+  { name: 'Tirea', note: 'Thin crescent; low-rising energy, seeding ideas' },
+  { name: 'Hoata', note: 'Strengthening crescent; productive morning focus' },
+  { name: 'Ōuenuku', note: 'Growing light; steady momentum' },
+  { name: 'Okoro', note: 'Clarifying energy; structured work' },
+  { name: 'Tamatea-ā-ngana', note: 'Unsettled currents; stay adaptable' },
+  { name: 'Tamatea-a-hotu', note: 'Shifting tide; focused studio & craft work' },
+  { name: 'Tamatea-āio', note: 'Calmer Tamatea transition; steady progress' },
+  { name: 'Tamatea-whakapau', note: 'Closing Tamatea; consolidate loose ends' },
+  { name: 'Huna', note: 'Concealed phase; introspective, low external push' },
+  { name: 'Ari', note: 'Returning clarity; auspicious for focused creation' },
+  { name: 'Hotu', note: 'Swelling tide; pre-full momentum building' },
+  { name: 'Māwharu', note: 'Generous flow; strong for collaboration' },
+  { name: 'Atua', note: 'High creative & observational potency' },
+  { name: 'Turu', note: 'Fullness rising; clear visibility' },
+  { name: 'Rākaunui', note: 'Full Moon peak; maximum illumination & vitality' },
+  { name: 'Rākaumatohi', note: 'Sustained full radiance; strong outward action' },
+  { name: 'Takirau', note: 'Early waning; constructive follow-through' },
+  { name: 'Oike', note: 'Steady waning flow; synthesis & gathering' },
+  { name: 'Korekore-te-whiwhia', note: 'First Korekore; pause major launches, review' },
+  { name: 'Korekore-te-rawea', note: 'Second Korekore; prune, audit & refine' },
+  { name: 'Korekore-piri-ki-ngā-Tangaroa', note: 'Transition into Tangaroa; prepare for renewal' },
+  { name: 'Tangaroa-ā-mua', note: 'First Tangaroa; high vitality & deep flow' },
+  { name: 'Tangaroa-ā-roto', note: 'Inner Tangaroa; peak creative & elemental flow' },
+  { name: 'Tangaroa-kiokio', note: 'Sustained Tangaroa momentum' },
+  { name: 'Ōtāne', note: 'Grounded structural execution' },
+  { name: 'Ōrongonui', note: 'High resonance & auspicious completion' },
+  { name: 'Mauri', note: 'Life-force settling inward; restoration' },
+  { name: 'Ōmutu', note: 'Cycle closing; rest & release' },
+  { name: 'Mutuwhenua', note: 'Dark moon closure before Whiro; stillness & reset' }
+];
+
+function getSynodicState() {
+  const cycleMs = SYNODIC_DAYS * 86400000;
+  const elapsed = ((Date.now() - KNOWN_NEW_MOON_MS) % cycleMs + cycleMs) % cycleMs;
+  const cycleDay = elapsed / 86400000;
+  const fraction = cycleDay / SYNODIC_DAYS;
+  const illuminationPct = Math.round(((1 - Math.cos(fraction * 2 * Math.PI)) / 2) * 100);
+  const stage = fraction < 0.03 || fraction > 0.97
+    ? 'New Moon Window'
+    : fraction < 0.47
+      ? 'Waxing Cycle'
+      : fraction <= 0.53
+        ? 'Full Moon Window'
+        : 'Waning Cycle';
+  const nightIdx = Math.min(29, Math.max(0, Math.floor(cycleDay)));
+  const nightEntry = HAKIHEA_MARAMATAKA_NIGHTS[nightIdx];
+  return {
+    cycleDay: Number(cycleDay.toFixed(2)),
+    illuminationPct,
+    stage,
+    maramatakaIndex: nightIdx + 1,
+    maramatakaNight: nightEntry.name,
+    maramatakaNote: nightEntry.note
+  };
+}
+
+function logChange(action, details) {
+  const logs = loadJson(STORAGE_KEYS.changelog, []);
+  logs.unshift({
+    ts: new Date().toISOString(),
+    mode: currentMode,
+    action,
+    details
+  });
+  saveJson(STORAGE_KEYS.changelog, logs.slice(0, 200));
+}
+
+// AROHA_PARENT_BRIDGE_V1
+function emitBridgeEvent(eventName, payload) {
+  const detail = {
+    source: 'aroha_starmaps13_minimal_checkin',
+    event: eventName,
+    mode: currentMode,
+    payload
+  };
+  window.dispatchEvent(new CustomEvent('AROHA_EVENT', { detail }));
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'AROHA_EVENT', detail }, '*');
+  }
+}
+
+window.addEventListener('message', (ev) => {
+  const msg = ev && ev.data;
+  if (!msg || msg.type !== 'AROHA_SET_MODE') return;
+  if (msg.mode === 'natural' || msg.mode === 'scientific') {
+    if (currentMode !== msg.mode) setMode(msg.mode);
+  }
+});
+
+function setMode(mode) {
+  if (mode !== 'natural' && mode !== 'scientific') return;
+  const prev = currentMode;
+  currentMode = mode;
+  document.body.className = mode;
+
+  document.getElementById('btn-natural').className =
+    'mode-btn' + (mode === 'natural' ? ' active-natural' : '');
+  document.getElementById('btn-scientific').className =
+    'mode-btn' + (mode === 'scientific' ? ' active-scientific' : '');
+
+  if (prev !== mode) {
+    logChange('MODE_SWITCH', `Switched from ${prev} to ${mode}`);
+  }
+  renderAll();
+}
+
+function saveCheckin() {
+  const throughNature = document.getElementById('through-nature').value.trim();
+  const throughMe = document.getElementById('through-me').value.trim();
+  const telemetry = document.getElementById('telemetry-check').value.trim();
+  const empiricalVerified = document.getElementById('empirical-verified').checked;
+  const statusEl = document.getElementById('checkin-status');
+
+  if (!throughNature && !throughMe) {
+    statusEl.textContent = 'Enter at least one observation under Through Nature or Through Me.';
+    return;
+  }
+
+  const cycle = getSynodicState();
+  const entry = {
+    id: 'chk_' + Date.now(),
+    ts: new Date().toISOString(),
+    createdInMode: currentMode,
+    cycleDay: cycle.cycleDay,
+    illuminationPct: cycle.illuminationPct,
+    maramatakaIndex: cycle.maramatakaIndex,
+    maramatakaNight: cycle.maramatakaNight,
+    stage: cycle.stage,
+    throughNature: throughNature || '(none)',
+    throughMe: throughMe || '(none)',
+    telemetry: telemetry || '(none)',
+    empiricalVerified: Boolean(empiricalVerified && telemetry.length > 0)
+  };
+
+  if (currentMode === 'scientific' && !entry.empiricalVerified) {
+    const learning = loadJson(STORAGE_KEYS.learning, []);
+    entry.clearedReason = 'Failed Scientific Mode gate: missing measurable telemetry or empirical verification check.';
+    learning.unshift(entry);
+    saveJson(STORAGE_KEYS.learning, learning.slice(0, 100));
+    logChange('CLEARED_TO_LEARNING_RECORD', `${entry.id} routed to Learning Record (${entry.clearedReason})`);
+    statusEl.textContent = 'Cleared from Scientific active state and preserved in Learning Record.';
+  } else {
+    const entries = loadJson(STORAGE_KEYS.entries, []);
+    entries.unshift(entry);
+    saveJson(STORAGE_KEYS.entries, entries.slice(0, 100));
+    logChange('ENTRY_SAVED', `${entry.id} saved in ${currentMode} mode (verified=${entry.empiricalVerified})`);
+    statusEl.textContent = `Saved ${entry.id} in ${currentMode} mode.`;
+  }
+
+  emitBridgeEvent('CHECKIN_LOGGED', entry);
+
+  document.getElementById('through-nature').value = '';
+  document.getElementById('through-me').value = '';
+  document.getElementById('telemetry-check').value = '';
+  document.getElementById('empirical-verified').checked = false;
+  renderAll();
+}
+
+function clearEntryToLearning(id) {
+  const entries = loadJson(STORAGE_KEYS.entries, []);
+  const idx = entries.findIndex(e => e.id === id);
+  if (idx === -1) return;
+  const [removed] = entries.splice(idx, 1);
+  removed.empiricalVerified = false;
+  removed.clearedReason = 'Manually cleared from active state for learning pattern review.';
+  const learning = loadJson(STORAGE_KEYS.learning, []);
+  learning.unshift(removed);
+  saveJson(STORAGE_KEYS.entries, entries);
+  saveJson(STORAGE_KEYS.learning, learning.slice(0, 100));
+  logChange('ENTRY_CLEARED', `Moved ${id} from active entries to Learning Record.`);
+  renderAll();
+}
+
+function saveAssumption() {
+  const raw = document.getElementById('raw-string').value.trim();
+  const intended = document.getElementById('intended-term').value.trim();
+  const guess = document.getElementById('predictor-guess').value.trim();
+  const driver = document.getElementById('assumption-driver').value;
+  const note = document.getElementById('pattern-note').value.trim();
+  const statusEl = document.getElementById('assumption-status');
+
+  if (!raw || !intended) {
+    statusEl.textContent = 'Provide both the raw/garbled string and the intended term.';
+    return;
+  }
+
+  const list = loadJson(STORAGE_KEYS.assumptions, []);
+  const item = {
+    id: 'asm_' + Date.now(),
+    ts: new Date().toISOString(),
+    raw,
+    intended,
+    guess: guess || '(unrecorded)',
+    driver,
+    note: note || '(none)'
+  };
+  list.unshift(item);
+  saveJson(STORAGE_KEYS.assumptions, list.slice(0, 150));
+  logChange('ASSUMPTION_LOGGED', `${item.id}: "${raw}" -> "${intended}" (driver: ${driver})`);
+
+  document.getElementById('raw-string').value = '';
+  document.getElementById('intended-term').value = '';
+  document.getElementById('predictor-guess').value = '';
+  document.getElementById('pattern-note').value = '';
+  statusEl.textContent = `Logged assumption mismatch ${item.id}.`;
+  renderAll();
+}
+
+function exportMarkdown(kind) {
+  let filename = 'EXPORT.md';
+  let md = '';
+
+  if (kind === 'assumptions') {
+    filename = 'SPELLING_PREDICTION_ASSUMPTION_LOG_EXPORT.md';
+    const items = loadJson(STORAGE_KEYS.assumptions, []);
+    md = '# AROHA Spelling & Prediction Assumption Log\n\n' + items.map(i =>
+      `## Entry — ${i.ts}\n- **Observed Raw / Garbled String:** ${i.raw}\n- **Intended Meaning / Target Term:** ${i.intended}\n- **System / Predictor Guess:** ${i.guess}\n- **Assumption Driver:** ${i.driver}\n- **Learning Pattern Note:** ${i.note}\n`
+    ).join('\n---\n\n');
+  } else {
+    filename = 'CHANGE_LOG_EXPORT.md';
+    const logs = loadJson(STORAGE_KEYS.changelog, []);
+    md = '# AROHA Session Change Log\n\n' + logs.map(l =>
+      `- **${l.ts}** [${l.mode}] \`${l.action}\` — ${l.details}`
+    ).join('\n');
+  }
+
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function renderAll() {
+  const cycle = getSynodicState();
+  const isSci = currentMode === 'scientific';
+
+  document.getElementById('cycle-banner').textContent = isSci
+    ? `Synodic Cycle Day ${cycle.cycleDay} / ${SYNODIC_DAYS} • Illumination ~${cycle.illuminationPct}% (${cycle.stage} · ${cycle.maramatakaNight} Pō ${cycle.maramatakaIndex}/30) • Empirical Gate Active`
+    : `Natural Cycle: ${cycle.stage} · ${cycle.maramatakaNight} (Pō ${cycle.maramatakaIndex}/30, Day ${cycle.cycleDay} / ${SYNODIC_DAYS}) • Lens Order: Through Nature -> Through Me`;
+  const _bannerNode = banner');
+  let _noteNode = document.getElementById('maramatakaNoteSubline');
+  if (!_noteNode && _bannerNode && _bannerNode.parentNode) {
+    _noteNode = document.createElement('div');
+    _noteNode.id = 'maramatakaNoteSubline';
+    _noteNode.style.cssText = 'margin-top:4px;font-size:0.84rem;opacity:0.88;';
+    _bannerNode.insertAdjacentElement('afterend', _noteNode);
+  }
+  if (_noteNode) {
+    _noteNode.textContent = `${cycle.maramatakaNight} (Pō ${cycle.maramatakaIndex}/30) — ${cycle.maramatakaNote}`;
+  }
+
+  document.getElementById('input-heading').textContent = isSci
+    ? 'Scientific Mode — Empirical Observation & Verification Gate'
+    : 'Natural Mode — Through Nature, Then Through Me';
+
+  document.getElementById('mode-summary').textContent = isSci
+    ? 'Active list displays only entries verified with measurable telemetry. Unverified entries route to the Learning Record.'
+    : 'Captures external natural pattern first, then first-person observer vantage point.';
+
+  document.getElementById('active-list-title').textContent = isSci
+    ? 'Active Verified State — Scientific Mode'
+    : 'Active Entries — Natural Mode';
+
+  const entries = loadJson(STORAGE_KEYS.entries, []);
+  const visible = isSci ? entries.filter(e => e.empiricalVerified) : entries;
+  const hiddenCount = entries.length - visible.length;
+
+  document.getElementById('active-list-meta').textContent = isSci
+    ? `Showing ${visible.length} verified entries (${hiddenCount} interpretive/unverified hidden from active Scientific view).`
+    : `Showing ${visible.length} entries stored under key "${STORAGE_KEYS.entries}".`;
+
+  document.getElementById('active-list').innerHTML = visible.length
+    ? visible.map(e => `
+      <div class="entry">
+        <div class="entry-head">
+          <span>${esc(e.ts.replace('T', ' ').slice(0, 19))}</span>
+          <span class="tag">${e.empiricalVerified ? 'VERIFIED' : 'NATURAL'}</span>
+        </div>
+        <div><strong>Through Nature:</strong> ${esc(e.throughNature)}</div>
+        <div><strong>Through Me:</strong> ${esc(e.throughMe)}</div>
+        <div><strong>Telemetry:</strong> ${esc(e.telemetry)}</div>
+        <div class="actions">
+          <button class="action" onclick="clearEntryToLearning('${esc(e.id)}')">Clear to Learning Record</button>
+        </div>
+      </div>`).join('')
+    : '<div class="empty">No entries in this view yet.</div>';
+
+  const learning = loadJson(STORAGE_KEYS.learning, []);
+  document.getElementById('learning-list').innerHTML = learning.length
+    ? learning.map(e => `
+      <div class="entry">
+        <div class="entry-head">
+          <span>${esc(e.ts.replace('T', ' ').slice(0, 19))}</span>
+          <span class="tag tag-warn">CLEARED</span>
+        </div>
+        <div><strong>Through Nature:</strong> ${esc(e.throughNature)}</div>
+        <div><strong>Through Me:</strong> ${esc(e.throughMe)}</div>
+        <div><strong>Reason:</strong> ${esc(e.clearedReason || 'Cleared from active state')}</div>
+      </div>`).join('')
+    : '<div class="empty">No cleared learning entries yet.</div>';
+
+  const assumptions = loadJson(STORAGE_KEYS.assumptions, []);
+  document.getElementById('assumption-list').innerHTML = assumptions.length
+    ? assumptions.map(a => `
+      <div class="entry">
+        <div class="entry-head">
+          <span>${esc(a.ts.replace('T', ' ').slice(0, 19))}</span>
+          <span class="tag">${esc(a.driver)}</span>
+        </div>
+        <div><strong>Raw:</strong> "${esc(a.raw)}" &rarr; <strong>Intended:</strong> "${esc(a.intended)}"</div>
+        <div><strong>Guess:</strong> ${esc(a.guess)}</div>
+        <div><strong>Pattern Note:</strong> ${esc(a.note)}</div>
+      </div>`).join('')
+    : '<div class="empty">No assumption mismatches logged yet.</div>';
+
+  const logs = loadJson(STORAGE_KEYS.changelog, []);
+  document.getElementById('changelog-list').innerHTML = logs.length
+    ? logs.slice(0, 20).map(l => `
+      <div class="entry">
+        <div class="entry-head">
+          <span>${esc(l.ts.replace('T', ' ').slice(0, 19))}</span>
+          <span class="tag">${esc(l.mode)} • ${esc(l.action)}</span>
+        </div>
+        <div>${esc(l.details)}</div>
+      </div>`).join('')
+    : '<div class="empty">No changes logged yet.</div>';
+}
+
+renderAll();
+</script>
+</body>
+</html>
