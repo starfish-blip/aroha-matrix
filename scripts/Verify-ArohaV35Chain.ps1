@@ -1,4 +1,3 @@
-function Get-RelPathCompat([string]$FromDir, [string]$ToPath) { $base = $FromDir.TrimEnd("\","/") + [IO.Path]::DirectorySeparatorChar; $uFrom = New-Object System.Uri($base); $uTo = New-Object System.Uri($ToPath); return [Uri]::UnescapeDataString($uFrom.MakeRelativeUri($uTo).ToString()) }
 #Requires -Version 5.1
 param(
     [string]$TscCommand = ''
@@ -6,6 +5,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+function Get-RelPathCompat { param([string]$FromDir, [string]$ToPath) $b = $FromDir.TrimEnd("\","/") + [IO.Path]::DirectorySeparatorChar; return [Uri]::UnescapeDataString(([Uri]$b).MakeRelativeUri([Uri]$ToPath).ToString()) }
 
 $RepoRoot = 'C:\dev\aroha\aroha-matrix'
 $LocalTsc = Join-Path $RepoRoot 'node_modules\.bin\tsc.cmd'
@@ -42,9 +42,9 @@ $LedgerFile = Join-Path $TempRoot 'puna_ledger_test.jsonl'
 $TamperedLedgerFile = Join-Path $TempRoot 'puna_ledger_tampered.jsonl'
 $OutDir = Join-Path $TempRoot 'dist'
 
-$LedgerRelImport = Get-RelPathCompat($TempRoot, (Join-Path $RepoRoot 'src\accountability\PunaAccountabilityLedger.ts')) -replace '\\', '/' -replace '\.ts$', ''
-$GuardRelImport = Get-RelPathCompat($TempRoot, (Join-Path $RepoRoot 'src\accountability\PunaStateTransitionGuard.ts')) -replace '\\', '/' -replace '\.ts$', ''
-$CheckpointRelImport = Get-RelPathCompat($TempRoot, (Join-Path $RepoRoot 'src\verification\ExternalCheckpoint.ts')) -replace '\\', '/' -replace '\.ts$', ''
+$LedgerRelImport = (Get-RelPathCompat $TempRoot (Join-Path $RepoRoot 'src\accountability\PunaAccountabilityLedger.ts')) -replace '\\', '/' -replace '\.ts$', ''
+$GuardRelImport = (Get-RelPathCompat $TempRoot (Join-Path $RepoRoot 'src\accountability\PunaStateTransitionGuard.ts')) -replace '\\', '/' -replace '\.ts$', ''
+$CheckpointRelImport = (Get-RelPathCompat $TempRoot (Join-Path $RepoRoot 'src\verification\ExternalCheckpoint.ts')) -replace '\\', '/' -replace '\.ts$', ''
 
 $HarnessCode = @"
 import * as assert from 'node:assert/strict';
@@ -59,93 +59,78 @@ if (!ledgerPath || !tamperedPath) {
   throw new Error('Expected ledgerPath and tamperedPath arguments');
 }
 
+function makeDecision(
+  checkpointId: string,
+  outcome: 'APPROVED' | 'REJECTED' | 'QUARANTINED',
+  reasons: string[],
+  evidenceId: string,
+  fromState = 'NOMINAL',
+  toState = 'NOMINAL'
+): ExternalCheckpointDecision {
+  const allowed = outcome === 'APPROVED';
+  return {
+    checkpointId,
+    actor: 'aroha-v35-verifier',
+    fromState,
+    toState,
+    outcome,
+    allowed,
+    evidenceId,
+    evidenceDigest: '0'.repeat(64),
+    reasons,
+    evaluatedAt: '2026-12-15T06:00:00.000Z',
+    authentication: { authenticated: allowed, evidenceId, kind: 'checkpoint', source: 'aroha-v35-verifier', computedDigest: '0'.repeat(64), verifiedAt: '2026-12-15T06:00:00.000Z', reasons },
+  };
+}
+
 const ledger = new PunaAccountabilityLedger(ledgerPath);
-const d1: ExternalCheckpointDecision = {
-  checkpointId: 'cp-01',
-  outcome: 'APPROVED',
-  reason: 'AUTHENTICATED',
-  evidenceId: 'ev-001',
-  decidedAtMs: 1734247200000,
-};
-const d2: ExternalCheckpointDecision = {
-  checkpointId: 'cp-02',
-  outcome: 'QUARANTINED',
-  reason: 'EVIDENCE_STALE',
-  evidenceId: 'ev-002',
-  decidedAtMs: 1734247201000,
-};
-ledger.appendDecision(d1);
-ledger.appendDecision(d2);
+ledger.recordCheckpointDecision(makeDecision('cp-01', 'APPROVED', [], 'ev-001'));
+ledger.recordCheckpointDecision(makeDecision('cp-02', 'QUARANTINED', ['EVIDENCE_STALE'], 'ev-002'));
 
 const reloaded = new PunaAccountabilityLedger(ledgerPath);
-const entries = reloaded.reload();
+const entries = reloaded.getEntries();
 assert.equal(entries.length, 2, 'Reloaded ledger should contain 2 entries');
 assert.equal(entries[0]?.evidenceId, 'ev-001', 'First reloaded evidenceId mismatch');
 assert.equal(entries[1]?.outcome, 'QUARANTINED', 'Second reloaded outcome mismatch');
 
-const chainCheck = reloaded.verifyChain();
-assert.equal(chainCheck.valid, true, `Expected valid chain after reload, got: ${chainCheck.error ?? 'unknown'}`);
+const chainCheck = reloaded.reloadAndVerify();
+assert.equal(chainCheck.valid, true, 'Expected valid chain after reload, got: ' + (chainCheck.reason ?? 'unknown'));
 assert.equal(chainCheck.entryCount, 2, 'Expected entryCount 2');
 
 fs.copyFileSync(ledgerPath, tamperedPath);
-const rawLines = fs.readFileSync(tamperedPath, 'utf8').split(/\r?\n/).filter((l) => l.trim().length > 0);
+const rawLines = fs.readFileSync(tamperedPath, 'utf8').split(/\r?\n/).filter((l: string) => l.trim().length > 0);
 assert.ok(rawLines.length >= 2, 'Expected at least 2 JSONL lines before tampering');
-const parsedSecond = JSON.parse(rawLines[1]!) as { reason: string };
-parsedSecond.reason = 'TAMPERED_REASON';
+const parsedSecond = JSON.parse(rawLines[1]!) as { reasons: string[] };
+parsedSecond.reasons = ['TAMPERED_REASON'];
 rawLines[1] = JSON.stringify(parsedSecond);
-fs.writeFileSync(tamperedPath, `${rawLines.join('\n')}\n`, 'utf8');
+fs.writeFileSync(tamperedPath, rawLines.join('\n') + '\n', 'utf8');
 
-const tamperedLedger = new PunaAccountabilityLedger(tamperedPath);
-const tamperCheck = tamperedLedger.verifyChain();
-assert.equal(tamperCheck.valid, false, 'Tampered ledger must fail verifyChain()');
-assert.equal(tamperCheck.brokenAtIndex, 1, 'Expected brokenAtIndex to be 1');
+assert.throws(() => new PunaAccountabilityLedger(tamperedPath), /integrity check failed at seq 2: ENTRY_HASH_TAMPERED/, 'Tampered ledger constructor must throw integrity error at seq 2');
 
-const guardLedgerPath = `${ledgerPath}.guard.jsonl`;
+const guardLedgerPath = ledgerPath + '.guard.jsonl';
 const guardLedger = new PunaAccountabilityLedger(guardLedgerPath);
-const guard = new PunaStateTransitionGuard({ ledger: guardLedger, degradedThreshold: 3 });
-assert.equal(guard.getState(), 'NOMINAL', 'Initial guard state must be NOMINAL');
+const guard = new PunaStateTransitionGuard({ initialState: 'NOMINAL', ledger: guardLedger, maxDegradedBeforeTrip: 3 });
+assert.equal(guard.getCurrentState(), 'NOMINAL', 'Initial guard state must be NOMINAL');
 
-const fail1 = guard.recordAndEvaluate({
-  checkpointId: 'cp-deg-1',
-  outcome: 'QUARANTINED',
-  reason: 'EVIDENCE_STALE',
-  evidenceId: 'ev-d1',
-  decidedAtMs: 1734247210000,
-});
-assert.equal(fail1.state, 'DEGRADED', 'First non-approved decision must enter DEGRADED');
-assert.equal(fail1.consecutiveDegraded, 1, 'consecutiveDegraded should be 1');
+const fail1 = guard.evaluateDecision(makeDecision('cp-deg-1', 'QUARANTINED', ['EVIDENCE_STALE'], 'ev-d1', 'NOMINAL', 'ACTIVE'));
+assert.equal(fail1.action, 'ROLLED_BACK', 'First non-approved decision must roll back');
+assert.equal(fail1.consecutiveDegradedTransitions, 1, 'consecutiveDegradedTransitions should be 1');
 
-const fail2 = guard.recordAndEvaluate({
-  checkpointId: 'cp-deg-2',
-  outcome: 'REJECTED',
-  reason: 'EVIDENCE_ID_REQUIRED',
-  evidenceId: 'ev-d2',
-  decidedAtMs: 1734247211000,
-});
-assert.equal(fail2.state, 'DEGRADED', 'Second consecutive non-approved decision must remain DEGRADED');
-assert.equal(fail2.consecutiveDegraded, 2, 'consecutiveDegraded should be 2');
+const fail2 = guard.evaluateDecision(makeDecision('cp-deg-2', 'REJECTED', ['EVIDENCE_ID_REQUIRED'], 'ev-d2', 'NOMINAL', 'ACTIVE'));
+assert.equal(fail2.action, 'ROLLED_BACK', 'Second non-approved decision must roll back');
+assert.equal(fail2.consecutiveDegradedTransitions, 2, 'consecutiveDegradedTransitions should be 2');
 
-const fail3 = guard.recordAndEvaluate({
-  checkpointId: 'cp-deg-3',
-  outcome: 'REJECTED',
-  reason: 'EVIDENCE_PAYLOAD_INVALID',
-  evidenceId: 'ev-d3',
-  decidedAtMs: 1734247212000,
-});
-assert.equal(fail3.state, 'HALTED', 'Third consecutive non-approved decision must trip HALTED');
-assert.equal(fail3.allowed, false, 'HALTED transition must set allowed=false');
-assert.equal(fail3.consecutiveDegraded, 3, 'consecutiveDegraded should be 3');
+const fail3 = guard.evaluateDecision(makeDecision('cp-deg-3', 'REJECTED', ['EVIDENCE_PAYLOAD_INVALID'], 'ev-d3', 'NOMINAL', 'ACTIVE'));
+assert.equal(fail3.action, 'ROLLED_BACK', 'Third non-approved decision must roll back');
+assert.equal(fail3.committed, false, 'Tripped transition must set committed=false');
+assert.equal(fail3.consecutiveDegradedTransitions, 3, 'consecutiveDegradedTransitions should be 3');
+assert.ok(fail3.reasons.includes('DEGRADED_TRANSITION_THRESHOLD_REACHED'), 'Third failure must emit DEGRADED_TRANSITION_THRESHOLD_REACHED');
 
-const recovery = guard.recordAndEvaluate({
-  checkpointId: 'cp-rec-1',
-  outcome: 'APPROVED',
-  reason: 'AUTHENTICATED',
-  evidenceId: 'ev-r1',
-  decidedAtMs: 1734247213000,
-});
-assert.equal(recovery.state, 'NOMINAL', 'Approved decision should restore NOMINAL');
-assert.equal(recovery.allowed, true, 'Approved decision should set allowed=true');
-assert.equal(guardLedger.getConsecutiveDegradedCount(), 0, 'consecutiveDegraded should reset to 0 after APPROVED');
+const postTrip = guard.evaluateDecision(makeDecision('cp-rec-1', 'APPROVED', [], 'ev-r1', 'NOMINAL', 'ACTIVE'));
+assert.equal(postTrip.action, 'ROLLED_BACK', 'Tripped guard must remain fail-closed even on APPROVED');
+assert.equal(postTrip.committed, false, 'Tripped guard must set committed=false');
+assert.equal(postTrip.currentState, 'NOMINAL', 'Tripped guard must hold currentState at NOMINAL');
+assert.ok(postTrip.reasons.includes('DEGRADED_TRANSITION_THRESHOLD_REACHED'), 'Tripped guard must retain DEGRADED_TRANSITION_THRESHOLD_REACHED');
 
 console.log('VERIFY_AROHA_V35_CHAIN_OK: reload, tamper detection, and degraded threshold verified.');
 "@
@@ -157,7 +142,7 @@ try {
     & $TscCommand `
         --target ES2022 `
         --module commonjs `
-        --moduleResolution node `
+        --moduleResolution bundler --ignoreConfig --rootDir . --types node --noImplicitAny false `
         --strict `
         --skipLibCheck `
         --esModuleInterop `
@@ -166,8 +151,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw "Harness TypeScript compilation failed with exit code $LASTEXITCODE"
     }
-
-    $CompiledHarnessJs = Join-Path $OutDir 'verify_chain_harness.js'
+    $CompiledHarnessJs = Join-Path (Split-Path -Parent $PSScriptRoot) '.aroha_verify_tmp\dist\.aroha_verify_tmp\verify_chain_harness.js'; [IO.File]::WriteAllText((Join-Path (Split-Path -Parent (Split-Path -Parent $CompiledHarnessJs)) 'package.json'), '{"type":"commonjs"}', $Utf8NoBom)
     if (-not (Test-Path -LiteralPath $CompiledHarnessJs)) {
         throw "Compiled harness not found at $CompiledHarnessJs"
     }
