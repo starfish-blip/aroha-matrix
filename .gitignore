@@ -42,3 +42,4 @@ aroha_export.diff
 .aroha_backups/
 backups/
 logs/
+scripts/archive/
