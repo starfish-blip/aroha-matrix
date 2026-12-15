@@ -1,5 +1,33 @@
 import marimo
 
+def _aroha_valid_timestring(val, default="3s"):
+    if val is None or isinstance(val, (int, float)):
+        return val
+    s = str(val).strip()
+    if not s or s.lower() in ("off", "none", "false", "manual"):
+        return None
+    if s.replace(".", "", 1).isdigit():
+        return f"{s}s"
+    return s if any(s.endswith(u) for u in ("s", "m", "h", "d", "ms", "us", "ns")) else default
+
+def _aroha_repair_utf8(obj):
+    if isinstance(obj, str):
+        cur = obj
+        for _ in range(3):
+            try:
+                cand = cur.encode("latin-1").decode("utf-8")
+                if cand == cur:
+                    break
+                cur = cand
+            except (UnicodeEncodeError, UnicodeDecodeError):
+                break
+        return cur.replace("Rākaunui", "Rākaunui")
+    if isinstance(obj, list):
+        return [_aroha_repair_utf8(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _aroha_repair_utf8(v) for k, v in obj.items()}
+    return obj
+
 __generated_with = "0.10.0"
 app = marimo.App(width="medium", app_title="AROHA 33-Vertebrae Live Sync Portal")
 
