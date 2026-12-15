@@ -3,7 +3,7 @@ export interface MidiControlCallback {
 }
 
 export class MidiService {
-  private midiAccess: WebMidi.MIDIAccess | null = null;
+  private midiAccess: MIDIAccess | null = null;
   private listeners: Map<number, MidiControlCallback[]> = new Map();
   private activeDeviceName: string = 'None';
 
@@ -17,8 +17,8 @@ export class MidiService {
       this.midiAccess = await navigator.requestMIDIAccess();
       this.setupInputs();
       
-      this.midiAccess.onstatechange = (e) => {
-        console.log(`[MIDI State Change] ${e.port.name} (${e.port.type}) is now ${e.port.state}`);
+      this.midiAccess.onstatechange = (e: Event) => {
+        const port = (e as MIDIConnectionEvent).port; console.log(`[MIDI State Change] ${port?.name ?? 'Unknown'} (${port?.type ?? 'unknown'}) is now ${port?.state ?? 'unknown'}`);
         this.setupInputs();
       };
 
@@ -40,8 +40,8 @@ export class MidiService {
     }
   }
 
-  private handleMidiMessage(event: WebMidi.MIDIMessageEvent) {
-    const [status, data1, data2] = event.data;
+  private handleMidiMessage(event: MIDIMessageEvent) {
+    if (!event.data || event.data.length < 3) return; const [status, data1, data2] = event.data;
     const messageType = status & 0xf0;
 
     // Control Change (CC) messages (status byte 176-191 on channel 1-16)

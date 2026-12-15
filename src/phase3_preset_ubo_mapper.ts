@@ -131,7 +131,7 @@ export function mapPhase3PresetToTelemetryUbo(
   f32[0] = 0.0; f32[1] = carrierHz; f32[2] = beatHz; f32[3] = 0.85; f32[4] = mMode; f32[5] = nMode; f32[6] = 0.15; f32[7] = harmonicLock; f32[8] = 1.0; f32[9] = resonanceGain; f32[10] = Math.min(1.0, Math.max(0.0, vertebraeCount / 33.0)); f32[11] = morseSlot11;
 
   return {
-    buffer: f32.buffer,
+    buffer: f32.buffer instanceof ArrayBuffer ? f32.buffer : new Float32Array(f32).buffer,
     f32,
     byteLength: 48,
     rows: {
