@@ -1,0 +1,56 @@
+{
+    "gateway":  "zenith_26",
+    "phase3_token":  "aroha-crown-33-starmap",
+    "star_map_coordinates":  {
+                                 "sector":  "CRUX-CENTAURUS-ZENITH-26",
+                                 "ra_hours":  13.33,
+                                 "dec_deg":  -41.21,
+                                 "azimuth_deg":  33.0,
+                                 "elevation_deg":  26.0,
+                                 "maramataka_phase":  "Rākaunui Waxing Gibbous Ascent",
+                                 "next_supermoon_utc":  "2026-11-24T14:53:00Z",
+                                 "resonance_node":  "starmaps13://zenith-26/vertebrae-33"
+                             },
+    "synth_preset":  {
+                         "preset_name":  "AROHA Zenith-26 Crown Harmonic Matrix",
+                         "engine_target":  "PortalBinauralEngine / WebAudio-std140",
+                         "fundamental_carrier_hz":  136.1,
+                         "dichotic_left_hz":  135.35,
+                         "dichotic_right_hz":  136.85,
+                         "binaural_delta_hz":  1.5,
+                         "morse_overtone_hz":  408.3,
+                         "gateway_focus_state":  21,
+                         "harmonic_ratios":  [
+                                                 1.0,
+                                                 1.5,
+                                                 2.0,
+                                                 3.0,
+                                                 4.5,
+                                                 6.0
+                                             ],
+                         "chladni_eigenmodes":  [
+                                                    [
+                                                        5,
+                                                        7
+                                                    ],
+                                                    [
+                                                        6,
+                                                        8
+                                                    ],
+                                                    [
+                                                        7,
+                                                        9
+                                                    ],
+                                                    [
+                                                        4,
+                                                        9
+                                                    ]
+                                                ],
+                         "std140_u_harmonic_vec4":  [
+                                                        4.0,
+                                                        9.0,
+                                                        136.1,
+                                                        1.5
+                                                    ]
+                     }
+}

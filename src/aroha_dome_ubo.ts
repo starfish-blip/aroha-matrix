@@ -1,4 +1,5 @@
-﻿export interface ArohaResonanceFrame {
+import { mapPhase3PresetToTelemetryUbo, uploadPhase3PresetToWebGL2Ubo, type Phase3PresetPayload, type ArohaTelemetryUboMapping } from "./phase3_preset_ubo_mapper";
+export interface ArohaResonanceFrame {
   y_vector: [number, number, number, number];
   thermal: {
     raw_temp_c: number;
@@ -44,12 +45,12 @@ export class ArohaDomeUBOController {
     const gl = this.gl;
     const blockIndex = gl.getUniformBlockIndex(program, ArohaDomeUBOController.BLOCK_NAME);
     if (blockIndex === gl.INVALID_INDEX) {
-      throw new Error(Uniform block '' not found in shader.);
+      throw new Error(`Uniform block '${ArohaDomeUBOController.BLOCK_NAME}' not found in shader.`);
     }
 
     const byteSize = gl.getActiveUniformBlockParameter(program, blockIndex, gl.UNIFORM_BLOCK_DATA_SIZE);
     if (byteSize !== 128) {
-      throw new Error(std140 alignment mismatch: expected 128 bytes, driver reported );
+      throw new Error(`std140 alignment mismatch: expected 128 bytes, driver reported ${byteSize}.`);
     }
 
     gl.uniformBlockBinding(program, blockIndex, ArohaDomeUBOController.BINDING_POINT);
@@ -95,5 +96,31 @@ export class ArohaDomeUBOController {
     gl.bindBuffer(gl.UNIFORM_BUFFER, null);
 
     return b;
+  }
+}
+/**
+ * Fetches phase3_preset.json (or /api/v1/portal/phase3/preset.json) on startup
+ * and maps its Chladni & resonance parameters into the 48-byte std140 UBO buffer.
+ */
+export async function initArohaDomeUboFromPhase3Preset(
+  gl: WebGL2RenderingContext,
+  uboBuffer: WebGLBuffer,
+  targetF32?: Float32Array,
+  presetUrl: string = "/phase3_preset.json"
+): Promise<ArohaTelemetryUboMapping | null> {
+  try {
+    const resp = await fetch(presetUrl, { cache: "no-store" });
+    if (!resp.ok) {
+      return null;
+    }
+    const preset = (await resp.json()) as Phase3PresetPayload;
+    const mapped = uploadPhase3PresetToWebGL2Ubo(gl, uboBuffer, preset, targetF32);
+    if (typeof window !== "undefined") {
+      (window as unknown as Record<string, unknown>).__arohaPhase3PresetUbo = mapped;
+      window.dispatchEvent(new CustomEvent("aroha:phase3-preset-loaded", { detail: mapped }));
+    }
+    return mapped;
+  } catch {
+    return null;
   }
 }

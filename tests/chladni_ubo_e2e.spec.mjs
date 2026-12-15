@@ -153,3 +153,5 @@ test.describe('AROHA WebGL2 std140 UBO & Organic 408.3 Hz Morse DRONE E2E', () =
     expect(droneActive.avgLuma).toBeGreaterThan(baseline.avgLuma + 1.0);
   });
 });
+
+test("loads phase3_preset.json into 48-byte std140 UBO", async ({ page }) => { await page.goto("http://127.0.0.1:3013/chladni_live.html", { waitUntil: "networkidle" }); const s = await page.evaluate(async () => { if (window.arohaApplyPhase3PresetToUbo) await window.arohaApplyPhase3PresetToUbo(); const f = window.__arohaTelemetryUboF32; return { ok: !!window.__arohaPhase3Preset, bytes: f ? f.byteLength : 0, slots: f ? Array.from(f.subarray(0, 12)) : [] }; }); expect(s.ok).toBeTruthy(); expect(s.bytes).toBe(48); expect(s.slots[4]).toBeGreaterThan(0); expect(s.slots[5]).toBeGreaterThan(0); expect(s.slots[10]).toBeCloseTo(1.0, 4); });

@@ -1366,6 +1366,8 @@
     rescanMidiPorts(false);
 
     // --- WebGL2 Setup ---
+    window.AROHA_MORSE_408_CONFIG = Object.assign({ freqHz: 408.3, ccAlpha: 0.22, morseGain: 0.85, muted: false, smoothedCc: 0.0, smoothedSlot11: 0.0 }, window.AROHA_MORSE_408_CONFIG || {});
+function arohaUpdateMorseSlot11(rawCcNorm, morseEnvNorm, telemetryArr) { const cfg = window.AROHA_MORSE_408_CONFIG; const clampedCc = Math.max(0.0, Math.min(1.0, Number.isFinite(rawCcNorm) ? rawCcNorm : cfg.smoothedCc)); const clampedEnv = Math.max(0.0, Math.min(1.0, Number.isFinite(morseEnvNorm) ? morseEnvNorm : 0.0)); cfg.smoothedCc = cfg.smoothedCc + cfg.ccAlpha * (clampedCc - cfg.smoothedCc); const activeGain = cfg.muted ? 0.0 : (cfg.smoothedCc * cfg.morseGain); const targetSlot11 = cfg.muted ? 0.0 : Math.max(0.0, Math.min(1.0, clampedEnv * activeGain)); cfg.smoothedSlot11 = cfg.smoothedSlot11 + cfg.ccAlpha * (targetSlot11 - cfg.smoothedSlot11); if (telemetryArr && telemetryArr.length > 11) { telemetryArr[11] = cfg.smoothedSlot11; } return cfg.smoothedSlot11; }
     const vertSrc = `#version 300 es
 
 layout(std140) uniform ArohaTelemetryUBO {
@@ -1412,45 +1414,7 @@ float arohaChladniNodalField(vec2 uvCentered) {
 precision highp float;
 const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
 out vec2 v_uv;
-// AROHA MIDI CC smoothing + 408.3 Hz Morse overtone gain -> ArohaTelemetryUBO slot 11 (u_row2.w)
-window.AROHA_MORSE_408_CONFIG = Object.assign({
-  freqHz: 408.3,
-  ccAlpha: 0.22,
-  morseGain: 0.85,
-  muted: false,
-  smoothedCc: 0.0,
-  smoothedSlot11: 0.0
-}, window.AROHA_MORSE_408_CONFIG || {});
 
-function arohaUpdateMorseSlot11(rawCcNorm, morseEnvNorm, telemetryArr) {
-  const cfg = window.AROHA_MORSE_408_CONFIG;
-  const clampedCc = Math.max(0.0, Math.min(1.0, Number.isFinite(rawCcNorm) ? rawCcNorm : cfg.smoothedCc));
-  const clampedEnv = Math.max(0.0, Math.min(1.0, Number.isFinite(morseEnvNorm) ? morseEnvNorm : 0.0));
-
-  // Exponential moving average smoothing on incoming MIDI CC (alpha in (0, 1])
-  cfg.smoothedCc = cfg.smoothedCc + cfg.ccAlpha * (clampedCc - cfg.smoothedCc);
-
-  // Couple smoothed MIDI CC gain with 408.3 Hz Morse envelope; zero out on panic mute
-  const activeGain = cfg.muted ? 0.0 : (cfg.smoothedCc * cfg.morseGain);
-  const targetSlot11 = cfg.muted ? 0.0 : Math.max(0.0, Math.min(1.0, clampedEnv * activeGain));
-
-  // Secondary slew filter so slot 11 never snaps abruptly during rapid keying or CC 116 mute
-  cfg.smoothedSlot11 = cfg.smoothedSlot11 + cfg.ccAlpha * (targetSlot11 - cfg.smoothedSlot11);
-
-  if (telemetryArr && telemetryArr.length > 11) {
-    telemetryArr[11] = cfg.smoothedSlot11;
-  }
-  return cfg.smoothedSlot11;
-}
-
-// AROHA 408.3 Hz Morse-coupled nodal anti-aliasing helper (slot 11 -> u_row2.w)
-float arohaNodalAA(float z, float morse408Env, float baseWidth) {
-  float fw = fwidth(z);
-  float envPulse = clamp(abs(morse408Env), 0.0, 1.0);
-  float edgeWidth = max(fw * baseWidth * (1.0 + 0.35 * envPulse), 0.0008);
-  float nodalMask = 1.0 - smoothstep(0.0, edgeWidth, abs(z));
-  return clamp(nodalMask, 0.0, 1.0);
-}
 
 void main() {
   vec2 p = POS[gl_VertexID];
@@ -4129,5 +4093,94 @@ function arohaUploadTelemetryUbo(gl, targetOrBuffer, arrArg, offsetBytes) {
 })();
 </script>
 <!-- AROHA_LOOM_CHLADNI_BRIDGE_END -->
+<script id="aroha-phase3-preset-ubo-bootstrap">
+(function () {
+  function clamp01(v) {
+    return Math.min(1.0, Math.max(0.0, v));
+  }
+
+  function toNum(v, fallback) {
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+    if (typeof v === "boolean") return v ? 1.0 : 0.0;
+    if (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))) return Number(v);
+    return fallback;
+  }
+
+  // Mirrors mapPhase3PresetToTelemetryUbo (48-byte std140 Float32Array(12))
+  window.arohaMapPhase3PresetToTelemetryUbo = function (preset, targetF32) {
+    const f32 = (targetF32 && targetF32.length >= 12) ? targetF32 : new Float32Array(12);
+    const ch = preset && preset.chladni ? preset.chladni : {};
+    const sy = preset && preset.synth ? preset.synth : {};
+    const tuple = (preset && preset.chladni_mode) || ch.chladni_mode || ch.mode;
+
+    const mMode = toNum(preset && preset.m_mode !== undefined ? preset.m_mode : (ch.m_mode !== undefined ? ch.m_mode : (Array.isArray(tuple) ? tuple[0] : undefined)), 4.0);
+    const nMode = toNum(preset && preset.n_mode !== undefined ? preset.n_mode : (ch.n_mode !== undefined ? ch.n_mode : (Array.isArray(tuple) ? tuple[1] : undefined)), 9.0);
+    const gain  = toNum(preset && preset.resonance_gain !== undefined ? preset.resonance_gain : ch.resonance_gain, 1.0);
+    const vert  = toNum(preset && preset.vertebrae_count !== undefined ? preset.vertebrae_count : ch.vertebrae_count, 33.0);
+    const lock  = toNum(preset && preset.harmonic_lock !== undefined ? preset.harmonic_lock : ch.harmonic_lock, 1.0);
+    const carr  = toNum(preset && preset.carrier_hz !== undefined ? preset.carrier_hz : sy.carrier_hz, 408.3);
+    const beat  = toNum(preset && preset.beat_hz !== undefined ? preset.beat_hz : sy.beat_hz, 1.5);
+    const phase = toNum(preset && preset.phase, 3.0) / 3.0;
+    const morse = toNum(preset && preset.morse_gain !== undefined ? preset.morse_gain : sy.morse_gain, 0.0);
+
+    f32[0] = 0.0; f32[1] = carr; f32[2] = beat; f32[3] = 0.85; f32[4] = mMode; f32[5] = nMode; f32[6] = 0.15; f32[7] = lock; f32[8] = 1.0; f32[9] = gain; f32[10] = clamp01(vert / 33.0); f32[11] = morse;
+
+    return f32;
+  };
+
+  window.arohaApplyPhase3PresetToUbo = async function () {
+    const urls = ["/phase3_preset.json", "./phase3_preset.json"];
+    let preset = null;
+    for (const u of urls) {
+      try {
+        const res = await fetch(u, { cache: "no-store" });
+        if (res.ok) {
+          preset = await res.json();
+          break;
+        }
+      } catch (_) {}
+    }
+    if (!preset) return null;
+
+    const existingF32 =
+      window.__arohaTelemetryUboF32 ||
+      window.arohaTelemetryUboData ||
+      (window.ArohaUbo && window.ArohaUbo.f32) ||
+      null;
+
+    const mapped = window.arohaMapPhase3PresetToTelemetryUbo(preset, existingF32);
+    window.__arohaTelemetryUboF32 = mapped;
+    window.__arohaPhase3Preset = preset;
+
+    // Sync lerped state if ArohaChladniLerp is active
+    if (window.__arohaLerpedState && typeof window.__arohaLerpedState === "object") {
+      window.__arohaLerpedState.m = mapped[0];
+      window.__arohaLerpedState.n = mapped[1];
+      window.__arohaLerpedState.gain = mapped[2];
+    }
+
+    // Upload immediately if WebGL2 context and UBO buffer handle are exposed on window
+    const gl = window.__arohaGl || window.gl;
+    const ubo = window.__arohaTelemetryUbo || window.arohaTelemetryUbo;
+    if (gl && ubo && typeof gl.bindBuffer === "function" && typeof gl.bufferSubData === "function") {
+      gl.bindBuffer(gl.UNIFORM_BUFFER, ubo);
+      gl.bufferSubData(gl.UNIFORM_BUFFER, 0, mapped.subarray(0, 12));
+    }
+
+    window.dispatchEvent(new CustomEvent("aroha:phase3-preset-loaded", {
+      detail: { preset: preset, ubo: mapped }
+    }));
+    return mapped;
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      window.arohaApplyPhase3PresetToUbo();
+    });
+  } else {
+    window.arohaApplyPhase3PresetToUbo();
+  }
+})();
+</script>
 </body>
 </html>
