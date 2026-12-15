@@ -30,26 +30,36 @@ try {
         throw "PM2 returned empty output from 'pm2 jlist'. Ensure PM2 daemon is running."
     }
 
-    $pm2Json = $pm2Raw | node -e '
-        const fs = require("fs");
-        const raw = fs.readFileSync(0, "utf8");
-        const s = raw.indexOf("[");
-        const e = raw.lastIndexOf("]");
-        if (s === -1 || e === -1) process.exit(1);
-        const list = JSON.parse(raw.slice(s, e + 1));
-        const targets = ["aroha-matrix", "aroha-fastapi"];
-        const rows = list
-          .filter(p => targets.some(t => (p.name || "").toLowerCase().includes(t)))
-          .map(p => ({
-            name: p.name,
-            pm_id: p.pm_id,
-            pid: p.pid,
-            status: p.pm2_env ? p.pm2_env.status : "unknown",
-            restarts: p.pm2_env ? p.pm2_env.restart_time : -1
-          }));
-        console.log(JSON.stringify(rows));
-    '
-    $pm2Rows = @($pm2Json | ConvertFrom-Json)
+    $pm2Parser = Join-Path $env:TEMP ("aroha_pm2_parse_" + $PID + ".cjs")
+    $pm2RawFile = Join-Path $env:TEMP ("aroha_pm2_raw_" + $PID + ".txt")
+    $pm2Js = @(
+        'const fs = require("fs");',
+        'const raw = fs.readFileSync(process.argv[2], "utf8");',
+        'const s = raw.indexOf("[");',
+        'const e = raw.lastIndexOf("]");',
+        'if (s === -1 || e === -1) process.exit(1);',
+        'const list = JSON.parse(raw.slice(s, e + 1));',
+        'const targets = ["aroha-matrix", "aroha-fastapi"];',
+        'const rows = list',
+        '  .filter(p => targets.some(t => String(p.name || "").toLowerCase().includes(t)))',
+        '  .map(p => ({',
+        '    name: p.name,',
+        '    pm_id: p.pm_id,',
+        '    pid: p.pid,',
+        '    status: p.pm2_env ? p.pm2_env.status : "unknown",',
+        '    restarts: p.pm2_env ? p.pm2_env.restart_time : -1',
+        '  }));',
+        'console.log(JSON.stringify(rows));'
+    ) -join "`n"
+    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+    [System.IO.File]::WriteAllText($pm2Parser, $pm2Js, $utf8NoBom)
+    [System.IO.File]::WriteAllText($pm2RawFile, $pm2Raw, $utf8NoBom)
+    try {
+        $pm2Json = (& node $pm2Parser $pm2RawFile) -join "`n"
+    } finally {
+        Remove-Item -LiteralPath $pm2Parser, $pm2RawFile -Force -ErrorAction SilentlyContinue
+    }
+    $pm2Rows = if ([string]::IsNullOrWhiteSpace($pm2Json)) { @() } else { @($pm2Json | ConvertFrom-Json) }
     if ($pm2Rows.Count -eq 0) {
         throw "Neither 'aroha-matrix' nor 'aroha-fastapi' was found in PM2."
     }
