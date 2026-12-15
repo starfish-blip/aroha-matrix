@@ -41,7 +41,7 @@ export class MidiService {
   }
 
   private handleMidiMessage(event: MIDIMessageEvent) {
-    if (!event.data || event.data.length < 3) return; if (!event.data || event.data.length < 3) return; const [status, data1, data2] = event.data;
+    if (!event.data || event.data.length < 3) return; const [status, data1, data2] = event.data;
     const messageType = status & 0xf0;
 
     // Control Change (CC) messages (status byte 176-191 on channel 1-16)
