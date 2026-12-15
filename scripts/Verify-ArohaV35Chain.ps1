@@ -1,3 +1,4 @@
+function Get-RelPathCompat([string]$FromDir, [string]$ToPath) { $base = $FromDir.TrimEnd("\","/") + [IO.Path]::DirectorySeparatorChar; $uFrom = New-Object System.Uri($base); $uTo = New-Object System.Uri($ToPath); return [Uri]::UnescapeDataString($uFrom.MakeRelativeUri($uTo).ToString()) }
 #Requires -Version 5.1
 param(
     [string]$TscCommand = ''
@@ -41,9 +42,9 @@ $LedgerFile = Join-Path $TempRoot 'puna_ledger_test.jsonl'
 $TamperedLedgerFile = Join-Path $TempRoot 'puna_ledger_tampered.jsonl'
 $OutDir = Join-Path $TempRoot 'dist'
 
-$LedgerRelImport = [System.IO.Path]::GetRelativePath($TempRoot, (Join-Path $RepoRoot 'src\accountability\PunaAccountabilityLedger.ts')) -replace '\\', '/' -replace '\.ts$', ''
-$GuardRelImport = [System.IO.Path]::GetRelativePath($TempRoot, (Join-Path $RepoRoot 'src\accountability\PunaStateTransitionGuard.ts')) -replace '\\', '/' -replace '\.ts$', ''
-$CheckpointRelImport = [System.IO.Path]::GetRelativePath($TempRoot, (Join-Path $RepoRoot 'src\verification\ExternalCheckpoint.ts')) -replace '\\', '/' -replace '\.ts$', ''
+$LedgerRelImport = Get-RelPathCompat($TempRoot, (Join-Path $RepoRoot 'src\accountability\PunaAccountabilityLedger.ts')) -replace '\\', '/' -replace '\.ts$', ''
+$GuardRelImport = Get-RelPathCompat($TempRoot, (Join-Path $RepoRoot 'src\accountability\PunaStateTransitionGuard.ts')) -replace '\\', '/' -replace '\.ts$', ''
+$CheckpointRelImport = Get-RelPathCompat($TempRoot, (Join-Path $RepoRoot 'src\verification\ExternalCheckpoint.ts')) -replace '\\', '/' -replace '\.ts$', ''
 
 $HarnessCode = @"
 import * as assert from 'node:assert/strict';
