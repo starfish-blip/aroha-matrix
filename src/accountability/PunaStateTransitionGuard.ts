@@ -118,3 +118,45 @@ export class PunaStateTransitionGuard implements CheckpointDecisionListener {
     return result;
   }
 }
+
+// === PUNA CHANGE RECORD TRANSITION BUILDERS ===
+export function buildCommittedChangeRecord(params: {
+  recordId: string;
+  actor: string;
+  action: string;
+  priorHash: string;
+  payload: unknown;
+  checkpoint: PunaCheckpointRef;
+  diffSummary: string;
+}): PunaChangeRecord {
+  const record = createPunaChangeRecord({
+    ...params,
+    outcome: "COMMITTED",
+  });
+  const check = validatePunaChangeRecord(record);
+  if (!check.valid) {
+    throw new Error(`Invalid committed PunaChangeRecord: ${check.errors.join("; ")}`);
+  }
+  return record;
+}
+
+export function buildRolledBackChangeRecord(params: {
+  recordId: string;
+  actor: string;
+  action: string;
+  priorHash: string;
+  payload: unknown;
+  checkpoint: PunaCheckpointRef;
+  diffSummary: string;
+  rollback: PunaRollbackMeta;
+}): PunaChangeRecord {
+  const record = createPunaChangeRecord({
+    ...params,
+    outcome: "ROLLED_BACK",
+  });
+  const check = validatePunaChangeRecord(record);
+  if (!check.valid) {
+    throw new Error(`Invalid rolled-back PunaChangeRecord: ${check.errors.join("; ")}`);
+  }
+  return record;
+}
