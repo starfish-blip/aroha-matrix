@@ -168,3 +168,67 @@ try {
         Remove-Item -LiteralPath $TempRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
+
+# === PUNA CHANGE RECORD TAMPER TEST ===
+Write-Host "`n=== PunaChangeRecord Creation & Tamper Detection ===" -ForegroundColor Cyan
+$TmpOut = Join-Path $env:TEMP ("aroha_puna_test_" + [Guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $TmpOut -Force | Out-Null
+
+try {
+    & ".\node_modules\.bin\tsc.cmd" `
+        "src\accountability\PunaChangeRecord.ts" `
+        --module commonjs `
+        --target es2022 `
+        --esModuleInterop `
+        --skipLibCheck `
+        --outDir $TmpOut
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "TypeScript compilation of PunaChangeRecord.ts failed."
+    }
+
+    $CompiledModule = Join-Path $TmpOut "PunaChangeRecord.js"
+    $NodeTest = @"
+const { createPunaChangeRecord, validatePunaChangeRecord } = require(process.argv[1]);
+
+const rec = createPunaChangeRecord({
+  recordId: "rec-verify-001",
+  actor: "aroha-v35-verifier",
+  action: "STATE_TRANSITION",
+  priorHash: "0000000000000000000000000000000000000000000000000000000000000000",
+  payload: { layer: 1, mode: "normal" },
+  outcome: "COMMITTED",
+  checkpoint: {
+    checkpointId: "chk-001",
+    status: "APPROVED",
+    evaluatedAt: "2026-12-18T00:00:00.000Z"
+  },
+  diffSummary: "Initial v35 verification record"
+});
+
+const validRes = validatePunaChangeRecord(rec);
+if (!validRes.valid) {
+  console.error("[FAIL] Valid record rejected:", validRes.errors);
+  process.exit(1);
+}
+
+const tampered = { ...rec, diffSummary: "Tampered summary" };
+const tamperRes = validatePunaChangeRecord(tampered);
+if (tamperRes.valid) {
+  console.error("[FAIL] Tampered record was not caught.");
+  process.exit(1);
+}
+
+console.log("[PASS] PunaChangeRecord valid hash verified & tamper detected:", tamperRes.errors[0]);
+"@
+
+    node -e $NodeTest $CompiledModule
+    if ($LASTEXITCODE -ne 0) {
+        throw "PunaChangeRecord runtime verification failed."
+    }
+}
+finally {
+    if (Test-Path $TmpOut) {
+        Remove-Item -Path $TmpOut -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}

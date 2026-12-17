@@ -1,3 +1,18 @@
+import {
+  PunaChangeRecord,
+  PunaChangeOutcome,
+  PunaCheckpointRef,
+  PunaRollbackMeta,
+  createPunaChangeRecord,
+  validatePunaChangeRecord,
+} from "./PunaChangeRecord";
+export type {
+  PunaChangeRecord,
+  PunaChangeOutcome,
+  PunaCheckpointRef,
+  PunaRollbackMeta,
+};
+export { createPunaChangeRecord, validatePunaChangeRecord };
 import type {
   CheckpointDecisionListener,
   ExternalCheckpointDecision,

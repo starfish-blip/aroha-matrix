@@ -20,6 +20,14 @@
                      {
                          "source":  "/tab1-checkin.html",
                          "destination":  "/public/tab1-checkin.html"
+                     },
+                     {
+                         "source":  "/checkin.html",
+                         "destination":  "/public/checkin.html"
+                     },
+                     {
+                         "source":  "/checkin",
+                         "destination":  "/public/checkin.html"
                      }
                  ],
     "functions":  {
