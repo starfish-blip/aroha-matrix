@@ -120,3 +120,48 @@ export class ExternalCheckpoint {
     return decision;
   }
 }
+
+// === ARTICLE II DETERMINISTIC CHECKPOINT GATE ===
+export type ArticleIICheckpointStatus = "APPROVED" | "REJECTED" | "QUARANTINED";
+
+export interface ArticleIICheckpointResult {
+  checkpointId: string;
+  status: ArticleIICheckpointStatus;
+  evaluatedAt: string;
+  reason: string;
+}
+
+export function resolveArticleIICheckpoint(params: {
+  checkpointId: string;
+  provenanceValid: boolean;
+  isStale: boolean;
+  reason?: string;
+  nowMs?: number;
+}): ArticleIICheckpointResult {
+  const evaluatedAt = new Date(params.nowMs ?? Date.now()).toISOString();
+
+  if (!params.provenanceValid) {
+    return {
+      checkpointId: params.checkpointId,
+      status: "REJECTED",
+      evaluatedAt,
+      reason: params.reason ?? "Provenance check failed.",
+    };
+  }
+
+  if (params.isStale) {
+    return {
+      checkpointId: params.checkpointId,
+      status: "QUARANTINED",
+      evaluatedAt,
+      reason: params.reason ?? "Evidence exceeded freshness threshold.",
+    };
+  }
+
+  return {
+    checkpointId: params.checkpointId,
+    status: "APPROVED",
+    evaluatedAt,
+    reason: params.reason ?? "Checkpoint passed Article II verification.",
+  };
+}

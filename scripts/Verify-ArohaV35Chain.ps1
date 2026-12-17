@@ -232,3 +232,106 @@ finally {
         Remove-Item -Path $TmpOut -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
+
+# === ARTICLE II LAYER 2 PROVENANCE & QUARANTINE TEST ===
+Write-Host "`n=== Article II Provenance & Stale-Evidence Quarantine Test ===" -ForegroundColor Cyan
+$TmpL2Out = Join-Path $env:TEMP ("aroha_l2_test_" + [Guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $TmpL2Out -Force | Out-Null
+
+try {
+    & ".\node_modules\.bin\tsc.cmd" `
+        "src\verification\EvidenceAuthenticator.ts" `
+        "src\verification\ExternalCheckpoint.ts" `
+        --module commonjs `
+        --target es2022 `
+        --esModuleInterop `
+        --skipLibCheck `
+        --outDir $TmpL2Out
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "TypeScript compilation of Layer 2 verification modules failed."
+    }
+
+    $AuthJs = Join-Path $TmpL2Out "EvidenceAuthenticator.js"
+    $ChkJs  = Join-Path $TmpL2Out "ExternalCheckpoint.js"
+
+    $NodeL2Test = @"
+const { enforceArticleIIEvidence } = require(process.argv[1]);
+const { resolveArticleIICheckpoint } = require(process.argv[2]);
+
+const nowMs = Date.parse("2026-12-18T00:00:00.000Z");
+
+// 1. Valid provenance + fresh evidence -> APPROVED
+const fresh = enforceArticleIIEvidence({
+  sourceId: "sensor-alpha",
+  contentHash: "abc123def456",
+  observedAt: "2026-12-17T23:55:00.000Z",
+  maxAgeMs: 600000
+}, nowMs);
+if (fresh.status !== "APPROVED") {
+  console.error("[FAIL] Expected APPROVED for fresh valid evidence, got:", fresh);
+  process.exit(1);
+}
+
+// 2. Missing provenance -> REJECTED
+const invalid = enforceArticleIIEvidence({
+  sourceId: "",
+  contentHash: "abc123def456",
+  observedAt: "2026-12-17T23:55:00.000Z",
+  maxAgeMs: 600000
+}, nowMs);
+if (invalid.status !== "REJECTED") {
+  console.error("[FAIL] Expected REJECTED for missing provenance, got:", invalid);
+  process.exit(1);
+}
+
+// 3. Stale evidence -> QUARANTINED
+const stale = enforceArticleIIEvidence({
+  sourceId: "sensor-alpha",
+  contentHash: "abc123def456",
+  observedAt: "2026-12-17T23:00:00.000Z",
+  maxAgeMs: 600000
+}, nowMs);
+if (stale.status !== "QUARANTINED") {
+  console.error("[FAIL] Expected QUARANTINED for stale evidence, got:", stale);
+  process.exit(1);
+}
+
+// 4. ExternalCheckpoint deterministic resolution
+const chkRejected = resolveArticleIICheckpoint({
+  checkpointId: "chk-l2-01",
+  provenanceValid: false,
+  isStale: false,
+  nowMs
+});
+const chkQuarantined = resolveArticleIICheckpoint({
+  checkpointId: "chk-l2-02",
+  provenanceValid: true,
+  isStale: true,
+  nowMs
+});
+const chkApproved = resolveArticleIICheckpoint({
+  checkpointId: "chk-l2-03",
+  provenanceValid: true,
+  isStale: false,
+  nowMs
+});
+
+if (chkRejected.status !== "REJECTED" || chkQuarantined.status !== "QUARANTINED" || chkApproved.status !== "APPROVED") {
+  console.error("[FAIL] ExternalCheckpoint deterministic resolution failed:", { chkRejected, chkQuarantined, chkApproved });
+  process.exit(1);
+}
+
+console.log("[PASS] Article II Layer 2 checks passed (APPROVED / REJECTED / QUARANTINED).");
+"@
+
+    node -e $NodeL2Test $AuthJs $ChkJs
+    if ($LASTEXITCODE -ne 0) {
+        throw "Article II Layer 2 runtime verification failed."
+    }
+}
+finally {
+    if (Test-Path $TmpL2Out) {
+        Remove-Item -Path $TmpL2Out -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}

@@ -184,3 +184,55 @@ export class EvidenceAuthenticator {
     };
   }
 }
+
+// === ARTICLE II PROVENANCE & FRESHNESS GUARD ===
+export interface ArticleIIEvidenceEnvelope {
+  sourceId: string;
+  contentHash: string;
+  observedAt: string;
+  maxAgeMs: number;
+}
+
+export interface ArticleIIAuthVerdict {
+  status: "APPROVED" | "REJECTED" | "QUARANTINED";
+  reason: string;
+  evaluatedAt: string;
+}
+
+export function enforceArticleIIEvidence(
+  envelope: ArticleIIEvidenceEnvelope,
+  nowMs: number = Date.now()
+): ArticleIIAuthVerdict {
+  const evaluatedAt = new Date(nowMs).toISOString();
+
+  if (!envelope.sourceId?.trim() || !envelope.contentHash?.trim()) {
+    return {
+      status: "REJECTED",
+      reason: "Missing required provenance fields (sourceId or contentHash).",
+      evaluatedAt,
+    };
+  }
+
+  const observedMs = Date.parse(envelope.observedAt);
+  if (Number.isNaN(observedMs)) {
+    return {
+      status: "REJECTED",
+      reason: "Invalid observedAt timestamp.",
+      evaluatedAt,
+    };
+  }
+
+  if (nowMs - observedMs > envelope.maxAgeMs) {
+    return {
+      status: "QUARANTINED",
+      reason: `Evidence stale: age ${nowMs - observedMs}ms exceeds maxAgeMs ${envelope.maxAgeMs}ms.`,
+      evaluatedAt,
+    };
+  }
+
+  return {
+    status: "APPROVED",
+    reason: "Provenance and freshness verified under Article II.",
+    evaluatedAt,
+  };
+}
