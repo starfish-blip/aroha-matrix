@@ -80,6 +80,24 @@ app.get('/', (req, res, next) => {
   }
   return next();
 });
+// AROHA_CLEAN_ROUTES: serve clean HTML routes on both local Express and Vercel serverless
+function sendArohaHtml(res, filename) {
+  const fsMod = require('fs');
+  const candidates = [
+    path.join(__dirname, 'public', filename),
+    path.join(__dirname, filename)
+  ];
+  for (const full of candidates) {
+    if (fsMod.existsSync(full)) {
+      return res.status(200).type('text/html; charset=utf-8').sendFile(full);
+    }
+  }
+  return res.status(404).send('Not found');
+}
+app.get(['/journey', '/journey.html', '/onboarding', '/onboarding.html'], (req, res) => sendArohaHtml(res, 'onboarding.html'));
+app.get(['/workstation', '/workstation.html'], (req, res) => sendArohaHtml(res, 'workstation.html'));
+app.get(['/checkin', '/checkin.html'], (req, res) => sendArohaHtml(res, 'checkin.html'));
+app.get(['/tab1-checkin', '/tab1-checkin.html'], (req, res) => sendArohaHtml(res, 'tab1-checkin.html'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/_vercel/insights/script.js', (_req, res) => {
