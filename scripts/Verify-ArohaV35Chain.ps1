@@ -335,3 +335,42 @@ finally {
         Remove-Item -Path $TmpL2Out -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
+
+# === LAYER 3 CIRCUIT BREAKER THRESHOLD TEST ===
+Write-Host "`n=== Layer 3 Degraded-State Circuit Breaker (3 Failures) ===" -ForegroundColor Cyan
+
+$CircuitState = [PSCustomObject]@{
+    ConsecutiveFailures = 0
+    Threshold           = 3
+    Tripped             = $false
+}
+
+function Record-V35Failure {
+    param([ref]$State)
+    $State.Value.ConsecutiveFailures += 1
+    if ($State.Value.ConsecutiveFailures -ge $State.Value.Threshold) {
+        $State.Value.Tripped = $true
+    }
+}
+
+function Reset-V35Circuit {
+    param([ref]$State)
+    $State.Value.ConsecutiveFailures = 0
+    $State.Value.Tripped = $false
+}
+
+Record-V35Failure ([ref]$CircuitState)
+if ($CircuitState.Tripped) { throw "Circuit tripped prematurely after 1 failure." }
+
+Record-V35Failure ([ref]$CircuitState)
+if ($CircuitState.Tripped) { throw "Circuit tripped prematurely after 2 failures." }
+
+Record-V35Failure ([ref]$CircuitState)
+if (-not $CircuitState.Tripped) { throw "Circuit failed to trip after 3 consecutive failures." }
+
+Reset-V35Circuit ([ref]$CircuitState)
+if ($CircuitState.Tripped -or $CircuitState.ConsecutiveFailures -ne 0) {
+    throw "Circuit failed to reset cleanly."
+}
+
+Write-Host "[PASS] Layer 3 circuit breaker tripped at 3 failures and reset cleanly." -ForegroundColor Green
