@@ -1,38 +1,22 @@
 {
-    "$schema":  "https://openapi.vercel.sh/vercel.json",
-    "rewrites":  [
-                     {
-                         "source":  "/",
-                         "destination":  "/index.html"
-                     },
-                     {
-                         "source":  "/harmonic_genesis_engine.html",
-                         "destination":  "/public/harmonic_genesis_engine.html"
-                     },
-                     {
-                         "source":  "/harmonic_genesis_engine",
-                         "destination":  "/public/harmonic_genesis_engine.html"
-                     },
-                     {
-                         "source":  "/tab1-checkin",
-                         "destination":  "/public/tab1-checkin.html"
-                     },
-                     {
-                         "source":  "/tab1-checkin.html",
-                         "destination":  "/public/tab1-checkin.html"
-                     },
-                     {
-                         "source":  "/checkin.html",
-                         "destination":  "/public/checkin.html"
-                     },
-                     {
-                         "source":  "/checkin",
-                         "destination":  "/public/checkin.html"
-                     }
-                 ],
-    "functions":  {
-                      "server.cjs":  {
-                                         "includeFiles":  "public/**"
-                                     }
-                  }
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/workstation", "destination": "/public/workstation.html" },
+    { "source": "/workstation.html", "destination": "/public/workstation.html" },
+    { "source": "/onboarding", "destination": "/public/onboarding.html" },
+    { "source": "/onboarding.html", "destination": "/public/onboarding.html" },
+    { "source": "/journey", "destination": "/public/onboarding.html" },
+    { "source": "/harmonic_genesis_engine.html", "destination": "/public/harmonic_genesis_engine.html" },
+    { "source": "/harmonic_genesis_engine", "destination": "/public/harmonic_genesis_engine.html" },
+    { "source": "/tab1-checkin", "destination": "/public/tab1-checkin.html" },
+    { "source": "/tab1-checkin.html", "destination": "/public/tab1-checkin.html" },
+    { "source": "/checkin.html", "destination": "/public/checkin.html" },
+    { "source": "/checkin", "destination": "/public/checkin.html" }
+  ],
+  "functions": {
+    "server.cjs": {
+      "includeFiles": "public/**"
+    }
+  }
 }
