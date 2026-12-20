@@ -176,6 +176,8 @@ New-Item -ItemType Directory -Path $TmpOut -Force | Out-Null
 
 try {
     & ".\node_modules\.bin\tsc.cmd" `
+        --ignoreConfig `
+        --types node `
         "src\accountability\PunaChangeRecord.ts" `
         --module commonjs `
         --target es2022 `
@@ -222,7 +224,8 @@ if (tamperRes.valid) {
 console.log("[PASS] PunaChangeRecord valid hash verified & tamper detected:", tamperRes.errors[0]);
 "@
 
-    node -e $NodeTest $CompiledModule
+    $env:__AROHA_EVAL_B64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($NodeTest))
+    node -e "eval(Buffer.from(process.env.__AROHA_EVAL_B64,'base64').toString('utf8'))" $CompiledModule
     if ($LASTEXITCODE -ne 0) {
         throw "PunaChangeRecord runtime verification failed."
     }
@@ -240,6 +243,8 @@ New-Item -ItemType Directory -Path $TmpL2Out -Force | Out-Null
 
 try {
     & ".\node_modules\.bin\tsc.cmd" `
+        --ignoreConfig `
+        --types node `
         "src\verification\EvidenceAuthenticator.ts" `
         "src\verification\ExternalCheckpoint.ts" `
         --module commonjs `
@@ -325,7 +330,8 @@ if (chkRejected.status !== "REJECTED" || chkQuarantined.status !== "QUARANTINED"
 console.log("[PASS] Article II Layer 2 checks passed (APPROVED / REJECTED / QUARANTINED).");
 "@
 
-    node -e $NodeL2Test $AuthJs $ChkJs
+    $env:__AROHA_EVAL_B64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($NodeL2Test))
+    node -e "eval(Buffer.from(process.env.__AROHA_EVAL_B64,'base64').toString('utf8'))" $AuthJs $ChkJs
     if ($LASTEXITCODE -ne 0) {
         throw "Article II Layer 2 runtime verification failed."
     }

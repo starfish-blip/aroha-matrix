@@ -1417,6 +1417,11 @@ const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
 out vec2 v_uv;
 
 
+float renderSharpNodal(float waveVal, float sharpness, float morseGate) {
+    float dynamicWidth = mix(0.08, 0.008, clamp(sharpness + morseGate * 0.45, 0.0, 1.0));
+    float nodalLine = 1.0 - smoothstep(0.0, dynamicWidth, abs(waveVal));
+    return nodalLine * (0.65 + 0.35 * morseGate);
+}
 void main() {
   vec2 p = POS[gl_VertexID];
   v_uv = p * 0.5 + 0.5;
@@ -4532,5 +4537,327 @@ function arohaUploadTelemetryUbo(gl, targetOrBuffer, arrArg, offsetBytes) {
 })();
 </script>
 <!-- AROHA_RELATIONAL_BRIDGE_END -->
+<script id="aroha-oxygen61-ubo-bridge">
+// AROHA_OXYGEN61_BRIDGE_INSTALLED
+(() => {
+  if (window.__arohaBridgeActive) return;
+  window.__arohaBridgeActive = true;
+
+  // 48-byte std140 UBO backing array (12 floats / 3 vec4 rows)
+  window.arohaUboData = window.arohaUboData || new Float32Array(12);
+  const ubo = window.arohaUboData;
+  if (ubo[6] === 0) ubo[6] = 0.72; // default nodalSharpness
+  if (ubo[7] === 0) ubo[7] = 0.80; // default masterGain
+
+  window.syncArohaUbo = function syncArohaUbo(gl, buffer) {
+    if (!gl || !buffer) return;
+    gl.bindBuffer(gl.UNIFORM_BUFFER, buffer);
+    gl.bufferSubData(gl.UNIFORM_BUFFER, 0, ubo);
+  };
+
+  // 408.3 Hz Morse overtone telemetry controller (slot 11 -> u_row2.w)
+  let morseTimer = null;
+  window.triggerMorseVoice = function triggerMorseVoice(mode = 'DRONE') {
+    if (morseTimer) { clearInterval(morseTimer); morseTimer = null; }
+    if (mode === 'OFF') {
+      ubo[11] = 0.0;
+      return;
+    }
+    if (mode === 'DRONE') {
+      ubo[11] = 1.0;
+      return;
+    }
+    // 16 WPM CW keying (~75ms dit unit) at 408.3 Hz carrier telemetry
+    const pattern = [1,0,1,1,1,0,1,0,1,0,0,0];
+    let step = 0;
+    morseTimer = setInterval(() => {
+      ubo[11] = pattern[step % pattern.length] ? 1.0 : 0.0;
+      step++;
+    }, 75);
+  };
+
+  // M-Audio Oxygen 61 Web MIDI CC handler (CCs 73, 75, 72, 91, 7, 116 panic mute)
+  window.handleMidiMessage = function handleMidiMessage(event) {
+    if (!event || !event.data || event.data.length < 3) return;
+    const [status, cc, val] = event.data;
+    const cmd = status & 0xF0;
+    if (cmd !== 0xB0) return;
+
+    const norm = Math.max(0, Math.min(1, val / 127.0));
+    switch (cc) {
+      case 73: ubo[8] = norm; break;  // Attack / row2.x
+      case 75: ubo[9] = norm; break;  // Decay / row2.y
+      case 72:
+      case 91: ubo[10] = norm; break; // Harmonic / Reverb / row2.z
+      case 7:  ubo[7] = norm; break;  // Master Gain / row1.w
+      case 116:                       // Panic Mute
+        if (val > 0) {
+          if (morseTimer) { clearInterval(morseTimer); morseTimer = null; }
+          ubo[7] = 0.0;
+          ubo[11] = 0.0;
+        }
+        break;
+    }
+    if (window.gl && window.telemetryUboBuffer) {
+      window.syncArohaUbo(window.gl, window.telemetryUboBuffer);
+    }
+  };
+
+  // Web MIDI auto-detection and hot-plug reconnect
+  async function initOxygen61Midi() {
+    if (!navigator.requestMIDIAccess) return;
+    try {
+      const access = await navigator.requestMIDIAccess({ sysex: false });
+      const bindInputs = () => {
+        for (const input of access.inputs.values()) {
+          input.onmidimessage = window.handleMidiMessage;
+        }
+      };
+      bindInputs();
+      access.onstatechange = () => bindInputs();
+    } catch (_) {
+      // Headless or MIDI permission unavailable
+    }
+  }
+  initOxygen61Midi();
+})();
+</script>
+<style id="aroha-telemetry-hud-style">
+  #aroha-telemetry-hud {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 9999;
+    width: 310px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(8, 12, 18, 0.84);
+    border: 1px solid rgba(110, 220, 255, 0.32);
+    color: #d9f3ff;
+    font: 11px/1.45 Consolas, "Courier New", monospace;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+  }
+  #aroha-telemetry-hud .hud-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(110, 220, 255, 0.2);
+    font-weight: bold;
+    color: #7ee8ff;
+  }
+  #aroha-telemetry-hud .hud-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 2px 0;
+  }
+  #aroha-telemetry-hud .hud-controls {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  #aroha-telemetry-hud button {
+    flex: 1;
+    padding: 4px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(126, 232, 255, 0.4);
+    background: rgba(20, 38, 54, 0.9);
+    color: #e6f9ff;
+    font: 10px Consolas, monospace;
+    cursor: pointer;
+  }
+  #aroha-telemetry-hud button:hover {
+    background: rgba(38, 74, 104, 0.95);
+  }
+  #aroha-telemetry-hud button.panic {
+    border-color: rgba(255, 95, 95, 0.65);
+    color: #ffb8b8;
+  }
+</style>
+
+<div id="aroha-telemetry-hud" aria-label="AROHA WebGL2 UBO and MIDI HUD">
+  <div class="hud-head">
+    <span>AROHA UBO [48B std140]</span>
+    <span id="hud-midi-status">MIDI: SCANNING</span>
+  </div>
+  <div class="hud-row"><span>u_row0 [0..3]:</span><span id="hud-row0">0.00, 0.00, 0.00, 0.00</span></div>
+  <div class="hud-row"><span>u_row1 [4..7]:</span><span id="hud-row1">0.00, 0.00, 0.72, 0.80</span></div>
+  <div class="hud-row"><span>u_row2 [8..11]:</span><span id="hud-row2">0.00, 0.00, 0.00, 0.00</span></div>
+  <div class="hud-row"><span>408.3 Hz Audio:</span><span id="hud-audio-state">STANDBY (GESTURE)</span></div>
+  <div class="hud-controls">
+    <button type="button" id="hud-btn-drone">408.3 DRONE</button>
+    <button type="button" id="hud-btn-cw">16WPM CW</button>
+    <button type="button" id="hud-btn-mute" class="panic">CC116 MUTE</button>
+  </div>
+</div>
+
+<script id="aroha-audio-hud-bridge">
+// AROHA_AUDIO_HUD_INSTALLED
+(() => {
+  if (window.__arohaAudioHudActive) return;
+  window.__arohaAudioHudActive = true;
+
+  window.arohaUboData = window.arohaUboData || new Float32Array(12);
+  const ubo = window.arohaUboData;
+
+  let audioCtx = null;
+  let osc408 = null;
+  let filterNode = null;
+  let gainNode = null;
+
+  function ensure408AudioGraph() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      audioCtx = new Ctx();
+
+      osc408 = audioCtx.createOscillator();
+      osc408.type = 'sine';
+      osc408.frequency.setValueAtTime(408.3, audioCtx.currentTime);
+
+      filterNode = audioCtx.createBiquadFilter();
+      filterNode.type = 'lowpass';
+      filterNode.frequency.setValueAtTime(1200, audioCtx.currentTime);
+      filterNode.Q.setValueAtTime(2.2, audioCtx.currentTime);
+
+      gainNode = audioCtx.createGain();
+      gainNode.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+
+      osc408.connect(filterNode);
+      filterNode.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      osc408.start();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function syncAudioToUbo() {
+    if (!audioCtx || !gainNode || !filterNode) return;
+    const now = audioCtx.currentTime;
+    const attackTau = 0.015 + (ubo[8] || 0) * 0.12;
+    const cutoffHz = 420 + (ubo[10] || 0) * 3600;
+    const masterGain = Math.max(0, Math.min(1, ubo[7] ?? 0.8));
+    const morseGate = Math.max(0, Math.min(1, ubo[11] ?? 0));
+    const targetAmp = Math.max(0.0001, masterGain * morseGate * 0.22);
+
+    filterNode.frequency.setTargetAtTime(cutoffHz, now, 0.03);
+    gainNode.gain.cancelScheduledValues(now);
+    gainNode.gain.setValueAtTime(Math.max(0.0001, gainNode.gain.value), now);
+    gainNode.gain.exponentialRampToValueAtTime(targetAmp, now + attackTau);
+  }
+
+  // Unlock Web Audio cleanly on first pointer or key interaction
+  ['pointerdown', 'keydown'].forEach((evt) => {
+    window.addEventListener(evt, () => ensure408AudioGraph(), { once: true, passive: true });
+  });
+
+  // Wrap triggerMorseVoice and handleMidiMessage so audio + HUD stay locked to ubo[0..11]
+  const prevTrigger = window.triggerMorseVoice;
+  window.triggerMorseVoice = function wrappedTriggerMorseVoice(mode = 'DRONE') {
+    ensure408AudioGraph();
+    if (typeof prevTrigger === 'function') prevTrigger(mode);
+    else ubo[11] = mode === 'OFF' ? 0.0 : 1.0;
+    syncAudioToUbo();
+  };
+
+  const prevMidi = window.handleMidiMessage;
+  window.handleMidiMessage = function wrappedHandleMidiMessage(event) {
+    if (typeof prevMidi === 'function') prevMidi(event);
+    syncAudioToUbo();
+  };
+
+  // Update MIDI device badge
+  if (navigator.requestMIDIAccess) {
+    navigator.requestMIDIAccess({ sysex: false }).then((access) => {
+      const updateBadge = () => {
+        const names = Array.from(access.inputs.values()).map((i) => i.name || 'MIDI');
+        const el = document.getElementById('hud-midi-status');
+        if (el) el.textContent = names.length ? `MIDI: ${names[0].slice(0, 16)}` : 'MIDI: NONE';
+      };
+      updateBadge();
+      access.addEventListener('statechange', updateBadge);
+    }).catch(() => {});
+  }
+
+  // HUD buttons
+  document.getElementById('hud-btn-drone')?.addEventListener('click', () => window.triggerMorseVoice('DRONE'));
+  document.getElementById('hud-btn-cw')?.addEventListener('click', () => window.triggerMorseVoice('CW'));
+  document.getElementById('hud-btn-mute')?.addEventListener('click', () => {
+    window.handleMidiMessage({ data: [0xB0, 116, 127] });
+  });
+
+  // Lightweight HUD refresh loop (~15 Hz)
+  setInterval(() => {
+    syncAudioToUbo();
+    const fmt = (arr) => Array.from(arr).map((n) => Number(n || 0).toFixed(2)).join(', ');
+    const r0 = document.getElementById('hud-row0');
+    const r1 = document.getElementById('hud-row1');
+    const r2 = document.getElementById('hud-row2');
+    const au = document.getElementById('hud-audio-state');
+    if (r0) r0.textContent = fmt(ubo.subarray(0, 4));
+    if (r1) r1.textContent = fmt(ubo.subarray(4, 8));
+    if (r2) r2.textContent = fmt(ubo.subarray(8, 12));
+    if (au) {
+      const state = audioCtx ? audioCtx.state.toUpperCase() : 'STANDBY';
+      au.textContent = `${state} | GATE ${Number(ubo[11] || 0).toFixed(2)}`;
+    }
+  }, 66);
+})();
+</script>
+<script id="aroha-ws-relay-bridge">
+// AROHA_WS_RELAY_INSTALLED
+(() => {
+  if (window.__arohaWsRelayActive) return;
+  window.__arohaWsRelayActive = true;
+  window.arohaUboData = window.arohaUboData || new Float32Array(12);
+  const ubo = window.arohaUboData;
+  const host = window.location.hostname || "127.0.0.1";
+  const isHttps = window.location.protocol === "https:";
+  const relayCandidates = isHttps ? [] : [
+    "ws://" + host + ":8090/ws/telemetry",
+    "ws://" + host + ":8765",
+    "ws://127.0.0.1:8090/ws/telemetry",
+    "ws://127.0.0.1:8765",
+    "ws://100.64.150.117:8090/ws/telemetry"
+  ];
+  let ws = null, candidateIdx = 0, lastSentSig = "";
+  function connectRelay() {
+    if (!relayCandidates.length) return;
+    const url = relayCandidates[candidateIdx % relayCandidates.length];
+    try { ws = new WebSocket(url); } catch (_) { candidateIdx++; setTimeout(connectRelay, 3000); return; }
+    ws.onopen = () => {
+      window.__arohaWsRelayUrl = url;
+      ws.send(JSON.stringify({ type: "hello", source: "chladni_live", carrierHz: 408.3, ts: Date.now() }));
+    };
+    ws.onmessage = (evt) => {
+      try {
+        const msg = JSON.parse(evt.data);
+        if (typeof msg.morseGate === "number") ubo[11] = Math.max(0, Math.min(1, msg.morseGate));
+        if (Array.isArray(msg.uboSlots) && msg.uboSlots.length === 12) {
+          for (let i = 0; i < 12; i++) { if (Number.isFinite(msg.uboSlots[i])) ubo[i] = msg.uboSlots[i]; }
+        }
+        if (msg.cc && typeof msg.val === "number" && typeof window.handleMidiMessage === "function") {
+          window.handleMidiMessage({ data: [0xB0, msg.cc, msg.val] });
+        }
+      } catch (_) {}
+    };
+    ws.onclose = () => { ws = null; candidateIdx++; setTimeout(connectRelay, 2500); };
+    ws.onerror = () => { if (ws) { try { ws.close(); } catch (_) {} } };
+  }
+  setInterval(() => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const sig = [ubo[7], ubo[8], ubo[9], ubo[10], ubo[11]].map((n) => Number(n || 0).toFixed(3)).join("|");
+    if (sig === lastSentSig) return;
+    lastSentSig = sig;
+    ws.send(JSON.stringify({ type: "aroha_ubo_telemetry", carrierHz: 408.3, slots: Array.from(ubo), morse408_3Hz: ubo[11], ts: performance.now() }));
+  }, 33);
+  connectRelay();
+})();
+</script>
 </body>
 </html>
