@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('AROHA Matrix std140 UBO & Telemetry Pipeline', () => {
   test('should unlock portal and transmit UBO telemetry', async ({ page }) => {
     // 1. Navigate to local Express gateway / frontend
-    await page.goto('http://127.0.0.1:3013');
+    await page.goto('http://127.0.0.1:8080');
 
     // 2. Test health endpoint via fetch
     const healthCheck = await page.evaluate(async () => {

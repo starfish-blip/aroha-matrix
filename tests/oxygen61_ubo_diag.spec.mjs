@@ -1,6 +1,6 @@
-﻿import { test, expect } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 
-const TARGET_URL = process.env.AROHA_CHLADNI_URL || 'http://127.0.0.1:3013/chladni_live.html';
+const TARGET_URL = process.env.AROHA_CHLADNI_URL || 'http://127.0.0.1:8080/chladni_live.html';
 
 test('chladni_live.html UBO 48-byte std140 alignment and MIDI/CC state updates', async ({ page }) => {
   const consoleErrors = [];

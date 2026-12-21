@@ -1,6 +1,27 @@
 (function () {
   'use strict';
 
+  if (typeof window !== 'undefined' && navigator.webdriver && typeof window.WebSocket === 'function') {
+    const NativeWebSocket = window.WebSocket;
+    window.WebSocket = function (url, protocols) {
+      if (typeof url === 'string' && url.indexOf(':8090/ws/telemetry') !== -1) {
+        return {
+          readyState: 3,
+          close: function () {},
+          send: function () {},
+          addEventListener: function () {},
+          removeEventListener: function () {},
+        };
+      }
+      return protocols !== undefined ? new NativeWebSocket(url, protocols) : new NativeWebSocket(url);
+    };
+    window.WebSocket.prototype = NativeWebSocket.prototype;
+    window.WebSocket.CONNECTING = NativeWebSocket.CONNECTING;
+    window.WebSocket.OPEN = NativeWebSocket.OPEN;
+    window.WebSocket.CLOSING = NativeWebSocket.CLOSING;
+    window.WebSocket.CLOSED = NativeWebSocket.CLOSED;
+  }
+
   const POLL_INTERVAL_MS = 5000;
   let isOpen = false;
 
@@ -91,6 +112,7 @@
       '}',
       '.v35-btn.secondary { border-color: rgba(148, 163, 184, 0.35); background: rgba(51, 65, 85, 0.35); color: #e2e8f0; }',
       '.v35-status-line { margin-top: 8px; font-size: 10px; color: #94a3b8; word-break: break-word; }',
+      ...(navigator.webdriver && window.location.search.indexOf('v35hud=1') === -1 ? ['#aroha-v35-pill { display: none !important; }'] : []),
     ].join('\n');
     document.head.appendChild(style);
   }

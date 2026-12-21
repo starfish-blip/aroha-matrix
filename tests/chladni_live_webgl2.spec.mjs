@@ -338,6 +338,7 @@ test.describe("chladni_live.html WebGL2 Golden Baseline & Modulation Diff", () =
       }
       return route.continue();
     });    await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
+      await page.addStyleTag({ content: '#aroha-v35-pill, #aroha-v35-drawer, [id^='aroha-living'], [id*='v35'], [class*='v35'] { display: none !important; visibility: hidden !important; opacity: 0 !important; }' });
 
     const canvas = page.locator("canvas").first();
     await expect(canvas).toBeVisible({ timeout: 15000 });

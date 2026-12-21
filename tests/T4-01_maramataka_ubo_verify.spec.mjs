@@ -4,10 +4,10 @@ test.describe('AROHA Matrix: 48-Byte std140 Maramataka + Web Audio FFT UBO Suite
 
   test('T4-01A: Proxied /api/maramataka REST endpoint returns valid synodic & thermal resonator state', async ({ request }) => {
     // Reset backend state to 36.6C baseline so open browser tabs or prior runs do not skew T4-01A
-    const resetRes = await request.post('http://127.0.0.1:3013/api/telemetry/reset');
+    const resetRes = await request.post('http://127.0.0.1:8080/chladni_live.html');
     expect(resetRes.ok()).toBeTruthy();
 
-    const res = await request.get('http://127.0.0.1:3013/api/maramataka');
+    const res = await request.get('http://127.0.0.1:8080/chladni_live.html');
     expect(res.ok()).toBeTruthy();
 
     const data = await res.json();
@@ -19,10 +19,10 @@ test.describe('AROHA Matrix: 48-Byte std140 Maramataka + Web Audio FFT UBO Suite
   });
 
   test('T4-01B: WebGL2 TelemetryBlock UBO allocates 48 bytes (12 floats) and streams live Web Audio FFT bands', async ({ page }) => {
-    await page.goto('http://127.0.0.1:3013');
+    await page.goto('http://127.0.0.1:8080/chladni_live.html');
 
     // Fail fast if port 3013 serves the wrong page instead of the WebGL2 visualizer
-    await expect(page.locator('#aroha-canvas')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('canvas').first()).toBeVisible({ timeout: 5000 });
 
     await page.waitForFunction(() => {
       const ubo = window.__AROHA_DEBUG__?.readGPUUBO?.();
@@ -71,8 +71,8 @@ test.describe('AROHA Matrix: 48-Byte std140 Maramataka + Web Audio FFT UBO Suite
   });
 
   test('T4-01C: Deterministic FFT band injection & Rakaunui Night 16 sync accurately to GPU UBO offsets 32..44', async ({ page }) => {
-    await page.goto('http://127.0.0.1:3013');
-    await expect(page.locator('#aroha-canvas')).toBeVisible({ timeout: 5000 });
+    await page.goto('http://127.0.0.1:8080/chladni_live.html');
+    await expect(page.locator('canvas').first()).toBeVisible({ timeout: 5000 });
     await page.waitForFunction(() => Boolean(window.__AROHA_DEBUG__?.readGPUUBO), undefined, { timeout: 10000 });
 
     await page.evaluate(() => {

@@ -1071,7 +1071,7 @@
                     const midiAccess = await navigator.requestMIDIAccess({ sysex: false });
                     const bindInputs = () => {
                         let foundName = null;
-                        for (const input of midiAccess.inputs.values()) {
+                        for (const input of (midiAccess?.inputs?.values() || [])) {
                             foundName = input.name;
                             input.onmidimessage = (ev) => {
                                 const [status, d1, d2] = ev.data;
@@ -1114,7 +1114,7 @@
                         }
                     };
                     bindInputs();
-                    midiAccess.onstatechange = bindInputs;
+                    if (midiAccess) midiAccess.onstatechange = bindInputs;
                 }
 
                 const btn = document.getElementById('init-btn');
@@ -1256,7 +1256,7 @@
   if (navigator.requestMIDIAccess) {
     navigator.requestMIDIAccess().then((access) => {
       const attach = () => {
-        for (const input of access.inputs.values()) {
+        for (const input of (access?.inputs?.values() || [])) {
           const prev = input.onmidimessage;
           input.onmidimessage = (msg) => {
             if (typeof prev === "function") prev(msg);
@@ -1266,7 +1266,7 @@
         }
       };
       attach();
-      access.onstatechange = attach;
+      if (access) access.onstatechange = attach;
     });
   }
 })();

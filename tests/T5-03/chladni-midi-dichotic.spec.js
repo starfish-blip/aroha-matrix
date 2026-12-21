@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.describe("T5-03: Chladni Web MIDI CC, Dichotic Audio & UBO Telemetry", () => {
   test("asserts non-blank canvas frames, smoothed CC state, and UBO/telemetry updates", async ({ page }) => {
-    const baseUrl = process.env.AROHA_URL || "http://127.0.0.1:3013/chladni_live.html";
+    const baseUrl = process.env.AROHA_URL || "http://127.0.0.1:8080/chladni_live.html";
     await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
 
     const canvas = page.locator("canvas").first();

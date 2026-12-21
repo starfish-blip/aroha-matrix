@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const URL = process.env.AROHA_CHLADNI_URL || 'http://127.0.0.1:3013/chladni_live.html';
+const URL = process.env.AROHA_CHLADNI_URL || 'http://127.0.0.1:8080/chladni_live.html';
 
 test('MIDI note-on, CC 74, and CC 116 mutate and reset MIDI UBO slots 8, 9, and 10', async ({ page }) => {
   const consoleErrors = [];

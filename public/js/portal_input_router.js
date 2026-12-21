@@ -48,7 +48,7 @@ export class PortalInputRouter {
     }
     const bindInputs = () => {
       this.midiDevices = [];
-      for (const input of this.midiAccess.inputs.values()) {
+      for (const input of (this?.midiAccess?.inputs?.values() || [])) {
         this.midiDevices.push(input.name || input.id);
         input.onmidimessage = (ev) => this._handleMidiMessage(ev, input.name || 'MIDI');
       }
@@ -60,7 +60,7 @@ export class PortalInputRouter {
     };
 
     bindInputs();
-    this.midiAccess.onstatechange = bindInputs;
+    if (this.midiAccess) this.midiAccess.onstatechange = bindInputs;
     return this.midiDevices;
   }
 

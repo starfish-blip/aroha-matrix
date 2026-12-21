@@ -692,7 +692,7 @@
       const access = await navigator.requestMIDIAccess();
       const bindInputs = () => {
         const names = [];
-        for (const input of access.inputs.values()) {
+        for (const input of (access?.inputs?.values() || [])) {
           names.push(input.name);
           input.onmidimessage = (e) => {
             const [status, d1, d2] = e.data;
@@ -717,7 +717,7 @@
         }
       };
       bindInputs();
-      access.onstatechange = bindInputs;
+      if (access) access.onstatechange = bindInputs;
     } catch {
       lbl.textContent = 'MIDI PERMISSION DENIED';
     }

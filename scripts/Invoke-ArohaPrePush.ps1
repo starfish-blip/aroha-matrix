@@ -73,10 +73,10 @@ try {
     }
 
     # =========================================================================
-    # STEP 2: Verify Ports 3013 & 8000 and /health Endpoints
+    # STEP 2: Verify Ports 8080 & 8000 and /health Endpoints
     # =========================================================================
-    Write-Host "`n=== 2. Verifying Ports 3013 & 8000 and /health Endpoints ==="
-    foreach ($port in @(3013, 8000)) {
+    Write-Host "`n=== 2. Verifying Ports 8080 & 8000 and /health Endpoints ==="
+    foreach ($port in @(8080, 8000)) {
         $listener = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
         if ($listener.Count -eq 0) {
             throw "Aborting: Nothing is listening on local port $port."
@@ -85,11 +85,11 @@ try {
         Write-Host "[OK] Port $port LISTENING (PID: $pidsStr)"
     }
 
-    $health3013 = Invoke-WebRequest -Uri "http://127.0.0.1:3013/health" -UseBasicParsing -TimeoutSec 5
+    $health3013 = Invoke-WebRequest -Uri "http://127.0.0.1:8080/health" -UseBasicParsing -TimeoutSec 5
     if ([int]$health3013.StatusCode -ne 200) {
-        throw "Aborting: http://127.0.0.1:3013/health returned HTTP $($health3013.StatusCode)"
+        throw "Aborting: http://127.0.0.1:8080/health returned HTTP $($health3013.StatusCode)"
     }
-    Write-Host "[OK] http://127.0.0.1:3013/health -> HTTP 200"
+    Write-Host "[OK] http://127.0.0.1:8080/health -> HTTP 200"
 
     $fastApiHealthy = $false
     foreach ($url8000 in @("http://127.0.0.1:8000/health", "http://100.64.150.117:8000/health")) {

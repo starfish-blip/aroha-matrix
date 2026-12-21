@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const PORTAL_BASE = 'http://127.0.0.1:3013';
+const PORTAL_BASE = 'http://127.0.0.1:8080';
 const FASTAPI_BASE = 'http://127.0.0.1:8000';
 
 test('T5-02: PortalUBOBridge connects to FastAPI SSE stream and updates 64-byte ArohaHarmonicBlock on POST /unlock', async ({ page, request }) => {

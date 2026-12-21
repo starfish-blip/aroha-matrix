@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location 'C:\dev\aroha\aroha-matrix'
 
-$baseUrl = 'http://127.0.0.1:3013'
+$baseUrl = 'http://127.0.0.1:8080'
 
 function Write-Step {
     param([string]$Message, [string]$Level = 'INFO')

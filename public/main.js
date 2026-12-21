@@ -436,7 +436,7 @@ function handleMIDIMessage(ccNumber, ccValue) {
 function initOxygen61MIDI() {
   if (!navigator.requestMIDIAccess) return;
   navigator.requestMIDIAccess().then((midiAccess) => {
-    for (const input of midiAccess.inputs.values()) {
+    for (const input of (midiAccess?.inputs?.values() || [])) {
       input.onmidimessage = (event) => {
         const [status, data1, data2] = event.data;
         if ((status & 0xF0) === 0xB0) handleMIDIMessage(data1, data2);

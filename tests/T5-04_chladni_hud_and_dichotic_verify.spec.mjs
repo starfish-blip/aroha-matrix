@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const BASE_URL = process.env.AROHA_BASE_URL || "http://127.0.0.1:3013";
+const BASE_URL = process.env.AROHA_BASE_URL || "http://127.0.0.1:8080";
 const PAGE_URL = `${BASE_URL}/chladni_live.html`;
 
 test.describe("T5-04: Eigenmode HUD & Dichotic Synthesis Verification", () => {

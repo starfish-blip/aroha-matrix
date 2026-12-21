@@ -2137,14 +2137,14 @@
 
     function bindMidiInputPort(portId) {
       if (!midiEngine.access) return;
-      for (const input of midiEngine.access.inputs.values()) {
+      for (const input of (midiEngine?.access?.inputs?.values() || [])) {
         input.onmidimessage = null;
       }
       midiEngine.activeInputId = '';
       const dot = document.getElementById('midiDot');
       const sel = document.getElementById('midiPortSelect');
 
-      const chosen = portId ? midiEngine.access.inputs.get(portId) : null;
+      const chosen = portId ? midiEngine.access?.inputs?.get(portId) : null;
       if (chosen) {
         chosen.onmidimessage = handleMidiMessage;
         midiEngine.activeInputId = chosen.id;
@@ -2162,7 +2162,7 @@
       const dot = document.getElementById('midiDot');
       if (!midiEngine.access) return;
 
-      const inputs = Array.from(midiEngine.access.inputs.values());
+      const inputs = Array.from(midiEngine?.access?.inputs?.values() || []);
       if (!inputs.length) {
         sel.innerHTML = '<option value="">No MIDI devices detected</option>';
         dot.className = 'midi-dot';
@@ -2400,7 +2400,7 @@
       try {
         const access = await navigator.requestMIDIAccess({ sysex: false });
         midiEngine.access = access;
-        access.onstatechange = () => refreshMidiPorts();
+        if (access) access.onstatechange = () => refreshMidiPorts();
         refreshMidiPorts();
       } catch (err) {
         sel.innerHTML = '<option value="">Web MIDI permission blocked</option>';

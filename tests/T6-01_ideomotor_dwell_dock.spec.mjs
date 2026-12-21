@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 const LOCAL_IDEO_HTML = 'C:/Users/terry/Desktop/IdeomotorLab/ideomotor_lab.html';
-const LAB_URL = process.env.AROHA_IDEOMOTOR_URL || 'http://127.0.0.1:3013/__ideomotor_local__/ideomotor_lab.html';
+const LAB_URL = process.env.AROHA_IDEOMOTOR_URL || 'http://127.0.0.1:8080/__ideomotor_local__/ideomotor_lab.html';
 
 function countNonTransparentPixels(canvas, alphaThreshold = 10) {
   if (!canvas) return 0;

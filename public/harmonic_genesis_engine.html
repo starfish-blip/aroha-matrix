@@ -1152,7 +1152,7 @@
                 try {
                     const midiAccess = await navigator.requestMIDIAccess();
                     const updateInputs = () => {
-                        const inputs = Array.from(midiAccess.inputs.values());
+                        const inputs = Array.from((midiAccess?.inputs?.values() || []));
                         if (inputs.length > 0) {
                             if (dot) dot.classList.add('active');
                             if (status) status.textContent = `MIDI: ${inputs.map(i => i.name).join(', ')}`;
@@ -1166,7 +1166,7 @@
                     };
 
                     updateInputs();
-                    midiAccess.onstatechange = updateInputs;
+                    if (midiAccess) midiAccess.onstatechange = updateInputs;
                 } catch (err) {
                     if (status) status.textContent = 'MIDI: Permission denied';
                 }

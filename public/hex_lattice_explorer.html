@@ -536,7 +536,7 @@
       }
       try {
         const access = await navigator.requestMIDIAccess();
-        const inputs = [...access.inputs.values()];
+        const inputs = [..?.access?.inputs?.values() || []];
         if (!inputs.length) {
           ioStatus.textContent = "No MIDI inputs detected. Check Oxygen 61 USB connection.";
           return;
