@@ -409,3 +409,10 @@ if (Test-Path $p6Script) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $p6Script
     if ($LASTEXITCODE -ne 0) { throw "Priority 6 Knowledge Graph verification failed ($LASTEXITCODE)." }
 }
+
+# Priority 7: Resonance Laboratory dichotic calibration, Chladni ratios, and reproducibility invariants
+$p7Script = Join-Path $PSScriptRoot 'Verify-ArohaV35Priority7ResonanceLab.ps1'
+if (Test-Path $p7Script) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $p7Script
+    if ($LASTEXITCODE -ne 0) { throw "Priority 7 Resonance Laboratory verification failed ($LASTEXITCODE)." }
+}
