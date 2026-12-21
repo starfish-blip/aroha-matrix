@@ -1,141 +1,90 @@
 [CmdletBinding()]
 param(
+    [switch]$Strict,
     [switch]$RemoveConsoleLog
 )
 
-Set-StrictMode -Version Latest
-$ErrorActionPreference = "Stop"
-
-$repoRoot = "C:\dev\aroha\aroha-matrix"
-if (-not (Test-Path -Path $repoRoot -PathType Container)) {
-    throw "Repository root not found: $repoRoot"
-}
-
+$ErrorActionPreference = 'Stop'
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 
-$targetDirs = @(
-    (Join-Path $repoRoot "src\verification"),
-    (Join-Path $repoRoot "src\accountability")
-)
+$tsDirectiveRegex = '@' + 'ts-(ignore|nocheck|expect-error)'
+$consoleLogRegex = 'console' + '\.' + 'log\s*\('
+$conflictLeft = '<' * 7
+$conflictMid = '=' * 7
+$conflictRight = '>' * 7
 
-$bomStripped = New-Object System.Collections.Generic.List[string]
-$consoleRemoved = New-Object System.Collections.Generic.List[object]
-$findings = New-Object System.Collections.Generic.List[object]
+$scanDirs = @('src', 'scripts', 'public') | ForEach-Object {
+    Join-Path $repoRoot $_
+} | Where-Object { Test-Path $_ }
 
-$files = @()
-foreach ($dir in $targetDirs) {
-    if (Test-Path -Path $dir -PathType Container) {
-        $files += Get-ChildItem -Path $dir -Recurse -File
-    }
-}
-$files = @($files | Sort-Object FullName -Unique)
+$allowedExt = @('.ts', '.tsx', '.js', '.jsx', '.cjs', '.mjs', '.ps1', '.html', '.css', '.json')
+$codeExt = @('.ts', '.tsx', '.js', '.jsx', '.cjs', '.mjs')
 
-foreach ($file in $files) {
-    $relPath = $file.FullName.Substring($repoRoot.Length).TrimStart("\")
-    $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
-    $modified = $false
+$violations = New-Object System.Collections.Generic.List[string]
+$cleanedCount = 0
 
-    if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
-        $strippedBytes = New-Object byte[] ($bytes.Length - 3)
-        if ($strippedBytes.Length -gt 0) {
-            [System.Array]::Copy($bytes, 3, $strippedBytes, 0, $strippedBytes.Length)
-        }
-        $bytes = $strippedBytes
-        $bomStripped.Add($relPath)
-        $modified = $true
+foreach ($dir in $scanDirs) {
+    $files = Get-ChildItem -Path $dir -Recurse -File | Where-Object {
+        $allowedExt -contains $_.Extension.ToLowerInvariant()
     }
 
-    $text = $utf8NoBom.GetString($bytes)
-    $hasTrailingNewline = $text -match "(\r\n|\n)$"
-    $lineEnding = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
-    $lines = $text -split "\r?\n"
-    if ($hasTrailingNewline -and $lines.Count -gt 0 -and $lines[$lines.Count - 1] -eq "") {
-        $lines = $lines[0..($lines.Count - 2)]
-    }
+    foreach ($file in $files) {
+        $relPath = $file.FullName.Substring($repoRoot.Length).TrimStart('\', '/')
+        $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
+        $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
 
-    $keptLines = New-Object System.Collections.Generic.List[string]
-    $isTestFile = $relPath -match '\.(spec|test)\.(ts|tsx|js|mjs|cjs)$'
-
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        $lineNum = $i + 1
-        $line = $lines[$i]
-
-        if ($line -match '^(<<<<<<<|=======|>>>>>>>)(\s|$)') {
-            $findings.Add([PSCustomObject]@{
-                Category = "CONFLICT_MARKER"
-                File     = $relPath
-                Line     = $lineNum
-                Text     = $line.Trim()
-            })
+        if ($hasBom) {
+            if ($Strict) {
+                $violations.Add("BOM_DETECTED: $relPath")
+            } else {
+                $stripped = New-Object byte[] ($bytes.Length - 3)
+                [Array]::Copy($bytes, 3, $stripped, 0, $stripped.Length)
+                [System.IO.File]::WriteAllBytes($file.FullName, $stripped)
+                $cleanedCount++
+            }
         }
 
-        if ($line -match '@ts-(ignore|nocheck|expect-error)') {
-            $findings.Add([PSCustomObject]@{
-                Category = "TS_SUPPRESSION"
-                File     = $relPath
-                Line     = $lineNum
-                Text     = $line.Trim()
-            })
-        }
+        $text = [System.IO.File]::ReadAllText($file.FullName, $utf8NoBom)
+        $lines = $text -split "`r?`n"
+        $modified = $false
 
-        if (-not $isTestFile -and $line -match '\bconsole\.log\s*\(') {
-            if ($RemoveConsoleLog) {
-                $consoleRemoved.Add([PSCustomObject]@{
-                    File = $relPath
-                    Line = $lineNum
-                    Text = $line.Trim()
-                })
-                $modified = $true
-                continue
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            $lineNum = $i + 1
+            $line = $lines[$i]
+
+            if ($line.StartsWith($conflictLeft) -or $line.Trim() -eq $conflictMid -or $line.StartsWith($conflictRight)) {
+                $violations.Add("MERGE_CONFLICT_MARKER: ${relPath}:${lineNum}")
             }
 
-            $findings.Add([PSCustomObject]@{
-                Category = "CONSOLE_LOG"
-                File     = $relPath
-                Line     = $lineNum
-                Text     = $line.Trim()
-            })
+            if ($codeExt -contains $file.Extension.ToLowerInvariant()) {
+                if ($line -match $tsDirectiveRegex) {
+                    $violations.Add("TS_SUPPRESSION_DIRECTIVE: ${relPath}:${lineNum}")
+                }
+                if ($line -match $consoleLogRegex) {
+                    if ($RemoveConsoleLog) {
+                        $lines[$i] = [regex]::Replace($line, $consoleLogRegex, 'void (')
+                        $modified = $true
+                    } else {
+                        $violations.Add("CONSOLE_LOG_DETECTED: ${relPath}:${lineNum}")
+                    }
+                }
+            }
         }
 
-        $keptLines.Add($line)
-    }
-
-    if ($modified) {
-        $newText = $keptLines -join $lineEnding
-        if ($hasTrailingNewline -and $keptLines.Count -gt 0) {
-            $newText += $lineEnding
+        if ($modified) {
+            [System.IO.File]::WriteAllText($file.FullName, ($lines -join "`r`n"), $utf8NoBom)
+            $cleanedCount++
         }
-        [System.IO.File]::WriteAllText($file.FullName, $newText, $utf8NoBom)
     }
 }
 
-Write-Host "Scanned $($files.Count) file(s) across src\verification and src\accountability." -ForegroundColor Cyan
-
-if ($bomStripped.Count -gt 0) {
-    Write-Host "`nBOMs stripped ($($bomStripped.Count)):" -ForegroundColor Yellow
-    foreach ($b in $bomStripped) {
-        Write-Host "  - $b" -ForegroundColor Yellow
+if ($violations.Count -gt 0) {
+    foreach ($v in $violations) {
+        Write-Host "[SANITIZE_FAIL] $v"
     }
-} else {
-    Write-Host "`nBOMs stripped: 0" -ForegroundColor Green
+    throw "Sanitize-ArohaV35Sources failed with $($violations.Count) violation(s)."
 }
 
-if ($RemoveConsoleLog) {
-    if ($consoleRemoved.Count -gt 0) {
-        Write-Host "`nconsole.log lines removed ($($consoleRemoved.Count)):" -ForegroundColor Yellow
-        foreach ($r in $consoleRemoved) {
-            Write-Host ("  - {0}:{1} -> {2}" -f $r.File, $r.Line, $r.Text) -ForegroundColor Yellow
-        }
-    } else {
-        Write-Host "`nconsole.log lines removed: 0" -ForegroundColor Green
-    }
-}
-
-if ($findings.Count -gt 0) {
-    Write-Host "`nLine-level matches ($($findings.Count)):" -ForegroundColor Red
-    foreach ($f in $findings) {
-        Write-Host ("  [{0}] {1}:{2} -> {3}" -f $f.Category, $f.File, $f.Line, $f.Text) -ForegroundColor Red
-    }
-} else {
-    Write-Host "`nLine-level matches: 0" -ForegroundColor Green
-}
+Write-Host "[SANITIZE_OK] Scanned $($scanDirs.Count) directories cleanly (cleaned=$cleanedCount, strict=$($Strict.IsPresent))."
+exit 0

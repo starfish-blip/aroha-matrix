@@ -6,6 +6,10 @@ import type {
   CheckpointOutcome,
   ExternalCheckpointDecision,
 } from "../verification/ExternalCheckpoint.js";
+import {
+  PunaChangeRecord,
+  validatePunaChangeRecord,
+} from "./PunaChangeRecord.js";
 
 export interface PunaLedgerEntry {
   seq: number;
@@ -21,6 +25,7 @@ export interface PunaLedgerEntry {
   reasons: string[];
   prevHash: string;
   entryHash: string;
+  changeRecord?: PunaChangeRecord;
 }
 
 export interface LedgerVerificationReport {
@@ -33,7 +38,7 @@ export interface LedgerVerificationReport {
 const GENESIS_HASH = "0".repeat(64);
 
 export function computeLedgerEntryHash(entry: Omit<PunaLedgerEntry, "entryHash">): string {
-  const canonical = JSON.stringify({
+  const payload: Record<string, unknown> = {
     seq: entry.seq,
     recordedAt: entry.recordedAt,
     checkpointId: entry.checkpointId,
@@ -46,9 +51,13 @@ export function computeLedgerEntryHash(entry: Omit<PunaLedgerEntry, "entryHash">
     evidenceDigest: entry.evidenceDigest,
     reasons: entry.reasons,
     prevHash: entry.prevHash,
-  });
+  };
 
-  return createHash("sha256").update(canonical, "utf8").digest("hex");
+  if (entry.changeRecord !== undefined) {
+    payload.changeRecord = entry.changeRecord;
+  }
+
+  return createHash("sha256").update(JSON.stringify(payload), "utf8").digest("hex");
 }
 
 export class PunaAccountabilityLedger implements CheckpointDecisionListener {
@@ -59,7 +68,7 @@ export class PunaAccountabilityLedger implements CheckpointDecisionListener {
     this.filePath = filePath;
     mkdirSync(dirname(this.filePath), { recursive: true });
     if (!existsSync(this.filePath)) {
-      writeFileSync(this.filePath, "", { encoding: "utf8" });
+      writeFileSync(this.filePath, "", "utf8");
     } else {
       const report = this.reloadAndVerify();
       if (!report.valid) {
@@ -74,6 +83,16 @@ export class PunaAccountabilityLedger implements CheckpointDecisionListener {
     return this.entries;
   }
 
+  public getChangeRecords(): readonly PunaChangeRecord[] {
+    const records: PunaChangeRecord[] = [];
+    for (const entry of this.entries) {
+      if (entry.changeRecord) {
+        records.push(entry.changeRecord);
+      }
+    }
+    return records;
+  }
+
   public getHeadHash(): string {
     if (this.entries.length === 0) {
       return GENESIS_HASH;
@@ -85,7 +104,17 @@ export class PunaAccountabilityLedger implements CheckpointDecisionListener {
     this.recordCheckpointDecision(decision);
   }
 
-  public recordCheckpointDecision(decision: ExternalCheckpointDecision): PunaLedgerEntry {
+  public recordCheckpointDecision(
+    decision: ExternalCheckpointDecision,
+    changeRecord?: PunaChangeRecord
+  ): PunaLedgerEntry {
+    if (changeRecord !== undefined) {
+      const check = validatePunaChangeRecord(changeRecord);
+      if (!check.valid) {
+        throw new Error(`Invalid PunaChangeRecord: ${check.errors.join("; ")}`);
+      }
+    }
+
     const seq = this.entries.length + 1;
     const prevHash = this.getHeadHash();
     const recordedAt = new Date().toISOString();
@@ -103,12 +132,13 @@ export class PunaAccountabilityLedger implements CheckpointDecisionListener {
       evidenceDigest: decision.evidenceDigest,
       reasons: [...decision.reasons],
       prevHash,
+      ...(changeRecord !== undefined ? { changeRecord } : {}),
     };
 
     const entryHash = computeLedgerEntryHash(unsignedEntry);
     const entry: PunaLedgerEntry = { ...unsignedEntry, entryHash };
 
-    appendFileSync(this.filePath, `${JSON.stringify(entry)}\n`, { encoding: "utf8" });
+    appendFileSync(this.filePath, `${JSON.stringify(entry)}\n`, "utf8");
     this.entries.push(entry);
     return entry;
   }
@@ -169,6 +199,18 @@ export class PunaAccountabilityLedger implements CheckpointDecisionListener {
         };
       }
 
+      if (candidate.changeRecord !== undefined) {
+        const recordCheck = validatePunaChangeRecord(candidate.changeRecord);
+        if (!recordCheck.valid) {
+          return {
+            valid: false,
+            entryCount: parsed.length,
+            brokenAtSeq: candidate.seq,
+            reason: `CHANGE_RECORD_INVALID:${recordCheck.errors.join("|")}`,
+          };
+        }
+      }
+
       const { entryHash, ...unsigned } = candidate;
       const expectedHash = computeLedgerEntryHash(unsigned);
       if (typeof entryHash !== "string" || entryHash !== expectedHash) {
@@ -187,4 +229,19 @@ export class PunaAccountabilityLedger implements CheckpointDecisionListener {
     this.entries = parsed;
     return { valid: true, entryCount: parsed.length };
   }
+}
+
+export interface Priority4LivingStateAuditSummary {
+  readonly layer: 'PRIORITY_4_LIVING_STATE';
+  readonly committed: boolean;
+  readonly verdict: string;
+  readonly fromSequence: number;
+  readonly toSequence: number;
+  readonly toHash: string;
+}
+
+export function formatLivingStateLedgerTag(
+  summary: Priority4LivingStateAuditSummary
+): string {
+  return `${summary.layer}:${summary.verdict}:seq=${summary.toSequence}:hash=${summary.toHash.slice(0, 12)}`;
 }
