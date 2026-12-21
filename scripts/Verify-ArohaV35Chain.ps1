@@ -380,3 +380,18 @@ if ($CircuitState.Tripped -or $CircuitState.ConsecutiveFailures -ne 0) {
 }
 
 Write-Host "[PASS] Layer 3 circuit breaker tripped at 3 failures and reset cleanly." -ForegroundColor Green
+
+Write-Host ""
+Write-Host "=== Constitutional Invariants & TelemetryBridge Suite ==="
+$constInvScript = Join-Path $PSScriptRoot "Verify-ArohaV35ConstitutionalInvariants.ps1"
+if (Test-Path $constInvScript) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $constInvScript
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
+
+# Priority 4: Living State hash-chain, TTL quarantine, and rollback invariants
+$p4Script = Join-Path $PSScriptRoot 'Verify-ArohaV35Priority4LivingState.ps1'
+if (Test-Path $p4Script) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $p4Script
+    if ($LASTEXITCODE -ne 0) { throw "Priority 4 Living State verification failed ($LASTEXITCODE)." }
+}
