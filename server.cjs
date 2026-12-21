@@ -6,8 +6,8 @@ const path = require('path');
 const app = express();
 
 // AROHA v35 Priorities 4-8 Live Runtime Routes
-const { registerLivingStateRoutes } = require('./dist/v35/living_state/LivingStateRuntime.js');
-const { registerArohaV35UnifiedRoutes } = require('./dist/v35/v35/ArohaV35RuntimeRouter.js');
+const { registerLivingStateRoutes } = require('./dist/v35-cjs/living_state/LivingStateRuntime.js');
+const { registerArohaV35UnifiedRoutes } = require('./dist/v35-cjs/v35/ArohaV35RuntimeRouter.js');
 app.use(require('express').json());
 registerLivingStateRoutes(app);
 registerArohaV35UnifiedRoutes(app);
