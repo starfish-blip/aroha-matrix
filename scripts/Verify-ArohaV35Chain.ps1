@@ -395,3 +395,10 @@ if (Test-Path $p4Script) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $p4Script
     if ($LASTEXITCODE -ne 0) { throw "Priority 4 Living State verification failed ($LASTEXITCODE)." }
 }
+
+# Priority 5: Mauri Homeostasis saturation, dampener, and circuit-breaker invariants
+$p5Script = Join-Path $PSScriptRoot 'Verify-ArohaV35Priority5Homeostasis.ps1'
+if (Test-Path $p5Script) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $p5Script
+    if ($LASTEXITCODE -ne 0) { throw "Priority 5 Mauri Homeostasis verification failed ($LASTEXITCODE)." }
+}
