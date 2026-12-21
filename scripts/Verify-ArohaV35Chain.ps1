@@ -402,3 +402,10 @@ if (Test-Path $p5Script) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $p5Script
     if ($LASTEXITCODE -ne 0) { throw "Priority 5 Mauri Homeostasis verification failed ($LASTEXITCODE)." }
 }
+
+# Priority 6: Knowledge Graph provenance, TTL quarantine, and chain-hash invariants
+$p6Script = Join-Path $PSScriptRoot 'Verify-ArohaV35Priority6KnowledgeGraph.ps1'
+if (Test-Path $p6Script) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $p6Script
+    if ($LASTEXITCODE -ne 0) { throw "Priority 6 Knowledge Graph verification failed ($LASTEXITCODE)." }
+}
