@@ -1,4 +1,4 @@
-﻿/* AROHA_HARMONIC_LERP_START */
+/* AROHA_HARMONIC_LERP_START */
 export const AROHA_HARMONIC_LERP_DEFAULTS = Object.freeze({
   harmonicLerpRate: 8.5,
   nodalLerpRate: 11.0,

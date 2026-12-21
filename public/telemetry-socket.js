@@ -1,4 +1,4 @@
-﻿class AROHATelemetryClient {
+class AROHATelemetryClient {
   constructor(path = '/api/ws') {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     this.url = `${protocol}//${window.location.host}${path}`;

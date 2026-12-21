@@ -1,4 +1,4 @@
-﻿import { telemetry } from './telemetry-socket.js';
+import { telemetry } from './telemetry-socket.js';
 import { AROHAUBOSync } from './aroha_ubo_sync.js';
 
 const state = {

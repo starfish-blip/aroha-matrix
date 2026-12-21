@@ -1,4 +1,4 @@
-﻿export class AROHAUBOSync {
+export class AROHAUBOSync {
   constructor(gl, program, blockName = 'TelemetryBlock', bindingPoint = 0) {
     this.gl = gl;
     this.program = program;

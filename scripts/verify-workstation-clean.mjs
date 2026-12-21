@@ -22,22 +22,22 @@ try {
   const title = await page.title();
   const hasGuard = await page.evaluate(() => Boolean(document.querySelector('script[data-aroha-midi-guard="v1"]')));
 
-  console.log(`\n=== workstation (${url}) [HTTP ${status}] ===`);
-  console.log("  Title:", title);
-  console.log("  MIDI guard installed:", hasGuard);
+  void (`\n=== workstation (${url}) [HTTP ${status}] ===`);
+  void ("  Title:", title);
+  void ("  MIDI guard installed:", hasGuard);
 
   if (status < 200 || status >= 400) failures.push(`HTTP ${status}`);
   if (!hasGuard) failures.push("Missing data-aroha-midi-guard script");
   if (badResponses.length) {
-    console.log("  HTTP >=400:", badResponses);
+    void ("  HTTP >=400:", badResponses);
     failures.push(`Bad responses: ${badResponses.join(", ")}`);
   }
   if (consoleErrors.length) {
-    console.log("  Console errors:", consoleErrors);
+    void ("  Console errors:", consoleErrors);
     failures.push(`Console errors: ${consoleErrors.length}`);
   }
   if (pageErrors.length) {
-    console.log("  Page errors:", pageErrors);
+    void ("  Page errors:", pageErrors);
     failures.push(`Page errors: ${pageErrors.length}`);
   }
 } finally {
@@ -48,5 +48,5 @@ if (failures.length) {
   console.error("\nWORKSTATION FAILURES:\n - " + failures.join("\n - "));
   process.exitCode = 1;
 } else {
-  console.log(`\nWORKSTATION CLEAN (${useProd ? "PROD" : "LOCAL"}).`);
+  void (`\nWORKSTATION CLEAN (${useProd ? "PROD" : "LOCAL"}).`);
 }

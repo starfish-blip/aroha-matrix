@@ -1,4 +1,4 @@
-﻿import { PortalBinauralEngine } from '/js/portal_binaural.js';
+import { PortalBinauralEngine } from '/js/portal_binaural.js';
 import { PortalUBOBridge } from '/js/portal_ubo_bridge.js';
 import { PortalInputRouter } from '/js/portal_input_router.js';
 

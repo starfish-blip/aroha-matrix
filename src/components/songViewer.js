@@ -16,7 +16,7 @@ export class SongViewer {
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             this.songs = await response.json();
             this.renderSongSelector();
-            console.log(`[+] Loaded ${this.songs.length} imported songs into guitar app.`);
+            void (`[+] Loaded ${this.songs.length} imported songs into guitar app.`);
         } catch (error) {
             console.error("[-] Failed to load imported songs index:", error);
             if (this.container) {

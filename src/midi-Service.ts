@@ -18,7 +18,7 @@ export class MidiService {
       this.setupInputs();
       
       this.midiAccess.onstatechange = (e: Event) => {
-        const port = (e as MIDIConnectionEvent).port; console.log(`[MIDI State Change] ${port?.name ?? 'Unknown'} (${port?.type ?? 'unknown'}) is now ${port?.state ?? 'unknown'}`);
+        const port = (e as MIDIConnectionEvent).port; void (`[MIDI State Change] ${port?.name ?? 'Unknown'} (${port?.type ?? 'unknown'}) is now ${port?.state ?? 'unknown'}`);
         this.setupInputs();
       };
 
@@ -35,7 +35,7 @@ export class MidiService {
     const inputs = this.midiAccess.inputs.values();
     for (let input of inputs) {
       this.activeDeviceName = input.name || 'Unknown MIDI Device';
-      console.log(`[MIDI Connected] Listening to input: ${this.activeDeviceName}`);
+      void (`[MIDI Connected] Listening to input: ${this.activeDeviceName}`);
       input.onmidimessage = this.handleMidiMessage.bind(this);
     }
   }

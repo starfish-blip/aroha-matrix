@@ -416,3 +416,10 @@ if (Test-Path $p7Script) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $p7Script
     if ($LASTEXITCODE -ne 0) { throw "Priority 7 Resonance Laboratory verification failed ($LASTEXITCODE)." }
 }
+
+# Priority 8: AI Governance capability scopes, human sign-off attestations, and Mauri circuit gates
+$p8Script = Join-Path $PSScriptRoot 'Verify-ArohaV35Priority8Governance.ps1'
+if (Test-Path $p8Script) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $p8Script
+    if ($LASTEXITCODE -ne 0) { throw "Priority 8 AI Governance verification failed ($LASTEXITCODE)." }
+}

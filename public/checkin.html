@@ -432,3 +432,191 @@
   <a href="piano-cascade.html" style="color:#00f0ff;text-decoration:none;font-weight:700;letter-spacing:0.08em;">AROHA // PIANO CASCADE</a>
   <div style="color:#7a8ba8;font-size:0.85rem;margin-top:4px;">61-key MIDI cascade, Oxygen 61, .MID + .WAV sync, Wait Mode</div>
 </div>
+<script id="aroha-v35-checkpoint-telemetry">
+(function () {
+  if (window.__arohaV35ExactCheckinBound) return;
+  window.__arohaV35ExactCheckinBound = true;
+
+  const ENDPOINT = "/api/checkpoint/telemetry";
+
+  function getSelectedArrivalState() {
+    const activeChip = document.querySelector("#stateChips .chip.active[data-state]");
+    return activeChip ? activeChip.getAttribute("data-state") || activeChip.textContent.trim() : "";
+  }
+
+  function getCheckinSnapshot(triggerKind, extra) {
+    const intentionEl = document.getElementById("intention");
+    const reflectionEl = document.getElementById("reflection");
+    const chimeEl = document.getElementById("chimeToggle");
+
+    return Object.assign(
+      {
+        trigger: triggerKind,
+        arrivalState: getSelectedArrivalState(),
+        intention: intentionEl && typeof intentionEl.value === "string" ? intentionEl.value.trim() : "",
+        reflection: reflectionEl && typeof reflectionEl.value === "string" ? reflectionEl.value.trim() : "",
+        chimeEnabled: chimeEl ? chimeEl.getAttribute("aria-pressed") === "true" : false,
+        route: window.location.pathname,
+      },
+      extra || {}
+    );
+  }
+
+  function renderPunaBadge(statusCode, data) {
+    let badge = document.getElementById("aroha-v35-checkpoint-badge");
+    if (!badge) {
+      badge = document.createElement("div");
+      badge.id = "aroha-v35-checkpoint-badge";
+      badge.style.cssText =
+        "margin-top:10px;padding:7px 11px;border-radius:8px;border:1px solid #262b36;" +
+        "background:#0f1115;color:#9aa3b2;font:12px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;";
+      const actionsRow = document.querySelector("#checkinForm .actions");
+      if (actionsRow && actionsRow.parentNode) {
+        actionsRow.parentNode.insertBefore(badge, actionsRow.nextSibling);
+      } else {
+        document.body.appendChild(badge);
+      }
+    }
+
+    const outcome = (data && data.outcome) || (statusCode === 200 ? "APPROVED" : "LOCAL_ONLY");
+    const recOutcome =
+      (data && data.transition && data.transition.changeRecord && data.transition.changeRecord.outcome) ||
+      outcome;
+    const seqText =
+      data && typeof data.ledgerEntryCount === "number" ? " #" + data.ledgerEntryCount : "";
+    const hashText =
+      data && typeof data.ledgerHeadHash === "string" ? " [" + data.ledgerHeadHash.slice(0, 10) + "...]" : "";
+
+    if (outcome === "APPROVED") {
+      badge.style.borderColor = "#6bbf8a";
+      badge.style.color = "#6bbf8a";
+    } else if (outcome === "QUARANTINED") {
+      badge.style.borderColor = "#d4af37";
+      badge.style.color = "#d4af37";
+    } else {
+      badge.style.borderColor = "#e06c75";
+      badge.style.color = "#e06c75";
+    }
+
+    badge.textContent = "Puna Ledger" + seqText + ": " + outcome + " (" + recOutcome + ")" + hashText;
+  }
+
+  async function submitCheckpointTelemetry(envelope) {
+    const nowIso = new Date().toISOString();
+    const src = envelope && typeof envelope === "object" ? envelope : { value: envelope };
+    const eventId =
+      typeof src.eventId === "string" && src.eventId.trim()
+        ? src.eventId.trim()
+        : "checkin-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+
+    const body = {
+      eventId: eventId,
+      channel: src.channel || "maramataka_checkin",
+      nodeSource: src.nodeSource || window.location.hostname || "checkin-ui",
+      actor: src.actor || "checkin-client",
+      toState: src.toState || "CALIBRATED",
+      observedAt: src.observedAt || nowIso,
+      payload: src.payload !== undefined ? src.payload : getCheckinSnapshot("manual"),
+    };
+    if (src.fromState) {
+      body.fromState = src.fromState;
+    }
+
+    try {
+      const response = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        keepalive: true,
+      });
+      const data = await response.json().catch(function () {
+        return { ok: response.ok, status: response.status };
+      });
+      renderPunaBadge(response.status, data);
+      window.dispatchEvent(
+        new CustomEvent("aroha:checkpoint-decision", {
+          detail: { request: body, status: response.status, response: data },
+        })
+      );
+      return data;
+    } catch (err) {
+      renderPunaBadge(0, { outcome: "LOCAL_ONLY" });
+      return {
+        ok: false,
+        error: "TELEMETRY_SUBMIT_UNAVAILABLE",
+        message: err && err.message ? err.message : String(err),
+      };
+    }
+  }
+
+  window.arohaSubmitCheckpointTelemetry = submitCheckpointTelemetry;
+
+  function bindExactCheckinControls() {
+    const stateChipsContainer = document.getElementById("stateChips");
+    if (stateChipsContainer) {
+      stateChipsContainer.querySelectorAll(".chip[data-state]").forEach(function (chip) {
+        if (chip.dataset.arohaExactBound === "1") return;
+        chip.dataset.arohaExactBound = "1";
+        chip.addEventListener("click", function () {
+          const chosenState = chip.getAttribute("data-state") || chip.textContent.trim();
+          setTimeout(function () {
+            submitCheckpointTelemetry({
+              channel: "checkin_arrival_state",
+              toState: "ACTIVE",
+              payload: getCheckinSnapshot("chip_select", { selectedChip: chosenState }),
+            });
+          }, 0);
+        });
+      });
+    }
+
+    const chimeToggle = document.getElementById("chimeToggle");
+    if (chimeToggle && chimeToggle.dataset.arohaExactBound !== "1") {
+      chimeToggle.dataset.arohaExactBound = "1";
+      chimeToggle.addEventListener("click", function () {
+        setTimeout(function () {
+          submitCheckpointTelemetry({
+            channel: "checkin_chime_toggle",
+            toState: "ACTIVE",
+            payload: getCheckinSnapshot("chime_toggle"),
+          });
+        }, 0);
+      });
+    }
+
+    const checkinForm = document.getElementById("checkinForm");
+    if (checkinForm && checkinForm.dataset.arohaExactBound !== "1") {
+      checkinForm.dataset.arohaExactBound = "1";
+      checkinForm.addEventListener("submit", function () {
+        submitCheckpointTelemetry({
+          channel: "checkin_form_submit",
+          toState: "CALIBRATED",
+          payload: getCheckinSnapshot("form_submit"),
+        });
+      });
+    }
+
+    if (typeof BroadcastChannel !== "undefined") {
+      ["aroha-matrix", "aroha_telemetry"].forEach(function (channelName) {
+        try {
+          const bc = new BroadcastChannel(channelName);
+          bc.addEventListener("message", function (ev) {
+            if (!ev || !ev.data) return;
+            submitCheckpointTelemetry({
+              channel: "broadcast:" + channelName,
+              toState: "ACTIVE",
+              payload: ev.data,
+            });
+          });
+        } catch (_e) {}
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindExactCheckinControls);
+  } else {
+    bindExactCheckinControls();
+  }
+})();
+</script>

@@ -1,4 +1,4 @@
-﻿export const UBO_BINDING_POINT = 0;
+export const UBO_BINDING_POINT = 0;
 export const UBO_BYTE_LENGTH = 48; // 3 x vec4 (12 x float32)
 
 const uboData = new Float32Array(12);

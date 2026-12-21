@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ArohaTelemetryUBO â€” 48-byte (12 x float32) WebGL2 std140 Uniform Buffer Object
  * Shared state bus across all 8 AROHA ES modules + FastAPI SSE stream over Tailscale/local.
  *

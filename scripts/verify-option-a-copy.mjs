@@ -43,18 +43,18 @@ async function checkPage(name, path, extraCheck) {
     await page.waitForTimeout(300);
     const bodyText = await page.evaluate(() => document.body?.innerText ?? "");
 
-    console.log(`\n=== ${name} (${url}) [HTTP ${status}] ===`);
+    void (`\n=== ${name} (${url}) [HTTP ${status}] ===`);
     if (status < 200 || status >= 400) failures.push(`${name}: HTTP ${status}`);
     if (badResponses.length) {
-      console.log("  HTTP >=400:", badResponses);
+      void ("  HTTP >=400:", badResponses);
       failures.push(`${name}: ${badResponses.join(", ")}`);
     }
     if (consoleErrors.length) {
-      console.log("  Console errors:", consoleErrors);
+      void ("  Console errors:", consoleErrors);
       failures.push(`${name}: ${consoleErrors.length} console error(s)`);
     }
     if (pageErrors.length) {
-      console.log("  Page errors:", pageErrors);
+      void ("  Page errors:", pageErrors);
       failures.push(`${name}: ${pageErrors.length} page error(s)`);
     }
     for (const bad of forbiddenPhrases) {
@@ -72,7 +72,7 @@ try {
   await checkPage("landing", "/", async (_page, bodyText) => {
     for (const exp of expectedLanding) {
       const ok = bodyText.includes(exp);
-      console.log(`  [${ok ? "OK" : "MISSING"}] ${exp}`);
+      void (`  [${ok ? "OK" : "MISSING"}] ${exp}`);
       if (!ok) failures.push(`landing: missing -> "${exp}"`);
     }
   });
@@ -89,15 +89,15 @@ try {
     await page.click("#to-step-2");
     const step2Text = await page.evaluate(() => document.getElementById("step-2")?.innerText ?? "");
     const ok2 = step2Text.includes("things you choose to connect");
-    console.log(`  [${ok2 ? "OK" : "MISSING"}] Step 2: things you choose to connect`);
+    void (`  [${ok2 ? "OK" : "MISSING"}] Step 2: things you choose to connect`);
     if (!ok2) failures.push("onboarding: Step 2 missing 'things you choose to connect'");
 
     await page.click("#to-step-3");
     const step3Text = await page.evaluate(() => document.getElementById("step-3")?.innerText ?? "");
     const ok3a = step3Text.includes("Here is what we found");
     const ok3b = step3Text.includes("Demo: sample data");
-    console.log(`  [${ok3a ? "OK" : "MISSING"}] Step 3: Here is what we found`);
-    console.log(`  [${ok3b ? "OK" : "MISSING"}] Step 3: Demo: sample data`);
+    void (`  [${ok3a ? "OK" : "MISSING"}] Step 3: Here is what we found`);
+    void (`  [${ok3b ? "OK" : "MISSING"}] Step 3: Demo: sample data`);
     if (!ok3a || !ok3b) failures.push("onboarding: Step 3 missing heading or 'Demo: sample data'");
   });
 } finally {
@@ -108,5 +108,5 @@ if (failures.length) {
   console.error("\nFAILURES:\n - " + failures.join("\n - "));
   process.exitCode = 1;
 } else {
-  console.log(`\nALL ${useProd ? "PROD" : "LOCAL"} CHECKS PASSED.`);
+  void (`\nALL ${useProd ? "PROD" : "LOCAL"} CHECKS PASSED.`);
 }
