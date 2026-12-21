@@ -4,6 +4,15 @@ const http = require('http');
 const path = require('path');
 
 const app = express();
+
+// AROHA v35 Priorities 4-8 Live Runtime Routes
+const { registerLivingStateRoutes } = require('./dist/v35/living_state/LivingStateRuntime.js');
+const { registerArohaV35UnifiedRoutes } = require('./dist/v35/v35/ArohaV35RuntimeRouter.js');
+app.use(require('express').json());
+registerLivingStateRoutes(app);
+registerArohaV35UnifiedRoutes(app);
+
+
 const server = http.createServer(app);
 const HOST = process.env.HOST || '0.0.0.0';
 const PORT = process.env.PORT || 3013;
@@ -106,6 +115,138 @@ app.get('/_vercel/insights/script.js', (_req, res) => {
 app.get('/health', (req, res) => {
     res.json({ status: 'healthy', proxy: 'active', target: FASTAPI_URL });
 });
+
+// === AROHA v35 TELEMETRY CHECKPOINT & PUNA LEDGER ROUTES ===
+(function registerArohaV35CheckpointRoutes(targetApp) {
+  if (!targetApp || typeof targetApp.post !== "function" || typeof targetApp.get !== "function") {
+    return;
+  }
+  const expressLib = require("express");
+  const nodePath = require("node:path");
+  const { pathToFileURL } = require("node:url");
+
+  let runtimePromise = null;
+  async function getRuntime() {
+    if (!runtimePromise) {
+      runtimePromise = (async () => {
+        const distBase = nodePath.join(__dirname, "dist", "v35");
+        const [authMod, cpMod, bridgeMod, ledgerMod, guardMod] = await Promise.all([
+          import(pathToFileURL(nodePath.join(distBase, "verification", "EvidenceAuthenticator.js")).href),
+          import(pathToFileURL(nodePath.join(distBase, "verification", "ExternalCheckpoint.js")).href),
+          import(pathToFileURL(nodePath.join(distBase, "verification", "TelemetryCheckpointBridge.js")).href),
+          import(pathToFileURL(nodePath.join(distBase, "accountability", "PunaAccountabilityLedger.js")).href),
+          import(pathToFileURL(nodePath.join(distBase, "accountability", "PunaStateTransitionGuard.js")).href),
+        ]);
+        const ledgerPath =
+          process.env.AROHA_PUNA_LEDGER_PATH ||
+          nodePath.join(__dirname, "logs", "puna_telemetry_ledger.jsonl");
+        const maxAgeMs = Number(process.env.AROHA_EVIDENCE_MAX_AGE_MS || 30000);
+        const hmacSecret = process.env.AROHA_EVIDENCE_HMAC_SECRET || undefined;
+
+        const authenticator = new authMod.EvidenceAuthenticator({ maxAgeMs, hmacSecret });
+        const checkpoint = new cpMod.ExternalCheckpoint(authenticator);
+        const ledger = new ledgerMod.PunaAccountabilityLedger(ledgerPath);
+        const guard = new guardMod.PunaStateTransitionGuard({
+          initialState: process.env.AROHA_INITIAL_STATE || "INIT",
+          ledger,
+          maxDegradedBeforeTrip: 3,
+        });
+        const bridge = new bridgeMod.TelemetryCheckpointBridge({ checkpoint, guard });
+        return { bridge, ledger, guard };
+      })();
+    }
+    return runtimePromise;
+  }
+
+  targetApp.post("/api/checkpoint/telemetry", expressLib.json({ limit: "256kb" }), async (req, res) => {
+    try {
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      if (!body.eventId || !body.channel || !body.nodeSource || !body.actor || !body.toState) {
+        return res.status(400).json({
+          ok: false,
+          error: "MISSING_REQUIRED_FIELDS",
+          required: ["eventId", "channel", "nodeSource", "actor", "toState"],
+        });
+      }
+      const { bridge, ledger } = await getRuntime();
+      const result = await bridge.processTelemetry({
+        eventId: String(body.eventId),
+        channel: String(body.channel),
+        nodeSource: String(body.nodeSource),
+        actor: String(body.actor),
+        ...(body.fromState ? { fromState: String(body.fromState) } : {}),
+        toState: String(body.toState),
+        ...(body.observedAt ? { observedAt: String(body.observedAt) } : {}),
+        payload: body.payload !== undefined ? body.payload : {},
+        ...(body.digest ? { digest: String(body.digest) } : {}),
+        ...(body.signature ? { signature: String(body.signature) } : {}),
+        ...(typeof body.allowQuarantineOnStale === "boolean"
+          ? { allowQuarantineOnStale: body.allowQuarantineOnStale }
+          : {}),
+      });
+      const statusCode = result.transition.committed
+        ? 200
+        : result.decision.outcome === "QUARANTINED"
+          ? 409
+          : 422;
+      return res.status(statusCode).json({
+        ok: result.transition.committed,
+        outcome: result.decision.outcome,
+        decision: result.decision,
+        transition: result.transition,
+        ledgerHeadHash: ledger.getHeadHash(),
+        ledgerEntryCount: ledger.getEntries().length,
+      });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: "CHECKPOINT_BRIDGE_ERROR",
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
+
+  targetApp.get("/api/checkpoint/ledger", async (_req, res) => {
+    try {
+      const { ledger, guard } = await getRuntime();
+      const verification = ledger.reloadAndVerify();
+      return res.status(verification.valid ? 200 : 409).json({
+        ok: verification.valid,
+        currentState: guard.getCurrentState(),
+        circuitTripped: guard.isTripped(),
+        consecutiveDegradedTransitions: guard.getConsecutiveDegradedTransitions(),
+        headHash: ledger.getHeadHash(),
+        verification,
+        recentEntries: ledger.getEntries().slice(-20),
+      });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: "LEDGER_INSPECT_ERROR",
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
+
+  targetApp.post("/api/checkpoint/clear", expressLib.json({ limit: "32kb" }), async (_req, res) => {
+    try {
+      const { guard } = await getRuntime();
+      guard.clearDegradedState();
+      return res.status(200).json({
+        ok: true,
+        currentState: guard.getCurrentState(),
+        circuitTripped: guard.isTripped(),
+        consecutiveDegradedTransitions: guard.getConsecutiveDegradedTransitions(),
+      });
+    } catch (err) {
+      return res.status(500).json({
+        ok: false,
+        error: "CIRCUIT_CLEAR_ERROR",
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  });
+})(server);
 
 server.listen(PORT, HOST, () => {
     console.log(`[Express] Gateway running on http://${HOST}:${PORT} -> Proxying API & WebSockets to ${FASTAPI_URL}`);
