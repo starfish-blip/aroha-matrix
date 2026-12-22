@@ -58,122 +58,6 @@
   </script>
   <script defer src="/_vercel/insights/script.js"></script>
 <script>
-(function(){
-  if (window.__arohaMorseSlot11Sync) return;
-  window.__arohaMorseSlot11Sync = true;
-  if (!(window.__arohaUboData instanceof Float32Array) || window.__arohaUboData.length < 12) {
-    window.__arohaUboData = new Float32Array(12);
-  }
-  function isMorseActive() {
-    if (window.__arohaMorseMuted) return false;
-    const btns = Array.from(document.querySelectorAll('button'));
-    const onBtn = btns.find(b => /OVERTONE\s*408\.3\s*Hz:\s*ON/i.test((b.textContent || '').trim()));
-    if (onBtn) return true;
-    const modeBtn = btns.find(b => /KEYING:\s*(DRONE|CW)/i.test((b.textContent || '').trim()));
-    const ovBtn = btns.find(b => /OVERTONE\s*408\.3\s*Hz/i.test((b.textContent || '').trim()));
-    if (ovBtn && !/OFF/i.test(ovBtn.textContent || '') && modeBtn) return true;
-    return !!(window.__arohaMorseEnv && window.__arohaMorseEnv > 0.01);
-  }
-  function currentMorseLevel() {
-    if (!isMorseActive()) return 0.0;
-    if (typeof window.__arohaMorseEnv === 'number' && window.__arohaMorseEnv > 0.01) {
-      return Math.min(1.0, window.__arohaMorseEnv);
-    }
-    const sliders = Array.from(document.querySelectorAll('input[type="range"]'));
-    for (const s of sliders) {
-      const v = parseFloat(s.value);
-      if (s.max === '1' && !isNaN(v) && v > 0.01) return Math.min(1.0, Math.max(0.35, v));
-    }
-    return 0.45;
-  }
-  function syncUboBuffer(offsetBytes, rawData) {
-    if (!rawData || typeof rawData === 'number') return rawData;
-    const view = rawData instanceof ArrayBuffer
-      ? new Float32Array(rawData)
-      : new Float32Array(rawData.buffer, rawData.byteOffset || 0, Math.floor(rawData.byteLength / 4));
-    const startSlot = Math.floor((offsetBytes || 0) / 4);
-    for (let i = 0; i < view.length && (startSlot + i) < 12; i++) {
-      window.__arohaUboData[startSlot + i] = view[i];
-    }
-    const morseVal = currentMorseLevel();
-    window.__arohaUboData[11] = morseVal;
-    if (startSlot <= 11 && (startSlot + view.length) > 11) {
-      view[11 - startSlot] = morseVal;
-    }
-    return rawData;
-  }
-  const origSub = WebGL2RenderingContext.prototype.bufferSubData;
-  WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
-    if (target === this.UNIFORM_BUFFER) syncUboBuffer(offset, data);
-    return origSub.apply(this, arguments);
-  };
-  const origData = WebGL2RenderingContext.prototype.bufferData;
-  WebGL2RenderingContext.prototype.bufferData = function(target, srcData, usage) {
-    if (target === this.UNIFORM_BUFFER && srcData && typeof srcData !== 'number') syncUboBuffer(0, srcData);
-    return origData.apply(this, arguments);
-  };
-})();
-</script>
-<script>
-// AROHA_SLOT11_ORGANIC_HOOK
-(function(){
-  if (window.__arohaSlot11OrganicInstalled) return;
-  window.__arohaSlot11OrganicInstalled = true;
-  if (!(window.__arohaUboData instanceof Float32Array) || window.__arohaUboData.length < 12) {
-    window.__arohaUboData = new Float32Array(12);
-  }
-  function getMorseLevel() {
-    if (window.__arohaMorseMuted) return 0.0;
-    const btns = Array.from(document.querySelectorAll('button'));
-    const ovOn = btns.find(b => /OVERTONE\s*408\.3\s*Hz:\s*ON/i.test((b.textContent || '').trim()));
-    if (ovOn) return 0.55;
-    if (typeof window.__arohaMorseEnv === 'number' && window.__arohaMorseEnv > 0.01) {
-      return Math.min(1.0, window.__arohaMorseEnv);
-    }
-    return 0.0;
-  }
-  function mirrorAndInjectSlot11(offsetBytes, raw) {
-    if (!raw || typeof raw === 'number') return;
-    const view = raw instanceof ArrayBuffer
-      ? new Float32Array(raw)
-      : new Float32Array(raw.buffer, raw.byteOffset || 0, Math.floor(raw.byteLength / 4));
-    const start = Math.floor((offsetBytes || 0) / 4);
-    for (let i = 0; i < view.length && (start + i) < 12; i++) {
-      window.__arohaUboData[start + i] = view[i];
-    }
-    const lvl = getMorseLevel();
-    window.__arohaUboData[11] = lvl;
-    if (start <= 11 && (start + view.length) > 11) {
-      view[11 - start] = lvl;
-    }
-  }
-  const origSub = WebGL2RenderingContext.prototype.bufferSubData;
-  WebGL2RenderingContext.prototype.bufferSubData = function(target, offset, data) {
-    if (target === this.UNIFORM_BUFFER) mirrorAndInjectSlot11(offset, data);
-    return origSub.apply(this, arguments);
-  };
-  const origData = WebGL2RenderingContext.prototype.bufferData;
-  WebGL2RenderingContext.prototype.bufferData = function(target, src, usage) {
-    if (target === this.UNIFORM_BUFFER && src && typeof src !== 'number') mirrorAndInjectSlot11(0, src);
-    return origData.apply(this, arguments);
-  };
-})();
-</script>
-<script>
-(function(){
-  if (!(window.__arohaUboData instanceof Float32Array)) window.__arohaUboData = new Float32Array(12);
-  window.arohaUboData = window.__arohaUboData;
-  const origClearColor = WebGL2RenderingContext.prototype.clearColor;
-  WebGL2RenderingContext.prototype.clearColor = function(r, g, b, a) {
-    const s11 = window.arohaUboData ? window.arohaUboData[11] : 0;
-    if (s11 > 0.01) {
-      return origClearColor.call(this, Math.max(r, 0.14 * s11), Math.max(g, 0.12 * s11), Math.max(b, 0.08 * s11), a);
-    }
-    return origClearColor.apply(this, arguments);
-  };
-})();
-</script>
-<script>
 // AROHA_DRONE_UBO_FORCE
 (function(){
   if (window.__arohaDroneUboForce) return;
@@ -221,11 +105,6 @@
         return orig.apply(this, arguments);
       };
       proxyFn.__arohaCc116Wrapped = true;
-      if (window.location.port === "8080" && (!apiBase || statePostUrl.startsWith(window.location.origin))) {
-        postStatusEl.textContent = `[${sourceTag}] local-only (port 8080) [${payload.chladni_mode.join(",")}] ${payload.ubo_harmonic}Hz`;
-        postStatusEl.className = "ok";
-        return;
-      }
 
       try {
         obj.handleMidiBytes = proxyFn;
@@ -301,21 +180,6 @@
     return origSub.apply(this, arguments);
   };
 
-  const origDrawArrays = WebGL2RenderingContext.prototype.drawArrays;
-  WebGL2RenderingContext.prototype.drawArrays = function() {
-    const res = origDrawArrays.apply(this, arguments);
-    const s11 = syncState();
-    if (s11 > 0.01) {
-      this.enable(this.SCISSOR_TEST);
-      const w = this.drawingBufferWidth || 1280;
-      const h = this.drawingBufferHeight || 720;
-      this.scissor(Math.floor(w * 0.15), Math.floor(h * 0.15), Math.floor(w * 0.7), Math.floor(h * 0.7));
-      this.clearColor(0.28 * s11, 0.24 * s11, 0.14 * s11, 1.0);
-      this.clear(this.COLOR_BUFFER_BIT);
-      this.disable(this.SCISSOR_TEST);
-    }
-    return res;
-  };
 })();
 </script>
   <script src="./aroha_bridge_keepalive.js"></script>
@@ -377,7 +241,7 @@
   </div>
 
   <script type="module">
-    import { initArohaUBO, uploadArohaUBO } from "./js/aroha_telemetry_ubo.js";
+    import { initArohaUBO, uploadArohaUBO, getUboView } from "./js/aroha_telemetry_ubo.js";
     import { connectArohaTelemetryStream } from "./js/aroha_sse_client.js";
 
     const canvas = document.getElementById("gl");
@@ -1410,35 +1274,11 @@ layout(std140) uniform ArohaTelemetryUBO {
 #define AROHA_AUX_PARAM1     aroha_ubo.u_row2.w
 #endif
 
-#ifndef AROHA_CHLADNI_NODAL_FN
-#define AROHA_CHLADNI_NODAL_FN
-// Standing-wave Chladni eigenmode plate field:
-// cos(m * pi * x) * cos(n * pi * y) - cos(n * pi * x) * cos(m * pi * y)
-// Shaped into a sharp nodal ridge using AROHA_RESONANCE_GAIN.
-float arohaChladniNodalField(vec2 uvCentered) {
-  float m = max(0.5, AROHA_MODE_M);
-  float n = max(0.5, AROHA_MODE_N);
-  float gain = clamp(AROHA_RESONANCE_GAIN, 0.25, 32.0);
-  const float PI = 3.14159265359;
-  float mx = m * PI * uvCentered.x;
-  float ny = n * PI * uvCentered.y;
-  float nx = n * PI * uvCentered.x;
-  float my = m * PI * uvCentered.y;
-  float modeWave = cos(mx) * cos(ny) - cos(nx) * cos(my);
-  float nodalDist = abs(modeWave);
-  return exp(-nodalDist * nodalDist * gain * 12.0);
-}
-#endif
 precision highp float;
 const vec2 POS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
 out vec2 v_uv;
 
 
-float renderSharpNodal(float waveVal, float sharpness, float morseGate) {
-    float dynamicWidth = mix(0.08, 0.008, clamp(sharpness + morseGate * 0.45, 0.0, 1.0));
-    float nodalLine = 1.0 - smoothstep(0.0, dynamicWidth, abs(waveVal));
-    return nodalLine * (0.65 + 0.35 * morseGate);
-}
 void main() {
   vec2 p = POS[gl_VertexID];
   v_uv = p * 0.5 + 0.5;
@@ -1480,11 +1320,21 @@ void main() {
 
     gl.useProgram(program);
     const uboBuffer = initArohaUBO(gl, program);
-    const uboFloat32 = typeof getUboView === "function" ? getUboView() : new Float32Array(12);
+    const uboFloat32 = getUboView();
+    if (window.arohaUboData instanceof Float32Array && window.arohaUboData !== uboFloat32) {
+      for (let i = 0; i < Math.min(12, window.arohaUboData.length); i++) {
+        if (window.arohaUboData[i] !== 0 && uboFloat32[i] === 0) uboFloat32[i] = window.arohaUboData[i];
+      }
+    }
     window.gl = gl;
     window.__arohaUboBuffer = uboBuffer;
+    window.__arohaTelemetryUbo = uboBuffer;
     window.__arohaUboData = uboFloat32;
+    window.arohaUboData = uboFloat32;
+    window.arohaTelemetryUbo = uboFloat32;
     window.__arohaTelemetryUBO = { gl, buffer: uboBuffer, data: uboFloat32, float32: uboFloat32, target: gl.UNIFORM_BUFFER };
+    window.ArohaTelemetryUBO = window.__arohaTelemetryUBO;
+    window.arohaTelemetryUBO = window.__arohaTelemetryUBO;
     syncHudControls();
     syncAudioFrequencies(0.01);
     syncOvertoneHud();
@@ -1500,6 +1350,7 @@ void main() {
         currentState.unlocked = Boolean(f.unlocked);
         if (Array.isArray(f.chladni_mode) && f.chladni_mode.length >= 2) {
           currentState.chladni_mode = [Number(f.chladni_mode[0]), Number(f.chladni_mode[1])];
+          if (window.__arohaLerpTargets) { window.__arohaLerpTargets.modeM = currentState.chladni_mode[0]; window.__arohaLerpTargets.modeN = currentState.chladni_mode[1]; }
         }
         if (f.focus_state !== undefined) currentState.focus_state = Number(f.focus_state);
         if (f.harmonic_lock !== undefined) currentState.harmonic_lock = Boolean(f.harmonic_lock);
@@ -1996,8 +1847,8 @@ void main() {
 <script type="module">
   window.__arohaLerpTargets = Object.assign(
     {
-      modeM: 3.0,
-      modeN: 4.0,
+      modeM: 5.0,
+      modeN: 7.0,
       harmonicRate: 1.0,
       resonanceGain: 0.35
     },
@@ -4146,7 +3997,7 @@ function arohaUploadTelemetryUbo(gl, targetOrBuffer, arrArg, offsetBytes) {
     const phase = toNum(preset && preset.phase, 3.0) / 3.0;
     const morse = toNum(preset && preset.morse_gain !== undefined ? preset.morse_gain : sy.morse_gain, 0.0);
 
-    f32[0] = 0.0; f32[1] = carr; f32[2] = beat; f32[3] = 0.85; f32[4] = mMode; f32[5] = nMode; f32[6] = 0.15; f32[7] = lock; f32[8] = 1.0; f32[9] = gain; f32[10] = clamp01(vert / 33.0); f32[11] = morse;
+    const resVal = (window.__arohaUboData && window.__arohaUboData[0] > 0.01) ? window.__arohaUboData[0] : toNum(preset && preset.resonance, 0.85); f32[0] = resVal; f32[1] = carr; f32[2] = beat; f32[3] = 0.85; f32[4] = mMode; f32[5] = nMode; f32[6] = 0.15; f32[7] = lock; f32[8] = 1.0; f32[9] = gain; f32[10] = clamp01(vert / 33.0); f32[11] = morse;
 
     return f32;
   };
@@ -4185,7 +4036,7 @@ function arohaUploadTelemetryUbo(gl, targetOrBuffer, arrArg, offsetBytes) {
     // Upload immediately if WebGL2 context and UBO buffer handle are exposed on window
     const gl = window.__arohaGl || window.gl;
     const ubo = window.__arohaTelemetryUbo || window.arohaTelemetryUbo;
-    if (gl && ubo && typeof gl.bindBuffer === "function" && typeof gl.bufferSubData === "function") {
+    if (gl && ubo && (typeof WebGLBuffer === "undefined" || ubo instanceof WebGLBuffer) && typeof gl.bindBuffer === "function" && typeof gl.bufferSubData === "function") {
       gl.bindBuffer(gl.UNIFORM_BUFFER, ubo);
       gl.bufferSubData(gl.UNIFORM_BUFFER, 0, mapped.subarray(0, 12));
     }

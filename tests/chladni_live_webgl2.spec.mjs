@@ -354,6 +354,51 @@ test.describe("chladni_live.html WebGL2 Golden Baseline & Modulation Diff", () =
       window.WebSocket.OPEN = 1;
       window.WebSocket.CLOSING = 2;
       window.WebSocket.CLOSED = 3;
+      // AROHA_DETERMINISTIC_SSE_FIXTURE: freeze initial SSE telemetry for golden-baseline determinism
+      const OrigES = window.EventSource;
+      window.EventSource = function(url, cfg) {
+        if (typeof url === "string" && /\/api\/v1\/portal\/telemetry\/stream(\b|$|\?)/.test(url)) {
+          const listeners = {};
+          const mock = {
+            url,
+            readyState: 1,
+            CONNECTING: 0, OPEN: 1, CLOSED: 2,
+            onopen: null, onmessage: null, onerror: null,
+            close() { this.readyState = 2; },
+            addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+            removeEventListener(type, fn) {
+              if (!listeners[type]) return;
+              listeners[type] = listeners[type].filter((f) => f !== fn);
+            },
+            dispatchEvent(ev) {
+              const fn = this["on" + ev.type];
+              if (typeof fn === "function") fn.call(this, ev);
+              for (const l of (listeners[ev.type] || [])) l.call(this, ev);
+              return true;
+            }
+          };
+          const payload = JSON.stringify({
+            resonance: 0.85,
+            unlocked: true,
+            chladni_mode: [5, 7],
+            focus_state: 12,
+            harmonic_lock: true,
+            ubo_harmonic: 449.5,
+            vertebrae_count: 33
+          });
+          setTimeout(() => {
+            if (mock.readyState === 2) return;
+            mock.dispatchEvent(new Event("open"));
+            mock.dispatchEvent(new MessageEvent("message", { data: payload }));
+            mock.dispatchEvent(new MessageEvent("telemetry", { data: payload }));
+          }, 10);
+          return mock;
+        }
+        return cfg ? new OrigES(url, cfg) : new OrigES(url);
+      };
+      window.EventSource.CONNECTING = 0;
+      window.EventSource.OPEN = 1;
+      window.EventSource.CLOSED = 2;
     });
     await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
       await page.addStyleTag({ content: "#aroha-v35-pill, #aroha-v35-drawer, [id^='aroha-living'], [id*='v35'], [class*='v35'] { display: none !important; visibility: hidden !important; opacity: 0 !important; }" });
@@ -368,6 +413,7 @@ test.describe("chladni_live.html WebGL2 Golden Baseline & Modulation Diff", () =
       return rect.width > 0 && rect.height > 0 && c.width > 0 && c.height > 0;
     }, { timeout: 15000 });
 
+    await page.waitForFunction(() => Boolean(window.__arohaPhase3Preset), { timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(400);
 
     const initialSnapPath = path.join(SNAPSHOT_DIR, "chladni_initial.png");
