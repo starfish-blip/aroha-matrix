@@ -6,6 +6,128 @@ import os
 import socket
 import struct
 
+# === AROHA v35 CHECKPOINT TELEMETRY BRIDGE ===
+import json as _aroha_json
+import os as _aroha_os
+import threading as _aroha_threading
+import time as _aroha_time
+import urllib.request as _aroha_urllib_req
+
+AROHA_CHECKPOINT_URL = _aroha_os.environ.get(
+    "AROHA_CHECKPOINT_URL",
+    "http://127.0.0.1:8080/api/checkpoint/telemetry",
+)
+_aroha_last_forward_ts = 0.0
+_aroha_min_interval_sec = float(_aroha_os.environ.get("AROHA_CHECKPOINT_MIN_INTERVAL_SEC", "0.25"))
+
+
+def _aroha_post_checkpoint_sync(envelope: dict) -> None:
+    try:
+        data = _aroha_json.dumps(envelope, separators=(",", ":")).encode("utf-8")
+        req = _aroha_urllib_req.Request(
+            AROHA_CHECKPOINT_URL,
+            data=data,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with _aroha_urllib_req.urlopen(req, timeout=2.5) as resp:
+            resp.read()
+    except Exception:
+        pass
+
+
+def aroha_extract_frame_fields(parsed: dict) -> dict:
+    tracked_keys = (
+        "type",
+        "channel",
+        "room",
+        "session",
+        "peerId",
+        "sender",
+        "node",
+        "phase",
+        "maramataka",
+        "freqHz",
+        "frequency",
+        "m",
+        "n",
+        "x",
+        "y",
+        "coherence",
+        "gain",
+        "mode",
+        "state",
+        "fromState",
+        "toState",
+    )
+    extracted = {}
+    for key in tracked_keys:
+        if key in parsed and parsed[key] is not None:
+            extracted[key] = parsed[key]
+    nested = parsed.get("payload")
+    if isinstance(nested, dict):
+        for key in tracked_keys:
+            if key in nested and nested[key] is not None and key not in extracted:
+                extracted[key] = nested[key]
+    return extracted if extracted else parsed
+
+
+def aroha_forward_relay_telemetry(raw_message, node_source: str = "ws_relay.py", peer_hint: str = "") -> None:
+    global _aroha_last_forward_ts
+    now = _aroha_time.time()
+    if (now - _aroha_last_forward_ts) < _aroha_min_interval_sec:
+        return
+    _aroha_last_forward_ts = now
+
+    try:
+        if isinstance(raw_message, (bytes, bytearray)):
+            decoded = raw_message.decode("utf-8", errors="replace")
+        else:
+            decoded = str(raw_message)
+
+        try:
+            parsed = _aroha_json.loads(decoded)
+        except Exception:
+            parsed = {"raw": decoded[:512]}
+
+        if not isinstance(parsed, dict):
+            parsed = {"value": parsed}
+
+        fields = aroha_extract_frame_fields(parsed)
+        event_id = str(
+            parsed.get("eventId")
+            or parsed.get("id")
+            or f"ws-{int(now * 1000)}"
+        )
+        channel = str(fields.get("channel") or fields.get("type") or "ws_relay_frame")
+        actor = str(fields.get("peerId") or fields.get("sender") or peer_hint or "aroha-ws-relay")
+        to_state = str(fields.get("toState") or fields.get("state") or "ACTIVE")
+        resolved_source = str(fields.get("node") or fields.get("room") or node_source)
+
+        envelope = {
+            "eventId": event_id,
+            "channel": channel,
+            "nodeSource": resolved_source,
+            "actor": actor,
+            "toState": to_state,
+            "payload": fields,
+        }
+        if fields.get("fromState"):
+            envelope["fromState"] = str(fields["fromState"])
+
+        t = _aroha_threading.Thread(
+            target=_aroha_post_checkpoint_sync,
+            args=(envelope,),
+            daemon=True,
+        )
+        t.start()
+    except Exception:
+        pass
+# === END AROHA v35 CHECKPOINT TELEMETRY BRIDGE ===
+
+
+
+
 HOST = os.environ.get("AROHA_WS_HOST", "0.0.0.0")
 PORT = int(os.environ.get("AROHA_WS_PORT", "8765"))
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -110,6 +232,7 @@ async def run_stdlib_relay():
                     writer.write(bytes(pong))
                     await writer.drain()
                 elif opcode in (0x1, 0x2):
+                    aroha_forward_relay_telemetry(payload, peer_hint=str(peer))
                     dead = []
                     for c in list(clients):
                         if c is writer:
@@ -147,6 +270,7 @@ async def main():
             peers.add(websocket)
             try:
                 async for message in websocket:
+                    aroha_forward_relay_telemetry(message, peer_hint=str(getattr(websocket, 'remote_address', '')))
                     dead = []
                     for p in list(peers):
                         if p is websocket:

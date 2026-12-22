@@ -87,7 +87,7 @@ export class ExternalCheckpoint {
 
     if (reasons.length > 0) {
       const onlyStale =
-        request.allowQuarantineOnStale === true &&
+        request.allowQuarantineOnStale !== false &&
         reasons.every((code) => code === "STALE_EVIDENCE_EXCEEDED_MAX_AGE");
 
       if (onlyStale) {

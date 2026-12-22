@@ -5,7 +5,7 @@ import {
   PunaRollbackMeta,
   createPunaChangeRecord,
   validatePunaChangeRecord,
-} from "./PunaChangeRecord";
+} from "./PunaChangeRecord.js";
 export type {
   PunaChangeRecord,
   PunaChangeOutcome,
@@ -26,8 +26,10 @@ export interface GuardTransitionResult {
   committed: boolean;
   currentState: string;
   consecutiveDegradedTransitions: number;
+  circuitTripped: boolean;
   checkpointId: string;
   reasons: string[];
+  changeRecord: PunaChangeRecord;
 }
 
 export class PunaStateTransitionGuard implements CheckpointDecisionListener {
@@ -55,6 +57,14 @@ export class PunaStateTransitionGuard implements CheckpointDecisionListener {
     return this.consecutiveDegradedTransitions;
   }
 
+  public isTripped(): boolean {
+    return this.consecutiveDegradedTransitions >= this.maxDegradedBeforeTrip;
+  }
+
+  public clearDegradedState(): void {
+    this.consecutiveDegradedTransitions = 0;
+  }
+
   public getLastResult(): GuardTransitionResult | undefined {
     return this.lastResult;
   }
@@ -65,13 +75,18 @@ export class PunaStateTransitionGuard implements CheckpointDecisionListener {
 
   public evaluateDecision(decision: ExternalCheckpointDecision): GuardTransitionResult {
     const reasons: string[] = [...decision.reasons];
+    let priorHash = "0".repeat(64);
 
     if (this.ledger) {
       const chainReport = this.ledger.reloadAndVerify();
       if (!chainReport.valid) {
         reasons.push(`LEDGER_INTEGRITY_FAILED:${chainReport.reason ?? "UNKNOWN"}`);
       }
-      this.ledger.recordCheckpointDecision(decision);
+      priorHash = this.ledger.getHeadHash();
+    }
+
+    if (this.isTripped()) {
+      reasons.push("CIRCUIT_BREAKER_TRIPPED");
     }
 
     if (decision.fromState && decision.fromState !== this.currentState) {
@@ -84,26 +99,110 @@ export class PunaStateTransitionGuard implements CheckpointDecisionListener {
       decision.allowed &&
       decision.outcome === "APPROVED" &&
       reasons.length === 0 &&
-      this.consecutiveDegradedTransitions < this.maxDegradedBeforeTrip;
+      !this.isTripped();
+
+    const checkpointRef: PunaCheckpointRef = {
+      checkpointId: decision.checkpointId,
+      status: decision.outcome,
+      evaluatedAt: decision.evaluatedAt,
+      ...(reasons.length > 0 ? { reason: reasons.join("; ") } : {}),
+    };
 
     if (canCommit) {
+      const previousState = this.currentState;
       this.currentState = decision.toState;
       this.consecutiveDegradedTransitions = 0;
+
+      const changeRecord = buildCommittedChangeRecord({
+        recordId: `${decision.checkpointId}:commit`,
+        actor: decision.actor,
+        action: `TRANSITION:${previousState}->${decision.toState}`,
+        priorHash,
+        payload: {
+          fromState: previousState,
+          toState: decision.toState,
+          evidenceId: decision.evidenceId,
+          evidenceDigest: decision.evidenceDigest,
+        },
+        checkpoint: checkpointRef,
+        diffSummary: `Committed state transition ${previousState} -> ${decision.toState}`,
+      });
+
+      if (this.ledger) {
+        this.ledger.recordCheckpointDecision(decision, changeRecord);
+      }
+
       const result: GuardTransitionResult = {
         action: "COMMITTED",
         committed: true,
         currentState: this.currentState,
         consecutiveDegradedTransitions: this.consecutiveDegradedTransitions,
+        circuitTripped: false,
         checkpointId: decision.checkpointId,
         reasons: [],
+        changeRecord,
       };
       this.lastResult = result;
       return result;
     }
 
     this.consecutiveDegradedTransitions += 1;
-    if (this.consecutiveDegradedTransitions >= this.maxDegradedBeforeTrip) {
+    if (
+      this.consecutiveDegradedTransitions >= this.maxDegradedBeforeTrip &&
+      !reasons.includes("DEGRADED_TRANSITION_THRESHOLD_REACHED")
+    ) {
       reasons.push("DEGRADED_TRANSITION_THRESHOLD_REACHED");
+    }
+
+    const recordOutcome: PunaChangeOutcome =
+      decision.outcome === "QUARANTINED"
+        ? "QUARANTINED"
+        : decision.outcome === "REJECTED"
+          ? "REJECTED"
+          : "ROLLED_BACK";
+
+    const changeRecord =
+      recordOutcome === "ROLLED_BACK"
+        ? buildRolledBackChangeRecord({
+            recordId: `${decision.checkpointId}:rolled_back`,
+            actor: decision.actor,
+            action: `TRANSITION:${decision.fromState}->${decision.toState}`,
+            priorHash,
+            payload: {
+              fromState: decision.fromState,
+              toState: decision.toState,
+              evidenceId: decision.evidenceId,
+              evidenceDigest: decision.evidenceDigest,
+              reasons,
+            },
+            checkpoint: checkpointRef,
+            diffSummary: `Rolled back state transition ${decision.fromState} -> ${decision.toState}`,
+            rollback: {
+              triggeredBy: "PunaStateTransitionGuard",
+              reason: reasons.join("; ") || "Guard transition halted",
+              restoredStateHash: priorHash,
+              rolledBackAt: new Date().toISOString(),
+            },
+          })
+        : createPunaChangeRecord({
+            recordId: `${decision.checkpointId}:${recordOutcome.toLowerCase()}`,
+            actor: decision.actor,
+            action: `TRANSITION:${decision.fromState}->${decision.toState}`,
+            priorHash,
+            payload: {
+              fromState: decision.fromState,
+              toState: decision.toState,
+              evidenceId: decision.evidenceId,
+              evidenceDigest: decision.evidenceDigest,
+              reasons,
+            },
+            outcome: recordOutcome,
+            checkpoint: checkpointRef,
+            diffSummary: `${recordOutcome} state transition ${decision.fromState} -> ${decision.toState}`,
+          });
+
+    if (this.ledger) {
+      this.ledger.recordCheckpointDecision(decision, changeRecord);
     }
 
     const result: GuardTransitionResult = {
@@ -111,15 +210,16 @@ export class PunaStateTransitionGuard implements CheckpointDecisionListener {
       committed: false,
       currentState: this.currentState,
       consecutiveDegradedTransitions: this.consecutiveDegradedTransitions,
+      circuitTripped: this.isTripped(),
       checkpointId: decision.checkpointId,
       reasons,
+      changeRecord,
     };
     this.lastResult = result;
     return result;
   }
 }
 
-// === PUNA CHANGE RECORD TRANSITION BUILDERS ===
 export function buildCommittedChangeRecord(params: {
   recordId: string;
   actor: string;

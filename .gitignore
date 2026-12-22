@@ -43,3 +43,5 @@ aroha_export.diff
 backups/
 logs/
 scripts/archive/
+dist/
+.tmp_v35_verify_*/
