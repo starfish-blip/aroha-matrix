@@ -337,8 +337,26 @@ test.describe("chladni_live.html WebGL2 Golden Baseline & Modulation Diff", () =
         return route.fulfill({ response: resp });
       }
       return route.continue();
-    });    await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
-      await page.addStyleTag({ content: '#aroha-v35-pill, #aroha-v35-drawer, [id^='aroha-living'], [id*='v35'], [class*='v35'] { display: none !important; visibility: hidden !important; opacity: 0 !important; }' });
+    });    await page.addInitScript(() => {
+      const OrigWS = window.WebSocket;
+      window.WebSocket = function(url, protocols) {
+        if (typeof url === "string" && /\/ws(\b|$|\?)/.test(url)) {
+          return {
+            readyState: 3,
+            CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3,
+            send() {}, close() {}, addEventListener() {}, removeEventListener() {},
+            onopen: null, onmessage: null, onerror: null, onclose: null
+          };
+        }
+        return protocols ? new OrigWS(url, protocols) : new OrigWS(url);
+      };
+      window.WebSocket.CONNECTING = 0;
+      window.WebSocket.OPEN = 1;
+      window.WebSocket.CLOSING = 2;
+      window.WebSocket.CLOSED = 3;
+    });
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
+      await page.addStyleTag({ content: "#aroha-v35-pill, #aroha-v35-drawer, [id^='aroha-living'], [id*='v35'], [class*='v35'] { display: none !important; visibility: hidden !important; opacity: 0 !important; }" });
 
     const canvas = page.locator("canvas").first();
     await expect(canvas).toBeVisible({ timeout: 15000 });
