@@ -524,6 +524,28 @@ async def health_check():
     return {"status": "healthy", "service": "aroha-fastapi"}
 
 
+# AROHA_PUNA_CHRONOS_ROUTER_START
+from fastapi import Request as _PunaRequest, Response as _PunaResponse
+from puna_chronos_router import router as _puna_chronos_router
+app.include_router(_puna_chronos_router)
+
+@app.middleware("http")
+async def _puna_chronos_cors_middleware(request: _PunaRequest, call_next):
+    if request.url.path.startswith("/api/v1/puna/chronos"):
+        cors_headers = {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+            "Access-Control-Allow-Headers": "*",
+        }
+        if request.method == "OPTIONS":
+            return _PunaResponse(status_code=204, headers=cors_headers)
+        response = await call_next(request)
+        for k, v in cors_headers.items():
+            response.headers[k] = v
+        return response
+    return await call_next(request)
+# AROHA_PUNA_CHRONOS_ROUTER_END
+
 if __name__ == "__main__":
     import uvicorn
 

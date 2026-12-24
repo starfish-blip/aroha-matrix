@@ -423,3 +423,16 @@ if (Test-Path $p8Script) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File $p8Script
     if ($LASTEXITCODE -ne 0) { throw "Priority 8 AI Governance verification failed ($LASTEXITCODE)." }
 }
+
+# AROHA_PUNA_CHRONOS_OFFLINE_VERIFY_START
+Write-Host "[Chronos] Running offline Puna Chronos JSONL + HMAC checkpoint verification..."
+$ChronosPy = Join-Path $PSScriptRoot "verify_puna_chronos_offline.py"
+if (Test-Path $ChronosPy) {
+    & python $ChronosPy --self-test
+    if ($LASTEXITCODE -ne 0) { throw "Puna Chronos offline verifier self-test failed." }
+    & python $ChronosPy
+    if ($LASTEXITCODE -ne 0) { throw "Puna Chronos offline ledger/checkpoint verification failed." }
+} else {
+    throw "Missing $ChronosPy"
+}
+# AROHA_PUNA_CHRONOS_OFFLINE_VERIFY_END

@@ -9,6 +9,13 @@ const SYS_PY = process.env.AROHA_PYTHON || (fs.existsSync(LOCAL_PY312) ? LOCAL_P
 module.exports = {
   apps: [
     {
+      name: 'aroha-chronos-marimo',
+      cwd: 'C:\\dev\\aroha\\aroha-matrix',
+      script: 'C:\\dev\\aroha\\aroha-matrix\\venv\\Scripts\\python.exe',
+      interpreter: 'none',
+      args: ['-m', 'marimo', 'run', 'notebooks/chronos_puna_live.py', '--host', '0.0.0.0', '--port', '8086', '--headless']
+    },
+    {
       name: 'hermes-mesh',
       script: 'C:/dev/mesh-tools/hermes-companion/.venv/Scripts/python.exe',
       args: '-m handoff.mesh_broker',
