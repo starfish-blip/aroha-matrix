@@ -290,26 +290,43 @@ class ArohaChronosBridge {
     }).catch(() => {});
   }
 
+  isActive() {
+    return Boolean(
+      this.hudVisible ||
+      this.uboConfig.enabled ||
+      this.audio.enabled ||
+      this.kernel.vOverC > 0 ||
+      this.kernel.rOverRs < 99.99 ||
+      this.kernel.redshiftZ > 0 ||
+      Math.abs(this.kernel.alphaDrift) > 0
+    );
+  }
+
   startLoop() {
+    this.lastTick = this.kernel.step(0.0);
+    this.updateHudReadouts();
+
     const tickFrame = (nowMs) => {
       const dt = Math.max(0.0, (nowMs - this.lastFrameMs) / 1000.0);
       this.lastFrameMs = nowMs;
 
-      this.lastTick = this.kernel.step(dt);
-      this.updateAudioTarget();
-      this.updateHudReadouts();
+      if (this.isActive()) {
+        this.lastTick = this.kernel.step(dt);
+        this.updateAudioTarget();
+        this.updateHudReadouts();
 
-      if (nowMs - this.lastStorageEmitMs > 250) {
-        this.lastStorageEmitMs = nowMs;
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            ...this.lastTick,
-            uboEnabled: this.uboConfig.enabled,
-            audioEnabled: this.audio.enabled,
-            conformalGyr: this.kernel.computeConformalTimeGyr(),
-            ts: Date.now()
-          }));
-        } catch (_) {}
+        if (nowMs - this.lastStorageEmitMs > 250) {
+          this.lastStorageEmitMs = nowMs;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              ...this.lastTick,
+              uboEnabled: this.uboConfig.enabled,
+              audioEnabled: this.audio.enabled,
+              conformalGyr: this.kernel.computeConformalTimeGyr(),
+              ts: Date.now()
+            }));
+          } catch (_) {}
+        }
       }
 
       requestAnimationFrame(tickFrame);

@@ -29,7 +29,7 @@ $env:AROHA_API_URL  = $ApiUrl
 $LogFile = Join-Path $LogsDir ("playwright_full_{0}.log" -f $Stamp)
 $PrevEap = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
-$RawOutput = & npx playwright test --reporter=list 2>&1
+$RawOutput = & npx playwright test --workers=1 --reporter=list 2>&1
 $ExitCode = $LASTEXITCODE
 $ErrorActionPreference = $PrevEap
 

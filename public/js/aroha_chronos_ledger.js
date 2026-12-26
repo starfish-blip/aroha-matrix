@@ -283,8 +283,10 @@ export class ChronosPunaLedgerBridge {
   startWatching() {
     if (this.pollTimer) return;
     this.pollTimer = window.setInterval(() => {
+      const bridge = window.__AROHA_CHRONOS__;
+      if (bridge && typeof bridge.isActive === 'function' && !bridge.isActive()) return;
       this.evaluateNow();
-    }, 60);
+    }, 120);
   }
 }
 
