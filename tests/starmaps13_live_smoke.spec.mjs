@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 const LIVE_ORIGIN = process.env.STARMAPS_LIVE_URL || 'https://starmaps13.com';
 
 test.describe('starmaps13.com Post-Push Live Smoke Verification', () => {
+  test.skip(!process.env.STARMAPS_LIVE_URL, 'Skipped during local regression; set STARMAPS_LIVE_URL or run Verify-StarMaps13Live.ps1');
   test('root route serves HTTP 200 with zero uncaught page errors', async ({ page }) => {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));

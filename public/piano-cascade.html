@@ -574,6 +574,7 @@
   function publishMidiToAroha(midi, velocity, kind) {
     const evt = { type: 'aroha-midi', midi, velocity, kind, freq: midiToFreq(midi), ts: Date.now() };
     window.__AROHA_LAST_MIDI__ = evt;
+    try { localStorage.setItem('aroha_last_midi', JSON.stringify(evt)); } catch (e) {}
     window.dispatchEvent(new CustomEvent('aroha-midi', { detail: evt }));
     try { if (arohaChannel) arohaChannel.postMessage(evt); } catch (e) {}
     try {
@@ -586,6 +587,7 @@
     } catch (e) {}
   }
 
+  window.publishMidiToAroha = publishMidiToAroha;
   const pressedKeys = new Set(); // live user MIDI/mouse keys
   const sparks = [];
   let backingAudio = null;
