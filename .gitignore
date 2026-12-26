@@ -55,3 +55,4 @@ logs/puna_ed25519_public.pem
 exports/
 *.bak_*
 src/**/*.js
+*.v2bak

@@ -23,7 +23,7 @@ Write-Host ("  Synced             : {0}" -f ($LocalSha -eq $RemoteSha))
 Write-Host ("`n=== 2. Vercel Production Deployment & Commit SHA Check ({0}) ===" -f $ProjectName)
 $LatestVercelUrl = $null
 if (Get-Command vercel -ErrorAction SilentlyContinue) {
-    $LsOut = & vercel ls $ProjectName --prod 2>&1 | ForEach-Object { $_.ToString() }
+    $LsOut = & vercel ls $ProjectName --environment production 2>&1 | ForEach-Object { $_.ToString() }
     $LsOut | Select-Object -First 14 | ForEach-Object { Write-Host ("  {0}" -f $_) }
 
     $LatestVercelUrl = ($LsOut |
@@ -65,7 +65,7 @@ $PubMx    = @(Resolve-DnsName -Name $Domain        -Type MX    -Server "1.1.1.1"
 
 $AuthIps    = @($AuthA | ForEach-Object { $_.IPAddress } | Where-Object { $_ })
 $AuthIpv6   = @($AuthAAAA | ForEach-Object { $_.IPAddress } | Where-Object { $_ })
-$AuthWwwIps = @($AuthWwwA | Where-Object { $_.QueryType -eq "A" } | ForEach-Object { $_.IPAddress })
+$AuthWwwIps = @($AuthWwwA | Where-Object { $_.QueryType -eq "A" -and $_.Name -eq "www.$Domain" } | ForEach-Object { $_.IPAddress })
 $AuthCnames = @($AuthWwwC | ForEach-Object { $_.NameHost } | Where-Object { $_ })
 $AuthMxs    = @($AuthMx | ForEach-Object { $_.NameExchange } | Where-Object { $_ })
 
@@ -130,14 +130,20 @@ function Inspect-TlsCert {
     Inspect-TlsCert "www.$Domain"
 ) | Format-Table Host, SslErrors, Subject, Issuer, NotAfter -AutoSize
 
-# Check canonical redirect on www -> apex (or vice versa)
+# Check canonical redirect on www -> apex using HttpWebRequest (PS 5.1 safe)
 try {
-    $RedirResp = Invoke-WebRequest -Uri ("https://www.{0}/" -f $Domain) -MaximumRedirection 0 -UseBasicParsing -TimeoutSec 6 -ErrorAction Stop
-    Write-Host ("  https://www.{0}/ -> HTTP {1} (Server: {2})" -f $Domain, $RedirResp.StatusCode, $RedirResp.Headers["Server"])
-} catch {
+    $Req = [System.Net.HttpWebRequest]::Create(("https://www.{0}/" -f $Domain))
+    $Req.Method = "HEAD"
+    $Req.Timeout = 6000
+    $Req.AllowAutoRedirect = $false
+    $Resp = $Req.GetResponse()
+    Write-Host ("  https://www.{0}/ -> HTTP {1} | Location: {2} | Server: {3}" -f $Domain, [int]$Resp.StatusCode, $Resp.Headers["Location"], $Resp.Headers["Server"])
+    $Resp.Close()
+} catch [System.Net.WebException] {
     $R = $_.Exception.Response
     if ($R) {
         Write-Host ("  https://www.{0}/ -> HTTP {1} | Location: {2} | Server: {3}" -f $Domain, [int]$R.StatusCode, $R.Headers["Location"], $R.Headers["Server"])
+        $R.Close()
     } else {
         Write-Host ("  https://www.{0}/ -> {1}" -f $Domain, $_.Exception.Message)
     }
