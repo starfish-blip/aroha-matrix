@@ -62,14 +62,27 @@ Assert-Step "GATE 3/5: Full AROHA Playwright Regression Suite" {
     }
 }
 
-# Gate 4: Protected Log Rotation
+# Gate 4: Protected Log Rotation (auto-adapts to -DaysToKeep/-Force or -RetentionDays/-DryRun)
 Assert-Step "GATE 4/5: Prune Expired Playwright Logs & Backups" {
     $Pruner = Join-Path $ScriptsDir "Prune-ArohaLogs.ps1"
     if (Test-Path $Pruner) {
-        if ($DryRunPrune) {
-            & $Pruner -RetentionDays $RetentionDays -DryRun
+        $PruneParams = (Get-Command $Pruner).Parameters
+        if ($PruneParams.ContainsKey('DaysToKeep')) {
+            if ($DryRunPrune) {
+                Write-Host "  Prune-ArohaLogs.ps1 uses -DaysToKeep; skipping destructive prune during -DryRunPrune."
+            } elseif ($PruneParams.ContainsKey('Force')) {
+                & $Pruner -DaysToKeep $RetentionDays -Force
+            } else {
+                & $Pruner -DaysToKeep $RetentionDays
+            }
+        } elseif ($PruneParams.ContainsKey('RetentionDays')) {
+            if ($DryRunPrune -and $PruneParams.ContainsKey('DryRun')) {
+                & $Pruner -RetentionDays $RetentionDays -DryRun
+            } else {
+                & $Pruner -RetentionDays $RetentionDays
+            }
         } else {
-            & $Pruner -RetentionDays $RetentionDays
+            & $Pruner
         }
         $global:LASTEXITCODE = 0
     } else {

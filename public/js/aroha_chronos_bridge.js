@@ -1,47 +1,39 @@
-// AROHA Chronos Bridge — Non-destructive 48-byte std140 UBO coupler,
-// 45ms-slewed stereo dichotic audio beat synth, BroadcastChannel emitter,
-// and M-Audio Oxygen 61 MIDI CC fader mapper (slots 8-11 & CC 116 protected).
-import { ArohaChronosKernel } from './aroha_chronos_kernel.js';
+// AROHA Piano Cascade -> Chladni Live 48-Byte UBO [4..5] & Dichotic Synth Bridge
+// Completely dormant on baseline load so WebGL2 golden snapshots never drift.
+// Guardrail: UBO slots 8-10 (Oxygen 61 CCs) and slot 11 (408.3 Hz Morse / CC 116 panic mute) are NEVER modified.
 
-const SLEW_SEC = 0.045; // Matches aroha_oxygen61_slew.js 45 ms exponential smoothing
-const STORAGE_KEY = 'aroha_chronos_state_v1';
-const MIDI_MAP_KEY = 'aroha_chronos_midi_map_v1';
+const TELEMETRY_CHANNEL = 'aroha-telemetry';
+const SLEW_SEC = 0.045;
+const SCHUMANN_OFFSET_HZ = 7.83;
 const PANIC_MUTE_CC = 116;
 
-const DEFAULT_MIDI_MAP = Object.freeze({
-  vOverC: 20,
-  rOverRs: 21,
-  redshiftZ: 22,
-  alphaDrift: 23
-});
+function midiToHz(midi) {
+  return 440.0 * Math.pow(2.0, (Number(midi) - 69.0) / 12.0);
+}
 
-class ArohaChronosBridge {
+class ArohaPianoChladniBridge {
   constructor() {
-    this.kernel = new ArohaChronosKernel({
-      baseFreqHz: 261.63,
-      vOverC: 0.0,
-      rOverRs: 100.0,
-      redshiftZ: 0.0,
-      alphaDrift: 0.0
-    });
-
-    // Safe defaults: UBO pass-through until enabled so existing golden snapshots never drift.
-    // Slots 8, 9, 10 (Oxygen 61 CCs) and Slot 11 (408.3 Hz Morse / CC 116 panic mute) are NEVER touched.
     this.uboConfig = {
-      enabled: false,
-      timeSlot: 0,       // u_row0.x (phase/time accumulator)
-      visibilitySlot: 3  // u_row0.w (amplitude/contrast modulation)
+      enabled: true,
+      slotN: 4, // u_row1.x eigenmode N (verified by T5-04)
+      slotM: 5  // u_row1.y eigenmode M (verified by T5-04)
     };
 
-    this.midiMap = this.loadMidiMap();
-    this.midiLearnTarget = null;
-    this.reservedCcs = new Set([PANIC_MUTE_CC]);
-    this.midiConnectedInputs = [];
+    this.state = {
+      active: false, // False on load -> 100% pass-through until a note-on arrives
+      midi: 60,
+      velocity: 0.0,
+      kind: 'off',
+      freqHz: 261.6256,
+      modeN: 3,
+      modeM: 4,
+      detuneHz: SCHUMANN_OFFSET_HZ
+    };
 
     this.audio = {
-      enabled: false,
+      enabled: false, // Opt-in via setAudioEnabled(true) so headless tests stay silent unless requested
       muted: false,
-      gainLevel: 0.08,
+      gainCeiling: 0.09,
       ctx: null,
       oscL: null,
       oscR: null,
@@ -50,118 +42,15 @@ class ArohaChronosBridge {
       masterGain: null
     };
 
-    this.lastTick = null;
-    this.lastFrameMs = performance.now();
-    this.lastStorageEmitMs = 0;
+    this.lastUboWrite = null;
 
     this.installUboHook();
-    this.mountHud();
-    this.bindMidiAndPanicMute();
-    this.startLoop();
-  }
-
-  loadMidiMap() {
-    const merged = { ...DEFAULT_MIDI_MAP };
-    try {
-      const raw = localStorage.getItem(MIDI_MAP_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        for (const key of Object.keys(DEFAULT_MIDI_MAP)) {
-          const cc = Number(parsed[key]);
-          if (Number.isInteger(cc) && cc >= 0 && cc <= 127 && cc !== PANIC_MUTE_CC) {
-            merged[key] = cc;
-          }
-        }
-      }
-    } catch (_) {}
-    return merged;
-  }
-
-  saveMidiMap() {
-    try {
-      localStorage.setItem(MIDI_MAP_KEY, JSON.stringify(this.midiMap));
-    } catch (_) {}
-  }
-
-  setMidiCc(paramKey, ccNumber) {
-    const cc = Number(ccNumber);
-    if (!Object.prototype.hasOwnProperty.call(DEFAULT_MIDI_MAP, paramKey)) {
-      return { ok: false, reason: `Unknown Chronos MIDI target: ${paramKey}` };
-    }
-    if (!Number.isInteger(cc) || cc < 0 || cc > 127) {
-      return { ok: false, reason: 'MIDI CC must be an integer 0..127' };
-    }
-    if (cc === PANIC_MUTE_CC || this.reservedCcs.has(cc)) {
-      return { ok: false, reason: `CC ${cc} is reserved (panic mute / protected slot)` };
-    }
-    this.midiMap[paramKey] = cc;
-    this.saveMidiMap();
-    this.refreshMidiLabels();
-    return { ok: true, paramKey, cc };
-  }
-
-  applyMidiCC(cc, rawValue) {
-    const ccNum = Number(cc);
-    const val = Math.max(0, Math.min(127, Number(rawValue)));
-
-    // Hard guardrail: CC 116 panic mute always wins and can never be remapped
-    if (ccNum === PANIC_MUTE_CC) {
-      if (val > 0) this.panicMute();
-      return { handled: true, action: 'panicMute', cc: ccNum, val };
-    }
-
-    if (this.midiLearnTarget) {
-      const target = this.midiLearnTarget;
-      const res = this.setMidiCc(target, ccNum);
-      this.midiLearnTarget = null;
-      this.refreshMidiLabels();
-      return { handled: res.ok, action: 'midiLearn', target, cc: ccNum, result: res };
-    }
-
-    const norm = val / 127.0;
-
-    if (ccNum === this.midiMap.vOverC) {
-      const v = Number((norm * 0.95).toFixed(4));
-      this.kernel.vOverC = v;
-      this.syncSlider('ac-vc', 'ac-vc-val', v, 2);
-      return { handled: true, param: 'vOverC', value: v };
-    }
-
-    if (ccNum === this.midiMap.rOverRs) {
-      // Logarithmic curve: fader 0 -> r/r_s = 100 (flat), fader 127 -> r/r_s = 1.05 (near horizon)
-      const r = Number((1.05 * Math.pow(100.0 / 1.05, 1.0 - norm)).toFixed(4));
-      this.kernel.rOverRs = r;
-      this.syncSlider('ac-rs', 'ac-rs-val', r, 2);
-      return { handled: true, param: 'rOverRs', value: r };
-    }
-
-    if (ccNum === this.midiMap.redshiftZ) {
-      const z = Number((norm * 15.0).toFixed(3));
-      this.kernel.redshiftZ = z;
-      this.syncSlider('ac-z', 'ac-z-val', z, 1);
-      return { handled: true, param: 'redshiftZ', value: z };
-    }
-
-    if (ccNum === this.midiMap.alphaDrift) {
-      const ppm = Number((norm * 20.0).toFixed(2));
-      this.kernel.alphaDrift = ppm * 1e-6;
-      this.syncSlider('ac-alpha', 'ac-alpha-val', ppm, 1);
-      return { handled: true, param: 'alphaDrift', value: this.kernel.alphaDrift };
-    }
-
-    return { handled: false, cc: ccNum, val };
-  }
-
-  syncSlider(inputId, spanId, value, decimals) {
-    const inp = document.getElementById(inputId);
-    const spn = document.getElementById(spanId);
-    if (inp) inp.value = String(value);
-    if (spn) spn.textContent = Number(value).toFixed(decimals);
+    this.bindChannelsAndPanicMute();
   }
 
   installUboHook() {
     if (typeof WebGL2RenderingContext === 'undefined') return;
-    if (WebGL2RenderingContext.prototype.__arohaChronosWrapped) return;
+    if (WebGL2RenderingContext.prototype.__arohaPianoUboWrapped) return;
 
     const bridge = this;
     const origBufferSubData = WebGL2RenderingContext.prototype.bufferSubData;
@@ -169,29 +58,26 @@ class ArohaChronosBridge {
     WebGL2RenderingContext.prototype.bufferSubData = function (target, dstByteOffset, srcData, srcOffset, length) {
       if (
         bridge.uboConfig.enabled &&
-        bridge.lastTick &&
+        bridge.state.active &&
         target === this.UNIFORM_BUFFER &&
         srcData instanceof Float32Array &&
         srcData.byteLength === 48
       ) {
         const patched = new Float32Array(srcData);
-        const tSlot = bridge.uboConfig.timeSlot;
-        const vSlot = bridge.uboConfig.visibilitySlot;
+        const sN = bridge.uboConfig.slotN;
+        const sM = bridge.uboConfig.slotM;
 
-        // Guardrail: never overwrite MIDI CC slots (8-10) or Morse/Panic slot (11)
-        if (tSlot >= 0 && tSlot <= 7) {
-          patched[tSlot] = srcData[tSlot] + bridge.lastTick.deltaTau;
-        }
-        if (vSlot >= 0 && vSlot <= 7) {
-          const baseVal = srcData[vSlot];
-          patched[vSlot] = (baseVal === 0 ? 1.0 : baseVal) * bridge.lastTick.interferenceVisibility;
-        }
+        // Hard guardrail: only write within slots 0..7; never touch slots 8..11
+        if (sN >= 0 && sN <= 7) patched[sN] = bridge.state.modeN;
+        if (sM >= 0 && sM <= 7) patched[sM] = bridge.state.modeM;
+
+        bridge.lastUboWrite = Array.from(patched);
         return origBufferSubData.call(this, target, dstByteOffset, patched, srcOffset, length);
       }
       return origBufferSubData.call(this, target, dstByteOffset, srcData, srcOffset, length);
     };
 
-    WebGL2RenderingContext.prototype.__arohaChronosWrapped = true;
+    WebGL2RenderingContext.prototype.__arohaPianoUboWrapped = true;
   }
 
   ensureAudioGraph() {
@@ -208,8 +94,8 @@ class ArohaChronosBridge {
 
     oscL.type = 'sine';
     oscR.type = 'sine';
-    oscL.frequency.value = this.kernel.baseFreqHz;
-    oscR.frequency.value = this.kernel.baseFreqHz;
+    oscL.frequency.value = this.state.freqHz;
+    oscR.frequency.value = this.state.freqHz + this.state.detuneHz;
     panL.pan.value = -1.0;
     panR.pan.value = 1.0;
     masterGain.gain.value = 0.0;
@@ -238,270 +124,139 @@ class ArohaChronosBridge {
         this.audio.ctx.resume().catch(() => {});
       }
     }
-    this.updateAudioTarget();
+    this.updateDichoticAudio();
   }
 
   panicMute() {
     this.audio.muted = true;
     this.audio.enabled = false;
-    this.updateAudioTarget();
-    const audioChk = document.getElementById('aroha-chronos-audio-toggle');
-    if (audioChk) audioChk.checked = false;
+    this.state.active = false;
+    this.state.velocity = 0.0;
+    this.state.kind = 'off';
+    this.updateDichoticAudio();
   }
 
-  updateAudioTarget() {
+  updateDichoticAudio() {
     if (!this.audio.ctx || !this.audio.masterGain) return;
     const now = this.audio.ctx.currentTime;
-    const targetGain = (this.audio.enabled && !this.audio.muted) ? this.audio.gainLevel : 0.0;
-    this.audio.masterGain.gain.setTargetAtTime(targetGain, now, SLEW_SEC);
+    const activeGain = (this.audio.enabled && !this.audio.muted && this.state.active)
+      ? Math.min(this.audio.gainCeiling, this.state.velocity * this.audio.gainCeiling)
+      : 0.0;
 
-    if (this.lastTick && this.audio.oscL && this.audio.oscR) {
-      const fA = Math.max(20.0, Math.min(4000.0, this.lastTick.freqA));
-      const fB = Math.max(20.0, Math.min(4000.0, this.lastTick.freqB));
-      this.audio.oscL.frequency.setTargetAtTime(fA, now, SLEW_SEC);
-      this.audio.oscR.frequency.setTargetAtTime(fB, now, SLEW_SEC);
+    this.audio.masterGain.gain.setTargetAtTime(activeGain, now, SLEW_SEC);
+
+    if (this.audio.oscL && this.audio.oscR) {
+      const fL = Math.max(20.0, Math.min(4000.0, this.state.freqHz));
+      const fR = Math.max(20.0, Math.min(4000.0, this.state.freqHz + this.state.detuneHz));
+      this.audio.oscL.frequency.setTargetAtTime(fL, now, SLEW_SEC);
+      this.audio.oscR.frequency.setTargetAtTime(fR, now, SLEW_SEC);
     }
   }
 
-  bindMidiAndPanicMute() {
+  applyMidi(msg) {
+    if (!msg || typeof msg.midi === 'undefined') return null;
+
+    const midi = Math.max(0, Math.min(127, Number(msg.midi)));
+    const velocity = Math.max(0.0, Math.min(1.0, Number(msg.velocity ?? 0)));
+    const kind = (msg.kind === 'off' || velocity === 0) ? 'off' : 'on';
+    const freqHz = Number(msg.freq) || midiToHz(midi);
+    const modeN = 2 + (midi % 6);
+    const modeM = 3 + ((midi >> 2) % 5);
+
+    this.state.midi = midi;
+    this.state.velocity = velocity;
+    this.state.kind = kind;
+    this.state.freqHz = freqHz;
+    this.state.modeN = modeN;
+    this.state.modeM = modeM;
+    this.state.active = (kind === 'on' && velocity > 0);
+
+    const enriched = {
+      type: 'aroha-midi',
+      midi,
+      velocity,
+      kind,
+      freq: freqHz,
+      modeN,
+      modeM,
+      uboSlots: [this.uboConfig.slotN, this.uboConfig.slotM],
+      receivedAtMs: performance.now()
+    };
+    window.__AROHA_LAST_MIDI__ = enriched;
+
+    // 1. Update local dichotic synth (if enabled)
+    this.updateDichoticAudio();
+
+    // 2. Legacy/direct visualizer object hooks
+    try {
+      const targets = [
+        window.__AROHA_CHLADNI__,
+        window.chladni,
+        window.chladniVisualizer,
+        window.__AROHA_UBO_CHLADNI__,
+        window.arohaChladni
+      ].filter(Boolean);
+
+      for (const tg of targets) {
+        if ('chladniMode' in tg) tg.chladniMode = 3 + (midi % 5);
+        if ('excitation' in tg) tg.excitation = this.state.active ? velocity : 0;
+        if ('mode' in tg) tg.mode = 3 + (midi % 5);
+        if (typeof tg.setEigenmode === 'function') tg.setEigenmode(modeN, modeM);
+        if (typeof tg.onMidiNote === 'function') tg.onMidiNote(midi, velocity, kind);
+      }
+    } catch (_) {}
+
+    // 3. Emit standard DOM event for any HUD/dichotic listeners
+    window.dispatchEvent(new CustomEvent('aroha:piano-midi', { detail: enriched }));
+
+    // 4. Optional Chronos base resonator alignment only when Chronos is already active
+    try {
+      const chronos = window.__AROHA_CHRONOS__;
+      if (chronos && chronos.kernel && typeof chronos.isActive === 'function' && chronos.isActive() && this.state.active) {
+        chronos.kernel.baseFreqHz = freqHz;
+      }
+    } catch (_) {}
+
+    return enriched;
+  }
+
+  bindChannelsAndPanicMute() {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const bc = new BroadcastChannel(TELEMETRY_CHANNEL);
+      bc.addEventListener('message', (ev) => {
+        if (ev.data && ev.data.type === 'aroha-midi') {
+          this.applyMidi(ev.data);
+        }
+      });
+    }
+
+    window.addEventListener('aroha-midi', (ev) => {
+      if (ev && ev.detail) this.applyMidi(ev.detail);
+    });
+
     window.addEventListener('aroha:panic-mute', () => this.panicMute());
-    if (!navigator.requestMIDIAccess) return;
 
-    const attachInputs = (access) => {
-      this.midiConnectedInputs = [];
-      for (const input of access.inputs.values()) {
-        this.midiConnectedInputs.push(input.name || input.id);
-        if (!input.__arohaChronosBound) {
-          input.addEventListener('midimessage', (ev) => {
-            const [status, cc, val] = ev.data;
-            if ((status & 0xf0) === 0xb0) {
-              this.applyMidiCC(cc, val);
-            }
-          });
-          input.__arohaChronosBound = true;
+    if (navigator.requestMIDIAccess) {
+      navigator.requestMIDIAccess().then((access) => {
+        for (const input of access.inputs.values()) {
+          if (!input.__arohaPianoPanicBound) {
+            input.addEventListener('midimessage', (ev) => {
+              const [status, cc, val] = ev.data;
+              if ((status & 0xf0) === 0xb0 && cc === PANIC_MUTE_CC && val > 0) {
+                this.panicMute();
+              }
+            });
+            input.__arohaPianoPanicBound = true;
+          }
         }
-      }
-      this.refreshMidiLabels();
-    };
-
-    navigator.requestMIDIAccess().then((access) => {
-      attachInputs(access);
-      access.addEventListener('statechange', () => attachInputs(access));
-    }).catch(() => {});
-  }
-
-  isActive() {
-    return Boolean(
-      this.hudVisible ||
-      this.uboConfig.enabled ||
-      this.audio.enabled ||
-      this.kernel.vOverC > 0 ||
-      this.kernel.rOverRs < 99.99 ||
-      this.kernel.redshiftZ > 0 ||
-      Math.abs(this.kernel.alphaDrift) > 0
-    );
-  }
-
-  startLoop() {
-    this.lastTick = this.kernel.step(0.0);
-    this.updateHudReadouts();
-
-    const tickFrame = (nowMs) => {
-      const dt = Math.max(0.0, (nowMs - this.lastFrameMs) / 1000.0);
-      this.lastFrameMs = nowMs;
-
-      if (this.isActive()) {
-        this.lastTick = this.kernel.step(dt);
-        this.updateAudioTarget();
-        this.updateHudReadouts();
-
-        if (nowMs - this.lastStorageEmitMs > 250) {
-          this.lastStorageEmitMs = nowMs;
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({
-              ...this.lastTick,
-              uboEnabled: this.uboConfig.enabled,
-              audioEnabled: this.audio.enabled,
-              conformalGyr: this.kernel.computeConformalTimeGyr(),
-              ts: Date.now()
-            }));
-          } catch (_) {}
-        }
-      }
-
-      requestAnimationFrame(tickFrame);
-    };
-    requestAnimationFrame(tickFrame);
-  }
-
-  refreshMidiLabels() {
-    const map = [
-      ['vOverC', 'ac-cc-vc'],
-      ['rOverRs', 'ac-cc-rs'],
-      ['redshiftZ', 'ac-cc-z'],
-      ['alphaDrift', 'ac-cc-alpha']
-    ];
-    for (const [key, btnId] of map) {
-      const btn = document.getElementById(btnId);
-      if (!btn) continue;
-      if (this.midiLearnTarget === key) {
-        btn.textContent = 'MOVE...';
-        btn.style.borderColor = '#ffd166';
-        btn.style.color = '#ffd166';
-      } else {
-        btn.textContent = `CC${this.midiMap[key]}`;
-        btn.style.borderColor = '#456';
-        btn.style.color = '#9fd3ff';
-      }
+      }).catch(() => {});
     }
-    const statusEl = document.getElementById('ac-midi-status');
-    if (statusEl) {
-      statusEl.textContent = this.midiConnectedInputs.length > 0
-        ? `MIDI: ${this.midiConnectedInputs[0]}`
-        : 'MIDI: standby (CC116 mute protected)';
-    }
-  }
-
-  mountHud() {
-    if (document.getElementById('aroha-chronos-hud')) return;
-    const panel = document.createElement('aside');
-    panel.id = 'aroha-chronos-hud';
-    panel.style.cssText = [
-      'position:fixed', 'right:12px', 'bottom:12px', 'z-index:9999',
-      'background:rgba(10,14,22,0.90)', 'color:#e6eef8', 'font:12px/1.4 monospace',
-      'border:1px solid rgba(110,180,255,0.35)', 'border-radius:8px', 'padding:8px 10px',
-      'width:268px', 'backdrop-filter:blur(6px)'
-    ].join(';');
-
-    const ccBtnStyle = 'background:none;border:1px solid #456;color:#9fd3ff;border-radius:4px;cursor:pointer;font:10px monospace;padding:0 5px;';
-
-    panel.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <strong>CHRONOS KERNEL</strong>
-        <button id="aroha-chronos-collapse" type="button" style="background:none;border:1px solid #456;color:#cde;border-radius:4px;cursor:pointer;padding:1px 6px;">-</button>
-      </div>
-      <div id="aroha-chronos-body">
-        <label style="display:flex;justify-content:space-between;margin:4px 0;">
-          <span>UBO Coupling (48B)</span>
-          <input id="aroha-chronos-ubo-toggle" type="checkbox" />
-        </label>
-        <label style="display:flex;justify-content:space-between;margin:4px 0;">
-          <span>Stereo Beat Audio</span>
-          <input id="aroha-chronos-audio-toggle" type="checkbox" />
-        </label>
-        <div style="margin:6px 0 2px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span>v/c: <span id="ac-vc-val">0.00</span></span>
-            <button id="ac-cc-vc" type="button" title="Click then move Oxygen 61 fader" style="${ccBtnStyle}">CC20</button>
-          </div>
-          <input id="ac-vc" type="range" min="0" max="0.95" step="0.01" value="0" style="width:100%;" />
-        </div>
-        <div style="margin:4px 0 2px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span>r/r_s: <span id="ac-rs-val">100.00</span></span>
-            <button id="ac-cc-rs" type="button" title="Click then move Oxygen 61 fader" style="${ccBtnStyle}">CC21</button>
-          </div>
-          <input id="ac-rs" type="range" min="1.05" max="100" step="0.05" value="100" style="width:100%;" />
-        </div>
-        <div style="margin:4px 0 2px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span>Redshift z: <span id="ac-z-val">0.0</span></span>
-            <button id="ac-cc-z" type="button" title="Click then move Oxygen 61 fader" style="${ccBtnStyle}">CC22</button>
-          </div>
-          <input id="ac-z" type="range" min="0" max="15" step="0.1" value="0" style="width:100%;" />
-        </div>
-        <div style="margin:4px 0 2px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span>d&alpha;/&alpha; (&times;10<sup>-6</sup>): <span id="ac-alpha-val">0.0</span></span>
-            <button id="ac-cc-alpha" type="button" title="Click then move Oxygen 61 fader" style="${ccBtnStyle}">CC23</button>
-          </div>
-          <input id="ac-alpha" type="range" min="0" max="20" step="0.5" value="0" style="width:100%;" />
-        </div>
-        <div id="ac-midi-status" style="margin-top:4px;font-size:10px;color:#8fa6bf;">MIDI: standby (CC116 mute protected)</div>
-        <div id="ac-readout" style="margin-top:4px;padding-top:5px;border-top:1px solid rgba(255,255,255,0.12);font-size:11px;color:#9fd3ff;"></div>
-      </div>
-    `;
-
-    const params = new URLSearchParams(window.location.search);
-    const showFromUrl = params.get('chronos') === '1' || params.get('chronos') === 'true';
-    panel.style.display = showFromUrl ? 'block' : 'none';
-    this.hudVisible = showFromUrl;
-
-    document.body.appendChild(panel);
-
-    this.setHudVisible = (visible) => {
-      this.hudVisible = Boolean(visible);
-      panel.style.display = this.hudVisible ? 'block' : 'none';
-      return this.hudVisible;
-    };
-
-    if (!window.__arohaChronosKeybound) {
-      window.addEventListener('keydown', (ev) => {
-        if (ev.altKey && ev.shiftKey && (ev.key === 'C' || ev.key === 'c')) {
-          ev.preventDefault();
-          this.setHudVisible(!this.hudVisible);
-        }
-      });
-      window.__arohaChronosKeybound = true;
-    }
-
-    const bodyEl = panel.querySelector('#aroha-chronos-body');
-    const collapseBtn = panel.querySelector('#aroha-chronos-collapse');
-    collapseBtn.addEventListener('click', () => {
-      const hidden = bodyEl.style.display === 'none';
-      bodyEl.style.display = hidden ? 'block' : 'none';
-      collapseBtn.textContent = hidden ? '-' : '+';
-    });
-
-    panel.querySelector('#aroha-chronos-ubo-toggle').addEventListener('change', (e) => {
-      this.uboConfig.enabled = e.target.checked;
-    });
-    panel.querySelector('#aroha-chronos-audio-toggle').addEventListener('change', (e) => {
-      this.setAudioEnabled(e.target.checked);
-    });
-    panel.querySelector('#ac-vc').addEventListener('input', (e) => {
-      this.kernel.vOverC = parseFloat(e.target.value);
-      panel.querySelector('#ac-vc-val').textContent = this.kernel.vOverC.toFixed(2);
-    });
-    panel.querySelector('#ac-rs').addEventListener('input', (e) => {
-      this.kernel.rOverRs = parseFloat(e.target.value);
-      panel.querySelector('#ac-rs-val').textContent = this.kernel.rOverRs.toFixed(2);
-    });
-    panel.querySelector('#ac-z').addEventListener('input', (e) => {
-      this.kernel.redshiftZ = parseFloat(e.target.value);
-      panel.querySelector('#ac-z-val').textContent = this.kernel.redshiftZ.toFixed(1);
-    });
-    panel.querySelector('#ac-alpha').addEventListener('input', (e) => {
-      const ppm = parseFloat(e.target.value);
-      this.kernel.alphaDrift = ppm * 1e-6;
-      panel.querySelector('#ac-alpha-val').textContent = ppm.toFixed(1);
-    });
-
-    const learnBindings = [
-      ['#ac-cc-vc', 'vOverC'],
-      ['#ac-cc-rs', 'rOverRs'],
-      ['#ac-cc-z', 'redshiftZ'],
-      ['#ac-cc-alpha', 'alphaDrift']
-    ];
-    for (const [sel, key] of learnBindings) {
-      panel.querySelector(sel).addEventListener('click', () => {
-        this.midiLearnTarget = (this.midiLearnTarget === key) ? null : key;
-        this.refreshMidiLabels();
-      });
-    }
-
-    this.refreshMidiLabels();
-  }
-
-  updateHudReadouts() {
-    const out = document.getElementById('ac-readout');
-    if (!out || !this.lastTick) return;
-    const eta = this.kernel.computeConformalTimeGyr().toFixed(2);
-    out.textContent =
-      `V=${this.lastTick.interferenceVisibility.toFixed(3)} | ` +
-      `Beat=${this.lastTick.acousticBeatHz.toFixed(2)}Hz | ` +
-      `eta=${eta}Gyr`;
   }
 }
 
-window.__AROHA_CHRONOS__ = new ArohaChronosBridge();
+if (!window.__AROHA_PIANO_BRIDGE__) {
+  const instance = new ArohaPianoChladniBridge();
+  window.__AROHA_PIANO_BRIDGE__ = instance;
+  window.__AROHA_CHLADNI_BRIDGE__ = true;
+  window.__AROHA_APPLY_PIANO_MIDI__ = (msg) => instance.applyMidi(msg);
+}
