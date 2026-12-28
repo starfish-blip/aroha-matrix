@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>StarMaps13 — Free Toolkit</title>
+<meta name="description" content="A free, no-account, on-device grounding toolkit: breathing timer, tonight's moon, resonance tones and a footprint check you control.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#050608; --bg2:#0a0c10;
+    --gold:#d9b45c; --gold-bright:#f0d48a; --gold-dim:#9a7f3f;
+    --ink:#f2ecdd; --muted:#b8b2a2; --faint:#8b8676;
+    --glass:rgba(18,20,26,.62); --glass-2:rgba(24,26,34,.55);
+    --line:rgba(217,180,92,.22); --line-soft:rgba(242,236,221,.10);
+    --teal:#7fd8c9; --violet:#b7a6e8; --rose:#e8a6b8;
+    --radius:22px;
+    --serif:"Marcellus",Georgia,serif;
+    --sans:"Jost",system-ui,-apple-system,"Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-weight:300; font-size:17px; line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    overflow-x:hidden;
+  }
+  #sky{position:fixed; inset:0; width:100%; height:100%; z-index:-2; display:block}
+  .veil{position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:radial-gradient(120% 70% at 50% -10%, transparent 40%, rgba(5,6,8,.55) 100%),
+               linear-gradient(180deg, rgba(5,6,8,.15), rgba(5,6,8,.72) 78%, var(--bg));}
+  main{max-width:1120px; margin:0 auto; padding:0 20px 72px}
+  button,input,select{font-family:inherit}
+  button{min-height:44px; cursor:pointer}
+  a{color:var(--gold-bright)}
+  :focus-visible{outline:2px solid var(--gold-bright); outline-offset:3px; border-radius:6px}
+  ::selection{background:rgba(217,180,92,.35)}
+
+  /* ---------- hero ---------- */
+  .hero{padding:64px 0 30px; text-align:center; position:relative}
+  .brand{letter-spacing:.42em; text-indent:.42em; font-size:13px; font-weight:500; color:var(--gold); text-transform:uppercase}
+  .brand b{font-weight:600; color:var(--gold-bright)}
+  .ring-wrap{width:min(300px,72vw); margin:26px auto 6px; position:relative}
+  .ring-wrap svg{width:100%; height:auto; display:block; overflow:visible}
+  .ring-spin{transform-origin:150px 150px; animation:spin 90s linear infinite}
+  .ring-spin-rev{transform-origin:150px 150px; animation:spinrev 140s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes spinrev{to{transform:rotate(-360deg)}}
+  @media (prefers-reduced-motion:reduce){ .ring-spin,.ring-spin-rev{animation:none} }
+  h1{font-family:var(--serif); font-weight:400; font-size:clamp(40px,9vw,72px); line-height:1.08; margin:14px 0 14px; letter-spacing:.01em}
+  h1 .g{background:linear-gradient(100deg,#b98f35,var(--gold-bright) 45%,#fff3cf 55%,var(--gold) 75%);
+        -webkit-background-clip:text; background-clip:text; color:transparent}
+  .lede{max-width:620px; margin:0 auto; color:var(--muted); font-size:19px}
+  .lede strong{color:var(--ink); font-weight:500}
+  .cta-row{display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin:30px 0 8px}
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    min-height:50px; padding:12px 26px; border-radius:999px; border:1px solid var(--line);
+    background:var(--glass); color:var(--ink); font-size:16px; font-weight:500; letter-spacing:.02em;
+    text-decoration:none; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    transition:border-color .2s, background .2s, transform .2s;
+  }
+  .btn:hover{border-color:var(--gold); transform:translateY(-1px)}
+  .btn.primary{background:linear-gradient(120deg,#a9822f,var(--gold) 55%,#e9cd82); color:#171204; border-color:transparent; font-weight:600}
+  .btn.primary:hover{background:linear-gradient(120deg,#bd953a,#e6c56e 55%,#f4dda0)}
+  .btn.small{min-height:44px; padding:8px 18px; font-size:15px}
+  .btn[aria-pressed="true"]{background:rgba(217,180,92,.18); border-color:var(--gold); color:var(--gold-bright)}
+  .btn:disabled{opacity:.45; cursor:default; transform:none}
+
+  /* ---------- trust strip ---------- */
+  .trust{display:grid; grid-template-columns:1fr; gap:1px; margin:36px 0 10px;
+    background:var(--line-soft); border:1px solid var(--line-soft); border-radius:var(--radius); overflow:hidden}
+  .trust div{background:rgba(10,12,16,.78); padding:18px 20px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px)}
+  .trust h3{margin:0 0 4px; font-family:var(--serif); font-weight:400; font-size:18px; color:var(--gold-bright); letter-spacing:.02em}
+  .trust p{margin:0; color:var(--muted); font-size:15.5px}
+  @media(min-width:760px){ .trust{grid-template-columns:repeat(4,1fr)} }
+
+  /* ---------- nav chips ---------- */
+  .chips{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:34px 0 6px}
+  .chips a{
+    display:inline-flex; align-items:center; min-height:44px; padding:9px 18px; border-radius:999px;
+    border:1px solid var(--line-soft); background:rgba(10,12,16,.6); color:var(--muted);
+    text-decoration:none; font-size:15px; font-weight:400;
+  }
+  .chips a:hover{color:var(--gold-bright); border-color:var(--line)}
+
+  /* ---------- cards / sections ---------- */
+  section{margin-top:56px; scroll-margin-top:24px}
+  .card{
+    background:linear-gradient(160deg,var(--glass-2),var(--glass));
+    border:1px solid var(--line-soft); border-radius:var(--radius);
+    padding:30px 24px; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    box-shadow:0 24px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05);
+    position:relative; overflow:hidden;
+  }
+  .card::before{content:""; position:absolute; inset:0 0 auto 0; height:1px;
+    background:linear-gradient(90deg,transparent,rgba(240,212,138,.55),rgba(127,216,201,.35),rgba(183,166,232,.4),transparent)}
+  @media(min-width:760px){ .card{padding:38px 40px} }
+  .kicker{display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px}
+  .num{font-family:var(--serif); color:var(--gold-dim); font-size:15px; letter-spacing:.3em}
+  .tag{font-size:12.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:500;
+    padding:5px 12px; border-radius:999px; border:1px solid var(--line-soft); color:var(--muted)}
+  .tag.working{color:var(--teal); border-color:rgba(127,216,201,.4)}
+  .tag.symbolic{color:var(--violet); border-color:rgba(183,166,232,.4)}
+  .tag.planned{color:var(--rose); border-color:rgba(232,166,184,.4)}
+  h2{font-family:var(--serif); font-weight:400; font-size:clamp(28px,6vw,38px); line-height:1.15; margin:0 0 10px}
+  .sub{color:var(--muted); max-width:640px; margin:0 0 24px}
+  .note{color:var(--faint); font-size:14.5px; margin-top:18px}
+  .note strong{color:var(--muted); font-weight:500}
+
+  .grid2{display:grid; grid-template-columns:1fr; gap:28px; align-items:center}
+  @media(min-width:860px){ .grid2{grid-template-columns:1fr 1fr} .grid2.wide-left{grid-template-columns:1.15fr .85fr} }
+
+  /* ---------- breathing ---------- */
+  .breath-stage{display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 0 2px}
+  .breath-orb{position:relative; width:min(260px,68vw); aspect-ratio:1; display:grid; place-items:center}
+  .breath-halo{position:absolute; inset:0; border-radius:50%;
+    background:radial-gradient(circle, rgba(217,180,92,.16), rgba(127,216,201,.07) 55%, transparent 72%)}
+  .breath-circle{
+    width:62%; aspect-ratio:1; border-radius:50%;
+    background:radial-gradient(circle at 38% 34%, rgba(255,243,207,.9), rgba(217,180,92,.55) 42%, rgba(154,127,63,.25) 72%, rgba(127,216,201,.12));
+    box-shadow:0 0 60px rgba(217,180,92,.35), inset 0 0 40px rgba(255,255,255,.25);
+    transform:scale(.72); will-change:transform;
+  }
+  .breath-ring{position:absolute; inset:4%; border-radius:50%; border:1px solid rgba(217,180,92,.28)}
+  .breath-ring::after{content:""; position:absolute; inset:-1px; border-radius:50%;
+    border:1px dashed rgba(183,166,232,.25); transform:rotate(12deg)}
+  .phase-label{font-family:var(--serif); font-size:26px; letter-spacing:.06em; min-height:38px; color:var(--gold-bright)}
+  .phase-count{color:var(--muted); font-size:15px; min-height:24px; letter-spacing:.08em}
+  .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+  .controls.center{justify-content:center}
+  .field-label{font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint); font-weight:500; margin:22px 0 8px}
+  .field-label:first-child{margin-top:0}
+  .seg{display:flex; flex-wrap:wrap; gap:8px}
+  .seg button{
+    min-height:44px; padding:9px 16px; border-radius:999px; border:1px solid var(--line-soft);
+    background:rgba(5,6,8,.45); color:var(--muted); font-size:15px;
+  }
+  .seg button[aria-pressed="true"]{border-color:var(--gold); color:var(--gold-bright); background:rgba(217,180,92,.14)}
+  .stat-row{display:flex; flex-wrap:wrap; gap:22px; margin-top:22px; color:var(--muted); font-size:15px}
+  .stat-row b{display:block; font-family:var(--serif); font-weight:400; font-size:24px; color:var(--ink)}
+  .sense{margin-top:26px; border-top:1px solid var(--line-soft); padding-top:20px}
+  .sense p{margin:0 0 12px; color:var(--muted)}
+  .sense .prompt{font-family:var(--serif); font-size:20px; color:var(--ink); min-height:30px}
+
+  /* ---------- moon ---------- */
+  .moon-stage{display:flex; flex-direction:column; align-items:center; gap:12px}
+  #moonCanvas{width:min(280px,72vw); height:auto; display:block}
+  .moon-date{color:var(--faint); letter-spacing:.14em; text-transform:uppercase; font-size:13px; font-weight:500}
+  .facts{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:6px 0 4px}
+  .fact{border:1px solid var(--line-soft); border-radius:16px; padding:14px 16px; background:rgba(5,6,8,.4)}
+  .fact span{display:block; font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--faint); font-weight:500; margin-bottom:3px}
+  .fact b{font-family:var(--serif); font-weight:400; font-size:21px; color:var(--gold-bright)}
+  .maramataka{margin-top:20px; border-top:1px solid var(--line-soft); padding-top:18px}
+  .maramataka h3{font-family:var(--serif); font-weight:400; font-size:20px; margin:0 0 6px; color:var(--ink)}
+  .maramataka p{margin:0; color:var(--muted)}
+
+  /* ---------- tones ---------- */
+  #chladni{width:100%; height:auto; display:block; border-radius:16px; border:1px solid var(--line-soft); background:#07080b}
+  .tone-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:4px}
+  @media(min-width:560px){ .tone-grid{grid-template-columns:repeat(3,1fr)} }
+  .tone{
+    border:1px solid var(--line-soft); background:rgba(5,6,8,.45); color:var(--muted);
+    border-radius:16px; padding:12px 10px; text-align:center; min-height:64px;
+  }
+  .tone b{display:block; font-family:var(--serif); font-weight:400; font-size:20px; color:var(--ink)}
+  .tone span{font-size:13.5px}
+  .tone[aria-pressed="true"]{border-color:var(--gold); background:rgba(217,180,92,.14)}
+  .tone[aria-pressed="true"] b{color:var(--gold-bright)}
+  .vol{display:flex; align-items:center; gap:14px; margin-top:20px; color:var(--muted); font-size:15px}
+  input[type="range"]{flex:1; min-height:44px; accent-color:var(--gold); cursor:pointer}
+  .now-playing{min-height:26px; color:var(--teal); font-size:15.5px; margin-top:14px; letter-spacing:.02em}
+
+  /* ---------- footprint ---------- */
+  .fp-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
+  .fp-item{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px;
+    border:1px solid var(--line-soft); border-radius:16px; padding:14px 16px; background:rgba(5,6,8,.4);
+  }
+  .fp-item .what{flex:1 1 220px; min-width:0}
+  .fp-item .what b{display:block; font-weight:500; font-size:16.5px}
+  .fp-item .what span{color:var(--faint); font-size:14.5px}
+  .status{
+    min-height:44px; padding:8px 16px; border-radius:999px; font-size:14.5px; font-weight:500;
+    border:1px solid var(--line-soft); background:transparent; color:var(--muted); white-space:nowrap;
+  }
+  .status[data-s="good"]{color:var(--teal); border-color:rgba(127,216,201,.5); background:rgba(127,216,201,.08)}
+  .status[data-s="attention"]{color:var(--rose); border-color:rgba(232,166,184,.5); background:rgba(232,166,184,.08)}
+  .remove{
+    min-width:44px; min-height:44px; border-radius:50%; border:1px solid transparent;
+    background:transparent; color:var(--faint); font-size:19px; line-height:1;
+  }
+  .remove:hover{color:var(--rose); border-color:rgba(232,166,184,.4)}
+  .fp-add{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
+  .fp-add input{
+    flex:1 1 220px; min-height:50px; padding:12px 18px; border-radius:999px;
+    border:1px solid var(--line-soft); background:rgba(5,6,8,.55); color:var(--ink); font-size:16px;
+  }
+  .fp-add input::placeholder{color:var(--faint)}
+  .fp-summary{color:var(--muted); margin:20px 0 0; font-size:15.5px}
+  .fp-summary b{color:var(--gold-bright); font-weight:500}
+
+  /* ---------- layers / journey ---------- */
+  .layers{display:grid; grid-template-columns:1fr; gap:18px}
+  @media(min-width:860px){ .layers{grid-template-columns:1fr 1fr} }
+  .layer{border:1px solid var(--line-soft); border-radius:18px; padding:24px; background:rgba(5,6,8,.42)}
+  .layer.here{border-color:var(--line)}
+  .layer h3{font-family:var(--serif); font-weight:400; font-size:23px; margin:0 0 6px}
+  .layer p{color:var(--muted); margin:0 0 14px}
+  .layer ul{margin:0; padding:0; list-style:none; color:var(--muted)}
+  .layer li{padding:7px 0 7px 26px; position:relative; border-top:1px solid rgba(242,236,221,.06)}
+  .layer li::before{content:"✦"; position:absolute; left:2px; color:var(--gold); font-size:13px; top:10px}
+  .offers{display:grid; grid-template-columns:1fr; gap:10px; margin-top:26px}
+  @media(min-width:700px){ .offers{grid-template-columns:repeat(5,1fr)} }
+  .offer{border:1px solid var(--line-soft); border-radius:16px; padding:16px; background:rgba(5,6,8,.4); text-align:center}
+  .offer .price{font-family:var(--serif); font-size:26px; color:var(--gold-bright)}
+  .offer .name{font-weight:500; margin-top:2px}
+  .offer .per{color:var(--faint); font-size:13.5px}
+
+  /* ---------- legend / footer ---------- */
+  .legend{display:flex; flex-wrap:wrap; gap:10px 26px; justify-content:center; margin-top:52px; color:var(--muted); font-size:14.5px}
+  footer{margin-top:34px; text-align:center; color:var(--faint); font-size:14.5px; padding-bottom:8px}
+  footer .koru{width:44px; height:44px; margin:0 auto 12px; opacity:.85}
+  .diamond-rule{height:14px; margin:52px auto 0; max-width:420px; opacity:.5;
+    background:
+      linear-gradient(45deg,transparent 46%,var(--gold-dim) 46%,var(--gold-dim) 54%,transparent 54%),
+      linear-gradient(-45deg,transparent 46%,var(--gold-dim) 46%,var(--gold-dim) 54%,transparent 54%);
+    background-size:14px 14px; background-repeat:repeat-x; background-position:center}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+
+<main>
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <p class="brand">Star<b>Maps</b>13 · Free Toolkit</p>
+
+    <div class="ring-wrap" aria-hidden="true">
+      <svg viewBox="0 0 300 300" role="presentation">
+        <defs>
+          <radialGradient id="core" cx="42%" cy="38%" r="70%">
+            <stop offset="0%" stop-color="#fff3cf"/>
+            <stop offset="45%" stop-color="#d9b45c"/>
+            <stop offset="100%" stop-color="#7a5f22"/>
+          </radialGradient>
+        </defs>
+        <g class="ring-spin-rev" fill="none" stroke="rgba(183,166,232,.35)" stroke-width="1">
+          <circle cx="150" cy="150" r="132" stroke-dasharray="2 7"/>
+          <circle cx="150" cy="150" r="104" stroke="rgba(127,216,201,.28)" stroke-dasharray="1 5"/>
+        </g>
+        <g class="ring-spin">
+          <circle cx="150" cy="150" r="118" fill="none" stroke="rgba(217,180,92,.35)" stroke-width="1"/>
+          <g id="nodes"></g>
+        </g>
+        <circle cx="150" cy="150" r="34" fill="none" stroke="rgba(217,180,92,.5)"/>
+        <path d="M150 116 a34 34 0 1 1 -24 58 a24 24 0 1 0 17 -41 a15 15 0 1 1 -11 26"
+              fill="none" stroke="url(#core)" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="150" cy="150" r="4.5" fill="#f0d48a"/>
+      </svg>
+    </div>
+
+    <h1>Ground first.<br><span class="g">Map later.</span></h1>
+    <p class="lede">Four small tools for settling your body and seeing clearly — a breathing timer,
+      tonight&rsquo;s moon, resonance tones, and a footprint check you control.
+      <strong>Free, no account, and everything runs on your device.</strong></p>
+
+    <div class="cta-row">
+      <a class="btn primary" href="#breathe">Begin breathing</a>
+      <a class="btn" href="#moon">Tonight&rsquo;s moon</a>
+    </div>
+
+    <div class="trust" aria-label="Our trust rules">
+      <div><h3>Free is genuinely free</h3><p>No trial clock, no card, no locked core tools.</p></div>
+      <div><h3>Your footprint, visible</h3><p>Anything recorded about you is shown to you — and editable by you.</p></div>
+      <div><h3>Cancelling is always possible</h3><p>If you ever join the journey, leaving takes one step, not a maze.</p></div>
+      <div><h3>Private data is never sold</h3><p>Not to advertisers, not to brokers, not to anyone.</p></div>
+    </div>
+
+    <nav class="chips" aria-label="Toolkit sections">
+      <a href="#breathe">Breathe</a>
+      <a href="#moon">Moon &amp; Maramataka</a>
+      <a href="#tones">Resonance tones</a>
+      <a href="#footprint">Footprint check</a>
+      <a href="#journey">The journey beyond</a>
+    </nav>
+  </header>
+
+  <!-- ================= BREATHE ================= -->
+  <section id="breathe">
+    <div class="card">
+      <div class="kicker"><span class="num">01</span><span class="tag working">Working · on-device</span></div>
+      <h2>Breathe &amp; ground</h2>
+      <p class="sub">Follow the orb. Breathe in as it swells, out as it settles. Pick a rhythm that
+        suits the moment — there is no score, and nothing is recorded.</p>
+
+      <div class="grid2">
+        <div class="breath-stage">
+          <div class="breath-orb" aria-hidden="true">
+            <div class="breath-halo"></div>
+            <div class="breath-ring"></div>
+            <div class="breath-circle" id="breathCircle"></div>
+          </div>
+          <div class="phase-label" id="phaseLabel" aria-live="polite">Ready when you are</div>
+          <div class="phase-count" id="phaseCount"></div>
+          <div class="controls center" style="margin-top:14px">
+            <button class="btn primary" id="breathToggle" type="button">Start</button>
+            <button class="btn" id="breathReset" type="button">Reset</button>
+          </div>
+        </div>
+
+        <div>
+          <p class="field-label">Rhythm</p>
+          <div class="seg" id="patternSeg" role="group" aria-label="Breathing rhythm">
+            <button type="button" data-pattern="settle" aria-pressed="true">Settle · 4–4–6</button>
+            <button type="button" data-pattern="box" aria-pressed="false">Box · 4–4–4–4</button>
+            <button type="button" data-pattern="coherence" aria-pressed="false">Coherence · 5½–5½</button>
+            <button type="button" data-pattern="sleep" aria-pressed="false">Deep rest · 4–7–8</button>
+          </div>
+
+          <p class="field-label">Session length</p>
+          <div class="seg" id="lengthSeg" role="group" aria-label="Session length">
+            <button type="button" data-minutes="1" aria-pressed="false">1 min</button>
+            <button type="button" data-minutes="3" aria-pressed="true">3 min</button>
+            <button type="button" data-minutes="5" aria-pressed="false">5 min</button>
+            <button type="button" data-minutes="0" aria-pressed="false">Open-ended</button>
+          </div>
+
+          <div class="stat-row">
+            <div><b id="statCycles">0</b>full breaths</div>
+            <div><b id="statTime">0:00</b>time settled</div>
+            <div><b id="statLeft">3:00</b>remaining</div>
+          </div>
+
+          <div class="sense">
+            <p>Head spinning? Anchor through the senses instead — one prompt at a time.</p>
+            <p class="prompt" id="sensePrompt">5 things you can see.</p>
+            <button class="btn small" id="senseNext" type="button">Next sense</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MOON ================= -->
+  <section id="moon">
+    <div class="card">
+      <div class="kicker">
+        <span class="num">02</span>
+        <span class="tag working">Working · calculated here</span>
+        <span class="tag symbolic">Maramataka framing · symbolic</span>
+      </div>
+      <h2>Tonight&rsquo;s moon</h2>
+      <p class="sub">The phase below is real astronomy, worked out in your browser from the date —
+        no location needed, nothing sent anywhere. Drawn as the moon appears from Aotearoa,
+        where the lit edge grows from the left.</p>
+
+      <div class="grid2">
+        <div class="moon-stage">
+          <canvas id="moonCanvas" width="560" height="560" role="img" aria-label="Illustration of tonight's moon phase"></canvas>
+          <div class="moon-date" id="moonDate"></div>
+        </div>
+        <div>
+          <div class="facts">
+            <div class="fact"><span>Phase</span><b id="moonPhase">—</b></div>
+            <div class="fact"><span>Illuminated</span><b id="moonIllum">—</b></div>
+            <div class="fact"><span>Moon&rsquo;s age</span><b id="moonAge">—</b></div>
+            <div class="fact"><span>Next full moon</span><b id="moonNextFull">—</b></div>
+          </div>
+
+          <div class="maramataka">
+            <h3 id="maraTitle">Through a Maramataka lens</h3>
+            <p id="maraText"></p>
+            <p class="note"><strong>Honest label:</strong> Maramataka is a living Māori lunar calendar
+              kept by observation, and its nights vary by rohe (region) and iwi tradition. What&rsquo;s
+              shown here is a respectful approximation to orient you — for the true night, look up,
+              and learn from local knowledge holders.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TONES ================= -->
+  <section id="tones">
+    <div class="card">
+      <div class="kicker">
+        <span class="num">03</span>
+        <span class="tag working">Working · Web Audio</span>
+        <span class="tag symbolic">Frequency meanings · symbolic</span>
+      </div>
+      <h2>Resonance tones</h2>
+      <p class="sub">Pure tones generated live by your device, with the standing-wave pattern each
+        frequency would draw in sand — a Chladni figure. Headphones help. Keep the volume gentle.</p>
+
+      <div class="grid2 wide-left">
+        <div>
+          <canvas id="chladni" width="720" height="540" role="img"
+                  aria-label="Chladni-style standing wave pattern for the selected tone"></canvas>
+          <p class="now-playing" id="nowPlaying" aria-live="polite">Choose a tone to begin.</p>
+          <div class="vol">
+            <label for="volume">Volume</label>
+            <input type="range" id="volume" min="0" max="100" value="35" aria-label="Tone volume">
+            <button class="btn small" id="toneStop" type="button" disabled>Stop</button>
+          </div>
+        </div>
+        <div>
+          <div class="tone-grid" id="toneGrid" role="group" aria-label="Tone frequencies"></div>
+          <p class="note"><strong>Honest label:</strong> the sound and the pattern are real and working.
+            The traditional meanings attached to these frequencies are symbolic — many people find
+            them a useful focus for rest, but they are not medical claims.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FOOTPRINT ================= -->
+  <section id="footprint">
+    <div class="card">
+      <div class="kicker"><span class="num">04</span><span class="tag working">Working · stays in this tab</span></div>
+      <h2>Footprint check</h2>
+      <p class="sub">A short, honest look at what the internet holds about you. Work through the list
+        at your own pace, mark each item, add your own, remove any that don&rsquo;t fit.
+        <strong style="color:var(--ink);font-weight:500">This list lives only in this tab</strong> —
+        it is never sent, saved, or sold, and it clears when you close the page.</p>
+
+      <ul class="fp-list" id="fpList"></ul>
+
+      <form class="fp-add" id="fpAddForm">
+        <input type="text" id="fpInput" maxlength="90" autocomplete="off"
+               placeholder="Add your own check — e.g. old forum account" aria-label="Add your own footprint check">
+        <button class="btn" type="submit">Add check</button>
+      </form>
+
+      <p class="fp-summary" id="fpSummary" aria-live="polite"></p>
+
+      <div class="controls" style="margin-top:16px">
+        <button class="btn small" id="fpDownload" type="button">Download my list (.txt)</button>
+        <button class="btn small" id="fpReset" type="button">Reset list</button>
+        <button class="btn small" id="fpClear" type="button">Clear everything</button>
+      </div>
+      <p class="note">Downloading saves a plain-text copy to your device — yours to keep, edit, or delete.
+        That is the whole model: <strong>your data, visible and editable, under your hand.</strong></p>
+    </div>
+  </section>
+
+  <!-- ================= JOURNEY ================= -->
+  <section id="journey">
+    <div class="card">
+      <div class="kicker"><span class="num">05</span><span class="tag planned">Planned · invitation, not a gate</span></div>
+      <h2>Two layers, one brand</h2>
+      <p class="sub">This toolkit is the free layer of StarMaps13, and it stays free. Beyond it sits an
+        opt-in journey for people who want a personal map — offered, never required.</p>
+
+      <div class="layers">
+        <div class="layer here">
+          <h3>The free toolkit <span style="color:var(--teal);font-size:15px">· you are here</span></h3>
+          <p>No account. No tracking. Tools that run entirely on your device.</p>
+          <ul>
+            <li>Breathing &amp; grounding timer</li>
+            <li>Tonight&rsquo;s moon with Maramataka framing</li>
+            <li>Resonance tones &amp; Chladni patterns</li>
+            <li>Footprint check you view and edit</li>
+          </ul>
+        </div>
+        <div class="layer">
+          <h3>The StarMaps13 journey</h3>
+          <p>With your permission, a user-verified <em>Digital Signature</em> — built from what you
+            choose to share, always visible and editable — opens personalised chapters with XP,
+            levels and unlocks as you explore your own patterns.</p>
+          <ul>
+            <li>You verify every part of your signature</li>
+            <li>Chapters shaped around your map</li>
+            <li>XP, levels and unlocks as you go</li>
+            <li>Cancel in one step, any time</li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="field-label" style="margin-top:30px">Planned offers · NZD · not on sale on this page</p>
+      <div class="offers">
+        <div class="offer"><div class="price">$0</div><div class="name">Free toolkit</div><div class="per">forever</div></div>
+        <div class="offer"><div class="price">$12</div><div class="name">Explorer</div><div class="per">per month</div></div>
+        <div class="offer"><div class="price">$49</div><div class="name">StarMap</div><div class="per">one-off</div></div>
+        <div class="offer"><div class="price">$99</div><div class="name">Guide session</div><div class="per">one-off</div></div>
+        <div class="offer"><div class="price">$199</div><div class="name">Lifetime</div><div class="per">one-off</div></div>
+      </div>
+      <p class="note">Prices are the planned NZD offers, shown for transparency while the journey is
+        being built. Nothing here asks for payment, and the free tools above need none of it.</p>
+    </div>
+  </section>
+
+  <div class="diamond-rule" aria-hidden="true"></div>
+
+  <div class="legend" aria-label="How to read the labels on this page">
+    <span><span class="tag working">Working</span>&nbsp; real, running on your device</span>
+    <span><span class="tag symbolic">Symbolic</span>&nbsp; framing &amp; meaning, honestly labelled</span>
+    <span><span class="tag planned">Planned</span>&nbsp; coming later, not sold here</span>
+  </div>
+
+  <footer>
+    <svg class="koru" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 8 a42 42 0 1 1 -30 72 a30 30 0 1 0 21 -51 a19 19 0 1 1 -13 32"
+            fill="none" stroke="#d9b45c" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="4" fill="#f0d48a"/>
+    </svg>
+    <p>StarMaps13 · starmaps13.com<br>
+    Free is genuinely free. Your data stays yours.</p>
+  </footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ============ 13-node ring ============ */
+  (function(){
+    var g = document.getElementById("nodes");
+    var NS = "http://www.w3.org/2000/svg";
+    for (var i = 0; i < 13; i++){
+      var a = (i / 13) * Math.PI * 2 - Math.PI / 2;
+      var x = 150 + Math.cos(a) * 118, y = 150 + Math.sin(a) * 118;
+      var a2 = ((i + 5) / 13) * Math.PI * 2 - Math.PI / 2; // star polygon step
+      var line = document.createElementNS(NS, "line");
+      line.setAttribute("x1", x); line.setAttribute("y1", y);
+      line.setAttribute("x2", 150 + Math.cos(a2) * 118);
+      line.setAttribute("y2", 150 + Math.sin(a2) * 118);
+      line.setAttribute("stroke", "rgba(217,180,92,.16)");
+      g.appendChild(line);
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", x); c.setAttribute("cy", y);
+      c.setAttribute("r", i === 0 ? 5 : 3.2);
+      c.setAttribute("fill", i === 0 ? "#f0d48a" : "#d9b45c");
+      g.appendChild(c);
+    }
+  })();
+
+  /* ============ aurora / thin-film shader sky ============ */
+  (function(){
+    var canvas = document.getElementById("sky");
+    var gl = canvas.getContext("webgl", { antialias:false, alpha:false });
+    function size(){
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.floor(innerWidth * dpr);
+      canvas.height = Math.floor(innerHeight * dpr);
+      if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+    if (!gl){ canvas.style.background = "radial-gradient(100% 80% at 50% 0%, #14202a 0%, #050608 60%)"; return; }
+    var vs = "attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }";
+    var fs = [
+      "precision highp float;",
+      "uniform vec2 uRes; uniform float uTime;",
+      "float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }",
+      "float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);",
+      "  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }",
+      "float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=.5; } return v; }",
+      "void main(){",
+      "  vec2 uv = gl_FragCoord.xy / uRes;",
+      "  vec2 q = vec2(uv.x * uRes.x / uRes.y, uv.y);",
+      "  float t = uTime * 0.016;",
+      "  float warp = fbm(q * 2.2 + vec2(t, -t * .6));",
+      "  float band = fbm(vec2(q.x * 1.6 + warp * 1.8, uv.y * 3.2 - t));",
+      "  float aurora = smoothstep(.34, .92, band) * smoothstep(1.05, .25, uv.y);",
+      "  vec3 deep = vec3(.012,.016,.024);",
+      "  vec3 col = deep;",
+      "  col += vec3(.10,.42,.36) * aurora * .9;",                       // teal aurora
+      "  col += vec3(.30,.22,.55) * pow(aurora, 2.4) * 1.05;",              // violet crown
+      "  float film = sin((warp * 6.2831) + uv.y * 9.0 + t * 2.0) * .5 + .5;", // thin-film iridescence
+      "  col += mix(vec3(.45,.32,.10), vec3(.12,.35,.38), film) * aurora * .32;",
+      "  col += vec3(.55,.40,.14) * pow(smoothstep(.75,1.,band),3.) * smoothstep(.9,.1,uv.y) * .35;", // gold edge
+      "  vec2 sp = floor(gl_FragCoord.xy / 2.0);",
+      "  float star = step(.9985, hash(sp));",
+      "  float tw = .6 + .4 * sin(uTime * 1.4 + hash(sp + 7.) * 40.);",
+      "  col += vec3(.95,.88,.70) * star * tw * smoothstep(.15,.75,uv.y);",
+      "  col *= .82 + .18 * smoothstep(1.2, .2, length(uv - vec2(.5,.45)));",
+      "  gl_FragColor = vec4(col, 1.);",
+      "}"
+    ].join("\n");
+    function shader(type, src){
+      var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+    }
+    var prog = gl.createProgram();
+    var v = shader(gl.VERTEX_SHADER, vs), f = shader(gl.FRAGMENT_SHADER, fs);
+    if (!v || !f){ canvas.style.background = "#070a0e"; return; }
+    gl.attachShader(prog, v); gl.attachShader(prog, f); gl.linkProgram(prog); gl.useProgram(prog);
+    var buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    var uRes = gl.getUniformLocation(prog, "uRes"), uTime = gl.getUniformLocation(prog, "uTime");
+    size(); addEventListener("resize", size);
+    var start = performance.now();
+    function frame(now){
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform1f(uTime, (now - start) / 1000);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      if (!reduced) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+
+  /* ============ breathing timer ============ */
+  var PATTERNS = {
+    settle:    { name:"Settle",    phases:[["Breathe in",4,1],["Hold",4,1],["Breathe out",6,0]] },
+    box:       { name:"Box",       phases:[["Breathe in",4,1],["Hold",4,1],["Breathe out",4,0],["Hold",4,0]] },
+    coherence: { name:"Coherence", phases:[["Breathe in",5.5,1],["Breathe out",5.5,0]] },
+    sleep:     { name:"Deep rest", phases:[["Breathe in",4,1],["Hold",7,1],["Breathe out",8,0]] }
+  };
+  var breath = {
+    pattern:"settle", minutes:3, running:false,
+    phaseIdx:0, phaseStart:0, elapsedBefore:0, cycles:0, raf:0, lastPhase:-1
+  };
+  var circle = document.getElementById("breathCircle"),
+      phaseLabel = document.getElementById("phaseLabel"),
+      phaseCount = document.getElementById("phaseCount"),
+      toggleBtn = document.getElementById("breathToggle"),
+      statCycles = document.getElementById("statCycles"),
+      statTime = document.getElementById("statTime"),
+      statLeft = document.getElementById("statLeft");
+
+  function fmt(s){ s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
+  function ease(x){ return x < .5 ? 2*x*x : 1 - Math.pow(-2*x + 2, 2)/2; }
+
+  function breathFrame(now){
+    if (!breath.running) return;
+    var phases = PATTERNS[breath.pattern].phases;
+    var total = phases.reduce(function(a,p){ return a + p[1]; }, 0);
+    var elapsed = breath.elapsedBefore + (now - breath.phaseStart) / 1000;
+
+    if (breath.minutes > 0 && elapsed >= breath.minutes * 60){
+      breath.cycles = Math.floor(elapsed / total);
+      finishBreath();
+      return;
+    }
+    var inCycle = elapsed % total;
+    breath.cycles = Math.floor(elapsed / total);
+    var acc = 0, idx = 0;
+    for (var i = 0; i < phases.length; i++){
+      if (inCycle < acc + phases[i][1]){ idx = i; break; }
+      acc += phases[i][1];
+    }
+    var ph = phases[idx], tIn = inCycle - acc, frac = tIn / ph[1];
+    var from = idx === 0 ? phases[phases.length-1][2] : phases[idx-1][2];
+    var level = ph[0].indexOf("Hold") === 0 ? ph[2] : from + (ph[2] - from) * ease(frac);
+    circle.style.transform = "scale(" + (0.72 + level * 0.42).toFixed(3) + ")";
+    if (idx !== breath.lastPhase){ phaseLabel.textContent = ph[0]; breath.lastPhase = idx; }
+    phaseCount.textContent = Math.ceil(ph[1] - tIn) + " · " + PATTERNS[breath.pattern].name + " rhythm";
+    statCycles.textContent = breath.cycles;
+    statTime.textContent = fmt(elapsed);
+    statLeft.textContent = breath.minutes > 0 ? fmt(breath.minutes*60 - elapsed) : "∞";
+    breath.raf = requestAnimationFrame(breathFrame);
+  }
+  function startBreath(){
+    breath.running = true;
+    breath.phaseStart = performance.now();
+    toggleBtn.textContent = "Pause";
+    breath.raf = requestAnimationFrame(breathFrame);
+  }
+  function pauseBreath(){
+    breath.elapsedBefore += (performance.now() - breath.phaseStart) / 1000;
+    breath.running = false;
+    cancelAnimationFrame(breath.raf);
+    toggleBtn.textContent = "Resume";
+    phaseCount.textContent = "Paused — pick it up whenever.";
+  }
+  function finishBreath(){
+    breath.running = false;
+    cancelAnimationFrame(breath.raf);
+    breath.elapsedBefore = 0; breath.lastPhase = -1;
+    circle.style.transform = "scale(0.72)";
+    phaseLabel.textContent = "Complete. Notice how you feel.";
+    phaseCount.textContent = breath.cycles + " full breaths — well done.";
+    statCycles.textContent = breath.cycles;
+    statLeft.textContent = "0:00";
+    toggleBtn.textContent = "Start again";
+  }
+  function resetBreath(){
+    breath.running = false;
+    cancelAnimationFrame(breath.raf);
+    breath.elapsedBefore = 0; breath.cycles = 0; breath.lastPhase = -1;
+    circle.style.transform = "scale(0.72)";
+    phaseLabel.textContent = "Ready when you are";
+    phaseCount.textContent = "";
+    statCycles.textContent = "0"; statTime.textContent = "0:00";
+    statLeft.textContent = breath.minutes > 0 ? fmt(breath.minutes*60) : "∞";
+    toggleBtn.textContent = "Start";
+  }
+  toggleBtn.addEventListener("click", function(){
+    if (breath.running) pauseBreath(); else startBreath();
+  });
+  document.getElementById("breathReset").addEventListener("click", resetBreath);
+
+  function segWire(id, attr, apply){
+    var seg = document.getElementById(id);
+    seg.addEventListener("click", function(e){
+      var b = e.target.closest("button"); if (!b) return;
+      seg.querySelectorAll("button").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+      b.setAttribute("aria-pressed","true");
+      apply(b.dataset[attr]);
+    });
+  }
+  segWire("patternSeg","pattern",function(v){ breath.pattern = v; resetBreath(); });
+  segWire("lengthSeg","minutes",function(v){ breath.minutes = parseInt(v,10); resetBreath(); });
+  resetBreath();
+
+  /* 5-4-3-2-1 senses */
+  var SENSES = [
+    "5 things you can see — name them slowly.",
+    "4 things you can feel — feet, seat, air, fabric.",
+    "3 things you can hear — near, far, and in between.",
+    "2 things you can smell — or two scents you love.",
+    "1 slow breath — and one thing you are grateful for."
+  ];
+  var senseIdx = 0;
+  document.getElementById("senseNext").addEventListener("click", function(){
+    senseIdx = (senseIdx + 1) % SENSES.length;
+    document.getElementById("sensePrompt").textContent = SENSES[senseIdx];
+    this.textContent = senseIdx === SENSES.length - 1 ? "Start again" : "Next sense";
+  });
+
+  /* ============ moon ============ */
+  (function(){
+    var SYNODIC = 29.53058867;
+    var KNOWN_NEW = Date.UTC(2000, 0, 6, 18, 14) / 86400000; // days
+    var now = new Date();
+    var age = ((now.getTime() / 86400000 - KNOWN_NEW) % SYNODIC + SYNODIC) % SYNODIC;
+    var frac = age / SYNODIC;                       // 0 new → .5 full → 1 new
+    var illum = (1 - Math.cos(2 * Math.PI * frac)) / 2;
+    var waxing = frac < 0.5;
+
+    var names = [
+      [0.033,"New moon"],[0.217,"Waxing crescent"],[0.283,"First quarter"],
+      [0.467,"Waxing gibbous"],[0.533,"Full moon"],[0.717,"Waning gibbous"],
+      [0.783,"Last quarter"],[0.967,"Waning crescent"],[1.001,"New moon"]
+    ];
+    var phaseName = names.filter(function(n){ return frac < n[0]; })[0][1];
+
+    document.getElementById("moonDate").textContent =
+      now.toLocaleDateString("en-NZ",{ weekday:"long", day:"numeric", month:"long", year:"numeric" });
+    document.getElementById("moonPhase").textContent = phaseName;
+    document.getElementById("moonIllum").textContent = Math.round(illum * 100) + "% lit";
+    document.getElementById("moonAge").textContent = age.toFixed(1) + " days";
+    var daysToFull = ((0.5 - frac + 1) % 1) * SYNODIC;
+    var fullDate = new Date(now.getTime() + daysToFull * 86400000);
+    document.getElementById("moonNextFull").textContent =
+      daysToFull < 0.6 ? "Tonight" :
+      fullDate.toLocaleDateString("en-NZ",{ day:"numeric", month:"short" }) +
+        " · in " + Math.round(daysToFull) + "d";
+
+    /* Maramataka framing — approximate stages, honestly labelled */
+    var mara;
+    if (frac < 0.05 || frac > 0.95)
+      mara = ["Whiro — the dark of the moon",
+        "Around Whiro the moon is unseen and the nights are darkest. In many traditions this is a time for rest, reflection and quiet planning rather than pushing ahead — let the garden, and yourself, lie fallow."];
+    else if (Math.abs(frac - 0.5) < 0.045)
+      mara = ["Rakaunui — the full moon",
+        "Rakaunui is the full-moon night, when the moon rises at sunset and lights the whole night. Traditionally a high-energy time — good for gathering, harvesting and being out under the light. Notice what feels illuminated in your own life."];
+    else if (waxing && frac < 0.28)
+      mara = ["The moon grows — Tamatea nights",
+        "After Whiro the crescent thickens through the Tamatea nights. Energy is traditionally read as building and changeable — a time to plant intentions and start small things, watching how they take."];
+    else if (waxing)
+      mara = ["Approaching Rakaunui",
+        "The moon is swelling toward full. In Maramataka terms energy is rising toward its peak — good days for effort, visibility and bringing work toward completion before Rakaunui."];
+    else if (frac < 0.78)
+      mara = ["The moon wanes — sharing the harvest",
+        "Past Rakaunui the light softens. These nights are often read as a time to share, distribute and enjoy what the full moon brought in, rather than starting new ventures."];
+    else
+      mara = ["Toward Whiro — winding down",
+        "The crescent thins toward darkness. A time to tidy, compost what didn't work, and rest — the cycle is closing so the next can begin clean."];
+    document.getElementById("maraTitle").textContent = "Maramataka lens · " + mara[0];
+    document.getElementById("maraText").textContent = mara[1];
+
+    /* draw the moon (southern-hemisphere orientation: waxing lit on the left) */
+    var cv = document.getElementById("moonCanvas"), ctx = cv.getContext("2d");
+    var S = cv.width, cx = S/2, cy = S/2, R = S * 0.36;
+    ctx.clearRect(0,0,S,S);
+
+    var glow = ctx.createRadialGradient(cx,cy,R*0.6,cx,cy,R*1.9);
+    glow.addColorStop(0,"rgba(240,212,138," + (0.10 + illum*0.22) + ")");
+    glow.addColorStop(1,"rgba(240,212,138,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0,0,S,S);
+
+    // dark disc
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2);
+    ctx.fillStyle = "#14161d"; ctx.fill();
+    ctx.strokeStyle = "rgba(217,180,92,.35)"; ctx.lineWidth = 2; ctx.stroke();
+
+    // lit portion: semicircle + terminator ellipse, mirrored for southern hemisphere
+    var k = Math.cos(2 * Math.PI * frac);      // 1 at new, -1 at full
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.clip();
+    var lit = ctx.createRadialGradient(cx - R*0.35, cy - R*0.35, R*0.1, cx, cy, R*1.25);
+    lit.addColorStop(0,"#fff8e2"); lit.addColorStop(0.55,"#ecd9a4"); lit.addColorStop(1,"#c9a95e");
+    ctx.fillStyle = lit;
+    ctx.beginPath();
+    if (waxing){
+      // lit limb on the left
+      ctx.arc(cx, cy, R, Math.PI/2, Math.PI*1.5, false);
+      ctx.ellipse(cx, cy, Math.abs(k)*R, R, 0, Math.PI*1.5, Math.PI/2, k > 0);
+    } else {
+      // lit limb on the right
+      ctx.arc(cx, cy, R, -Math.PI/2, Math.PI/2, false);
+      ctx.ellipse(cx, cy, Math.abs(k)*R, R, 0, Math.PI/2, Math.PI*1.5, k > 0);
+    }
+    ctx.closePath(); ctx.fill();
+
+    // soft maria shading, clipped to the disc
+    ctx.globalAlpha = 0.10; ctx.fillStyle = "#8a7440";
+    [[-0.32,-0.28,0.30],[0.18,-0.42,0.20],[0.34,0.12,0.26],[-0.08,0.34,0.22],[0.02,-0.05,0.16]]
+      .forEach(function(m){
+        ctx.beginPath();
+        ctx.ellipse(cx + m[0]*R, cy + m[1]*R, m[2]*R, m[2]*R*0.8, 0.4, 0, Math.PI*2);
+        ctx.fill();
+      });
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // 13 small ticks around the moon — the StarMaps13 ring
+    ctx.fillStyle = "rgba(217,180,92,.75)";
+    for (var i = 0; i < 13; i++){
+      var a = (i/13) * Math.PI*2 - Math.PI/2;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a)*R*1.22, cy + Math.sin(a)*R*1.22, i===0?4.5:2.6, 0, Math.PI*2);
+      ctx.fill();
+    }
+  })();
+
+  /* ============ resonance tones + Chladni ============ */
+  var TONES = [
+    { hz:174, label:"Grounding" }, { hz:285, label:"Renewal" },
+    { hz:396, label:"Release" },   { hz:417, label:"Change" },
+    { hz:432, label:"Natural A" }, { hz:528, label:"Clarity" },
+    { hz:639, label:"Connection" },{ hz:741, label:"Expression" },
+    { hz:852, label:"Intuition" }
+  ];
+  var audio = { ctx:null, osc:null, osc2:null, gain:null, hz:0 };
+  var toneGrid = document.getElementById("toneGrid"),
+      nowPlaying = document.getElementById("nowPlaying"),
+      stopBtn = document.getElementById("toneStop"),
+      volume = document.getElementById("volume");
+
+  TONES.forEach(function(t){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "tone"; b.dataset.hz = t.hz;
+    b.setAttribute("aria-pressed","false");
+    b.innerHTML = "<b>" + t.hz + " Hz</b><span>" + t.label + "</span>";
+    b.addEventListener("click", function(){
+      if (audio.hz === t.hz && audio.osc){ stopTone(); return; }
+      playTone(t);
+    });
+    toneGrid.appendChild(b);
+  });
+
+  function ensureAudio(){
+    if (!audio.ctx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      audio.ctx = new AC();
+      audio.gain = audio.ctx.createGain();
+      audio.gain.gain.value = 0;
+      // gentle lowpass so pure tones stay soft
+      var filter = audio.ctx.createBiquadFilter();
+      filter.type = "lowpass"; filter.frequency.value = 2400;
+      audio.gain.connect(filter); filter.connect(audio.ctx.destination);
+    }
+    if (audio.ctx.state === "suspended") audio.ctx.resume();
+    return true;
+  }
+  function targetGain(){ return Math.pow(volume.value / 100, 1.6) * 0.22; }
+
+  function playTone(t){
+    if (!ensureAudio()){
+      nowPlaying.textContent = "Web Audio isn't available in this browser, so tones can't play here.";
+      return;
+    }
+    stopOscillators();
+    var ctx = audio.ctx, now = ctx.currentTime;
+    audio.osc = ctx.createOscillator(); audio.osc.type = "sine"; audio.osc.frequency.value = t.hz;
+    audio.osc2 = ctx.createOscillator(); audio.osc2.type = "sine"; audio.osc2.frequency.value = t.hz * 2;
+    var g2 = ctx.createGain(); g2.gain.value = 0.12; // faint octave shimmer
+    audio.osc.connect(audio.gain);
+    audio.osc2.connect(g2); g2.connect(audio.gain);
+    audio.gain.gain.cancelScheduledValues(now);
+    audio.gain.gain.setValueAtTime(audio.gain.gain.value, now);
+    audio.gain.gain.linearRampToValueAtTime(targetGain(), now + 0.9);
+    audio.osc.start(); audio.osc2.start();
+    audio.hz = t.hz;
+    toneGrid.querySelectorAll(".tone").forEach(function(x){
+      x.setAttribute("aria-pressed", String(+x.dataset.hz === t.hz));
+    });
+    nowPlaying.textContent = "Playing " + t.hz + " Hz · " + t.label + " — tap again to stop.";
+    stopBtn.disabled = false;
+    drawChladni(t.hz, true);
+  }
+  function stopOscillators(){
+    [audio.osc, audio.osc2].forEach(function(o){ if (o){ try{ o.stop(); }catch(e){} o.disconnect(); } });
+    audio.osc = audio.osc2 = null;
+  }
+  function stopTone(){
+    if (audio.ctx && audio.osc){
+      var now = audio.ctx.currentTime;
+      audio.gain.gain.cancelScheduledValues(now);
+      audio.gain.gain.setValueAtTime(audio.gain.gain.value, now);
+      audio.gain.gain.linearRampToValueAtTime(0, now + 0.5);
+      var dying = [audio.osc, audio.osc2];
+      setTimeout(function(){ dying.forEach(function(o){ if(o){ try{o.stop();}catch(e){} } }); }, 600);
+      audio.osc = audio.osc2 = null;
+    }
+    audio.hz = 0;
+    toneGrid.querySelectorAll(".tone").forEach(function(x){ x.setAttribute("aria-pressed","false"); });
+    nowPlaying.textContent = "Silence. Choose a tone whenever you're ready.";
+    stopBtn.disabled = true;
+    drawChladni(lastHz, false);
+  }
+  stopBtn.addEventListener("click", stopTone);
+  volume.addEventListener("input", function(){
+    if (audio.ctx && audio.osc)
+      audio.gain.gain.linearRampToValueAtTime(targetGain(), audio.ctx.currentTime + 0.15);
+  });
+
+  /* Chladni figure: sand gathers where sin(nπx)sin(mπy) ± sin(mπx)sin(nπy) ≈ 0 */
+  var chladni = document.getElementById("chladni"), cctx = chladni.getContext("2d");
+  var lastHz = 432, chladniAnim = 0;
+  function modesFor(hz){
+    var i = TONES.findIndex(function(t){ return t.hz === hz; });
+    var table = [[1,2],[2,3],[2,5],[3,4],[3,5],[4,5],[4,7],[5,6],[5,8]];
+    return table[Math.max(0,i)];
+  }
+  function drawChladni(hz, animate){
+    lastHz = hz;
+    cancelAnimationFrame(chladniAnim);
+    var W = chladni.width, H = chladni.height, mn = modesFor(hz);
+    var n = mn[0], m = mn[1];
+    var particles = [];
+    var count = 5200;
+    for (var i = 0; i < count; i++)
+      particles.push({ x:Math.random(), y:Math.random(), s:0.6 + Math.random()*1.5 });
+    var t0 = performance.now();
+    function frame(now){
+      var settle = reduced ? 1 : Math.min(1, (now - t0) / 1600);
+      cctx.fillStyle = "#07080b"; cctx.fillRect(0,0,W,H);
+      var vg = cctx.createRadialGradient(W/2,H/2,60,W/2,H/2,W*0.62);
+      vg.addColorStop(0,"rgba(217,180,92,.07)"); vg.addColorStop(1,"rgba(0,0,0,0)");
+      cctx.fillStyle = vg; cctx.fillRect(0,0,W,H);
+      for (var j = 0; j < particles.length; j++){
+        var p = particles[j];
+        var v = Math.sin(n*Math.PI*p.x)*Math.sin(m*Math.PI*p.y)
+              - Math.sin(m*Math.PI*p.x)*Math.sin(n*Math.PI*p.y);
+        var pull = (1 - Math.min(1, Math.abs(v)*2.4)) * settle;
+        // drift grains toward nodal lines
+        var gx = n*Math.cos(n*Math.PI*p.x)*Math.sin(m*Math.PI*p.y)
+               - m*Math.cos(m*Math.PI*p.x)*Math.sin(n*Math.PI*p.y);
+        var gy = m*Math.sin(n*Math.PI*p.x)*Math.cos(m*Math.PI*p.y)
+               - n*Math.sin(m*Math.PI*p.x)*Math.cos(n*Math.PI*p.y);
+        if (animate && !reduced){
+          p.x -= gx * v * 0.0016; p.y -= gy * v * 0.0016;
+          p.x = Math.min(0.995, Math.max(0.005, p.x));
+          p.y = Math.min(0.995, Math.max(0.005, p.y));
+        }
+        var a = 0.10 + pull * 0.9;
+        cctx.fillStyle = pull > 0.72
+          ? "rgba(240,212,138," + a + ")"
+          : "rgba(190,170,120," + (a*0.55) + ")";
+        cctx.fillRect(p.x*W, p.y*H, p.s, p.s);
+      }
+      cctx.fillStyle = "rgba(184,178,162,.85)";
+      cctx.font = "500 21px Jost, sans-serif";
+      cctx.fillText(hz + " Hz · modes " + n + " × " + m, 22, H - 22);
+      if (animate && !reduced && audio.hz === hz)
+        chladniAnim = requestAnimationFrame(frame);
+    }
+    chladniAnim = requestAnimationFrame(frame);
+  }
+  drawChladni(432, false);
+
+  /* ============ footprint check (in-memory only) ============ */
+  var DEFAULT_FP = [
+    { what:"Search your own name", hint:"What a stranger sees first — try it in a private window." },
+    { what:"Old accounts you no longer use", hint:"Forgotten forums and apps still hold your details. Delete what you can." },
+    { what:"Two-factor authentication", hint:"On for email and banking at minimum — an app or key beats SMS." },
+    { what:"Location sharing", hint:"Check which apps and people can see where you are, and whether they still should." },
+    { what:"App permissions", hint:"Camera, microphone, contacts — revoke anything an app doesn't truly need." },
+    { what:"Data-broker listings", hint:"People-search sites compile profiles for sale. Opt-outs are tedious but real." },
+    { what:"Password reuse", hint:"One leaked password shouldn't unlock everything. A password manager helps." },
+    { what:"Photo metadata", hint:"Photos can carry where and when they were taken. Most platforms strip it — check yours." }
+  ];
+  var STATUS = ["unchecked","good","attention"];
+  var STATUS_LABEL = { unchecked:"Not checked", good:"✓ Looks good", attention:"Needs attention" };
+  var fpItems = DEFAULT_FP.map(function(d){ return { what:d.what, hint:d.hint, status:"unchecked" }; });
+  var fpList = document.getElementById("fpList"),
+      fpSummary = document.getElementById("fpSummary");
+
+  function renderFp(){
+    fpList.innerHTML = "";
+    if (!fpItems.length){
+      var li = document.createElement("li");
+      li.className = "fp-item";
+      li.innerHTML = "<div class='what'><b>List cleared.</b><span>Nothing here — exactly as it should be when you say so. Add a check below, or reset to the starter list.</span></div>";
+      fpList.appendChild(li);
+    }
+    fpItems.forEach(function(item, idx){
+      var li = document.createElement("li"); li.className = "fp-item";
+      var what = document.createElement("div"); what.className = "what";
+      var b = document.createElement("b"); b.textContent = item.what;
+      var span = document.createElement("span"); span.textContent = item.hint || "Your own check.";
+      what.appendChild(b); what.appendChild(span);
+
+      var statusBtn = document.createElement("button");
+      statusBtn.type = "button"; statusBtn.className = "status";
+      statusBtn.dataset.s = item.status;
+      statusBtn.textContent = STATUS_LABEL[item.status];
+      statusBtn.setAttribute("aria-label", item.what + ": " + STATUS_LABEL[item.status] + ". Tap to change.");
+      statusBtn.addEventListener("click", function(){
+        var next = STATUS[(STATUS.indexOf(item.status) + 1) % STATUS.length];
+        item.status = next;
+        renderFp();
+      });
+
+      var remove = document.createElement("button");
+      remove.type = "button"; remove.className = "remove"; remove.textContent = "×";
+      remove.setAttribute("aria-label", "Remove check: " + item.what);
+      remove.addEventListener("click", function(){
+        fpItems.splice(idx, 1); renderFp();
+      });
+
+      li.appendChild(what); li.appendChild(statusBtn); li.appendChild(remove);
+      fpList.appendChild(li);
+    });
+
+    var good = fpItems.filter(function(i){ return i.status === "good"; }).length;
+    var att  = fpItems.filter(function(i){ return i.status === "attention"; }).length;
+    var left = fpItems.length - good - att;
+    fpSummary.innerHTML = fpItems.length
+      ? "<b>" + good + "</b> looking good · <b>" + att + "</b> needing attention · <b>" + left +
+        "</b> not checked yet. Stored nowhere — this summary exists only while you look at it."
+      : "Your list is empty, and nothing was kept anywhere.";
+  }
+  renderFp();
+
+  document.getElementById("fpAddForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var input = document.getElementById("fpInput");
+    var text = input.value.trim();
+    if (!text) return;
+    fpItems.push({ what:text, hint:"Your own check.", status:"unchecked" });
+    input.value = "";
+    renderFp();
+  });
+  document.getElementById("fpReset").addEventListener("click", function(){
+    fpItems = DEFAULT_FP.map(function(d){ return { what:d.what, hint:d.hint, status:"unchecked" }; });
+    renderFp();
+  });
+  document.getElementById("fpClear").addEventListener("click", function(){
+    fpItems = []; renderFp();
+  });
+  document.getElementById("fpDownload").addEventListener("click", function(){
+    var lines = ["StarMaps13 — my footprint check",
+                 new Date().toLocaleDateString("en-NZ",{day:"numeric",month:"long",year:"numeric"}),
+                 ""];
+    if (!fpItems.length) lines.push("(list cleared — nothing recorded)");
+    fpItems.forEach(function(i){
+      lines.push("[" + STATUS_LABEL[i.status].replace("✓ ","") + "] " + i.what);
+      if (i.hint) lines.push("    " + i.hint);
+    });
+    lines.push("", "Generated on my device. Nothing was sent or saved by StarMaps13.");
+    var blob = new Blob([lines.join("\n")], { type:"text/plain" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "starmaps13-footprint-check.txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  });
+})();
+</script>
+</body>
+</html>

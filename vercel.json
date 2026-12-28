@@ -48,6 +48,14 @@
                      {
                          "source":  "/harmonic_genesis_engine.html",
                          "destination":  "/public/harmonic_genesis_engine.html"
+                     },
+                     {
+                         "source":  "/toolkit",
+                         "destination":  "/public/toolkit.html"
+                     },
+                     {
+                         "source":  "/toolkit.html",
+                         "destination":  "/public/toolkit.html"
                      }
                  ],
     "functions":  {
