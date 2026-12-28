@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STARMAPS13 — Matrix Overview</title>
+<meta name="description" content="Live 13-node matrix, daily grounding check-in, Maramataka lunar tracker and 432Hz acoustic resonance. Free. No account. No tracking.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --void: #0A0A0F;
+    --surface: #131320;
+    --surface-raised: #1C1C30;
+    --gold: #C8A96E;
+    --gold-dim: rgba(200,169,110,0.12);
+    --gold-line: rgba(200,169,110,0.25);
+    --teal: #4A9B8E;
+    --teal-dim: rgba(74,155,142,0.1);
+    --teal-line: rgba(74,155,142,0.25);
+    --text-primary: #E8E4DC;
+    --text-secondary: #9A9690;
+    --text-muted: #5A5855;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *, *::before, *::after { box-sizing: inherit; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    background: var(--void);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  /* ── Nav ── */
+  nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .nav-left { display: flex; align-items: center; gap: 1rem; }
+  .nav-mark {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+  .nav-sep { color: var(--text-muted); font-size: 0.75rem; }
+  .nav-current {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--teal);
+    letter-spacing: 0.1em;
+  }
+  .nav-portal {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--gold);
+    text-decoration: none;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--gold-line);
+    border-radius: 2px;
+    transition: background 0.2s;
+  }
+  .nav-portal:hover { background: var(--gold-dim); }
+
+  /* ── Layout ── */
+  .page {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    min-height: calc(100vh - 57px);
+  }
+  @media (max-width: 860px) {
+    .page { grid-template-columns: 1fr; }
+    .sidebar { border-left: none; border-top: 1px solid rgba(255,255,255,0.05); }
+  }
+
+  /* ── Canvas panel ── */
+  .canvas-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    position: relative;
+    min-height: 480px;
+  }
+
+  #matrixCanvas {
+    display: block;
+    width: 100%;
+    max-width: 480px;
+    aspect-ratio: 1;
+    cursor: pointer;
+  }
+
+  .canvas-controls {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .ctrl-btn {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    padding: 0.5rem 1.1rem;
+    border-radius: 2px;
+    border: 1px solid var(--teal-line);
+    background: var(--teal-dim);
+    color: var(--teal);
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .ctrl-btn:hover, .ctrl-btn.active {
+    background: rgba(74,155,142,0.22);
+    color: #6DBFB3;
+  }
+  .ctrl-btn.tone-btn {
+    border-color: var(--gold-line);
+    background: var(--gold-dim);
+    color: var(--gold);
+  }
+  .ctrl-btn.tone-btn:hover, .ctrl-btn.tone-btn.active {
+    background: rgba(200,169,110,0.22);
+    color: #DEC07E;
+  }
+
+  .matrix-label {
+    margin-top: 1rem;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-align: center;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    border-left: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .sidebar-block {
+    padding: 1.75rem 1.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .block-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    color: var(--teal);
+    margin-bottom: 1rem;
+  }
+
+  .block-label.gold { color: var(--gold); }
+
+  /* ── Check-in ── */
+  .checkin-heading {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 400;
+    color: var(--text-primary);
+    margin-bottom: 0.4rem;
+    letter-spacing: -0.01em;
+  }
+
+  .checkin-sub {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-weight: 300;
+    margin-bottom: 1.25rem;
+    line-height: 1.6;
+  }
+
+  .checkin-question {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    font-weight: 300;
+    margin-bottom: 0.6rem;
+  }
+
+  .slider-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .slider-row { display: flex; flex-direction: column; gap: 0.3rem; }
+
+  .slider-row label {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .slider-row label span {
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--teal);
+    font-size: 0.72rem;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2px;
+    background: rgba(74,155,142,0.2);
+    border-radius: 1px;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--teal);
+    cursor: pointer;
+  }
+
+  .checkin-note {
+    width: 100%;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 2px;
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 300;
+    padding: 0.65rem 0.75rem;
+    resize: none;
+    outline: none;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+  }
+  .checkin-note::placeholder { color: var(--text-muted); }
+  .checkin-note:focus { border-color: var(--teal-line); }
+
+  .checkin-submit {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    padding: 0.6rem 1.25rem;
+    border-radius: 2px;
+    border: 1px solid var(--teal-line);
+    background: var(--teal-dim);
+    color: var(--teal);
+    cursor: pointer;
+    transition: background 0.2s;
+    width: 100%;
+  }
+  .checkin-submit:hover { background: rgba(74,155,142,0.2); }
+
+  .checkin-confirm {
+    display: none;
+    font-size: 0.8rem;
+    color: var(--teal);
+    font-weight: 300;
+    margin-top: 0.75rem;
+    text-align: center;
+  }
+
+  /* ── Thermal display ── */
+  .thermal-display {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0.5rem 0 1rem;
+  }
+  .thermal-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 300;
+    color: var(--text-primary);
+    letter-spacing: -0.03em;
+  }
+  .thermal-unit {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .thermal-bar {
+    height: 2px;
+    background: rgba(74,155,142,0.15);
+    border-radius: 1px;
+    margin-bottom: 1rem;
+    position: relative;
+    overflow: visible;
+  }
+  .thermal-fill {
+    height: 100%;
+    background: linear-gradient(to right, var(--teal), var(--gold));
+    border-radius: 1px;
+    transition: width 0.6s ease;
+    width: 50%;
+  }
+
+  /* ── Maramataka ── */
+  .luna-display {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .luna-icon {
+    font-size: 2rem;
+    line-height: 1;
+  }
+  .luna-info { flex: 1; }
+  .luna-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--text-primary);
+    margin-bottom: 0.15rem;
+  }
+  .luna-desc {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    font-weight: 300;
+    line-height: 1.5;
+  }
+
+  .luna-phases {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-top: 0.75rem;
+  }
+  .luna-pip {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: background 0.3s;
+  }
+  .luna-pip.past { background: rgba(74,155,142,0.3); border-color: var(--teal-line); }
+  .luna-pip.current {
+    background: var(--teal);
+    border-color: var(--teal);
+    box-shadow: 0 0 6px var(--teal);
+  }
+
+  /* ── Oscilloscope ── */
+  #scopeCanvas {
+    width: 100%;
+    height: 48px;
+    display: block;
+    border-radius: 2px;
+    background: rgba(0,0,0,0.3);
+  }
+
+  /* ── Footer ── */
+  footer {
+    padding: 1.25rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  footer span {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+  }
+  .status-dot {
+    display: inline-block;
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--teal);
+    margin-right: 0.4rem;
+    animation: breathe 3.2s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%,100% { opacity:0.4; } 50% { opacity:1; }
+  }
+</style>
+<meta name="description" content="StarMaps13 Matrix Overview — 13-node perimeter, 30-second grounding sliders, 432 Hz tone, 36.6°C baseline and tonight's Maramataka. Free, no account, on-device.">
+<link rel="canonical" href="https://starmaps13.com/matrix.html">
+<meta property="og:title" content="Matrix Overview — StarMaps13">
+<meta property="og:description" content="Ground first. Map later. 13 nodes, 432 Hz, 36.6°C baseline, tonight's moon.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://starmaps13.com/matrix.html">
+<meta property="og:image" content="https://starmaps13.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#05070e">
+</head>
+<body>
+<!-- StarMaps13 shared nav (glue) -->
+<style>
+.sm-nav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:10px 14px;background:rgba(5,7,14,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(214,182,106,.28);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sm-nav a{color:#a6b0c8;text-decoration:none;font-size:14px;font-weight:600;padding:6px 8px;border-radius:8px;white-space:nowrap}
+.sm-nav a:hover{color:#eef2ff}
+.sm-nav a.sm-current{color:#05070e;background:#d6b66a}
+.sm-nav .sm-brand{color:#d6b66a;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin-right:6px}
+@media(max-width:560px){.sm-nav{gap:2px 8px;padding:8px}.sm-nav a{font-size:13px;padding:5px 6px}}
+</style>
+<nav class="sm-nav" aria-label="StarMaps13">
+<a class="sm-brand" href="/">StarMaps13</a>
+<a href="/">Home</a><a href="/toolkit.html">Toolkit</a><a href="/daily13.html">Daily 13</a><a href="/tonight13.html">Tonight's 13</a><a href="/soundlab.html">Sound Lab</a><a href="/checkin.html">Check-in</a><a href="/journey.html">Journey</a><a href="/matrix.html">Matrix</a>
+</nav>
+<script>(function(){var p=location.pathname;if(p===''||p==='/index.html')p='/';document.querySelectorAll('.sm-nav a').forEach(function(a){if(a.getAttribute('href')===p){a.classList.add('sm-current');a.setAttribute('aria-current','page');}});})();</script>
+
+
+<nav>
+  <div class="nav-left">
+    <a href="/" class="nav-mark">STARMAPS13</a>
+    <span class="nav-sep">/</span>
+    <span class="nav-current">MATRIX OVERVIEW</span>
+  </div>
+  <a href="/journey.html" class="nav-portal">Open Portal</a>
+</nav>
+
+<div class="page">
+
+  <!-- ── Left: Canvas ── -->
+  <div class="canvas-panel">
+    <canvas id="matrixCanvas"></canvas>
+
+    <div class="canvas-controls">
+      <button class="ctrl-btn active" id="btnPhase" onclick="togglePhase()">Phase Lock: OFF</button>
+      <button class="ctrl-btn tone-btn" id="btnTone" onclick="toggleTone()">432Hz Tone: OFF</button>
+    </div>
+
+    <p class="matrix-label">
+      13-node perimeter &nbsp;·&nbsp; Δ = 1/13 &nbsp;·&nbsp; observer fixed at 12 o'clock
+    </p>
+  </div>
+
+  <!-- ── Right: Sidebar ── -->
+  <div class="sidebar">
+
+    <!-- Grounding check-in -->
+    <div class="sidebar-block">
+      <p class="block-label">DAILY CHECK-IN</p>
+      <h2 class="checkin-heading">30-second grounding</h2>
+      <p class="checkin-sub">Anchor to your physical baseline before anything else. No right answers.</p>
+
+      <div class="slider-wrap">
+        <div class="slider-row">
+          <label>Body presence <span id="val-body">5</span></label>
+          <input type="range" min="1" max="10" value="5" oninput="updateSlider('body',this.value)">
+        </div>
+        <div class="slider-row">
+          <label>Focus clarity <span id="val-focus">5</span></label>
+          <input type="range" min="1" max="10" value="5" oninput="updateSlider('focus',this.value)">
+        </div>
+        <div class="slider-row">
+          <label>Energy available <span id="val-energy">5</span></label>
+          <input type="range" min="1" max="10" value="5" oninput="updateSlider('energy',this.value)">
+        </div>
+      </div>
+
+      <p class="checkin-question">One word or phrase for right now (optional):</p>
+      <textarea class="checkin-note" id="checkinNote" rows="2" placeholder="e.g. scattered, grounded, restless…"></textarea>
+
+      <button class="checkin-submit" onclick="submitCheckin()">Record this moment</button>
+      <p class="checkin-confirm" id="checkinConfirm">✦ Logged locally. This stays on your device.</p>
+    </div>
+
+    <!-- Thermal baseline -->
+    <div class="sidebar-block">
+      <p class="block-label">THERMAL BASELINE</p>
+      <div class="thermal-display">
+        <span class="thermal-value" id="thermalVal">36.6</span>
+        <span class="thermal-unit">°C &nbsp; biological anchor</span>
+      </div>
+      <div class="thermal-bar">
+        <div class="thermal-fill" id="thermalFill"></div>
+      </div>
+      <p style="font-size:0.78rem;color:var(--text-secondary);font-weight:300;line-height:1.65;">
+        The 36.6°C baseline is the fixed reference point for the entire AROHA matrix. All frequency mappings, tier progressions, and acoustic layers orient from this fulcrum.
+      </p>
+    </div>
+
+    <!-- Maramataka -->
+    <div class="sidebar-block">
+      <p class="block-label gold">MARAMATAKA</p>
+      <div class="luna-display">
+        <div class="luna-icon" id="lunaIcon">🌑</div>
+        <div class="luna-info">
+          <div class="luna-name" id="lunaName">Calculating…</div>
+          <div class="luna-desc" id="lunaDesc">Māori lunar phase</div>
+        </div>
+      </div>
+      <div class="luna-phases" id="lunaPips"></div>
+    </div>
+
+    <!-- Oscilloscope -->
+    <div class="sidebar-block">
+      <p class="block-label">ACOUSTIC RESONANCE</p>
+      <canvas id="scopeCanvas"></canvas>
+      <p style="font-size:0.72rem;color:var(--text-muted);margin-top:0.6rem;letter-spacing:0.04em;">
+        432 Hz root tone &nbsp;·&nbsp; activate with tone button
+      </p>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <span><span class="status-dot"></span>STATIC CLIENT &nbsp;·&nbsp; no server required</span>
+  <span>Point 25 — your data stays local</span>
+</footer>
+
+<script>
+// ════════════════════════════════════════════
+// 1. 13-NODE MATRIX CANVAS
+// ════════════════════════════════════════════
+(function() {
+  const canvas = document.getElementById('matrixCanvas');
+  const ctx = canvas.getContext('2d');
+  const N = 13;
+  const DELTA = 1 / N;
+  let step = 0;
+  let phaseLocked = false;
+  let raf;
+
+  window.togglePhase = function() {
+    phaseLocked = !phaseLocked;
+    const btn = document.getElementById('btnPhase');
+    btn.textContent = 'Phase Lock: ' + (phaseLocked ? 'ON' : 'OFF');
+    btn.classList.toggle('active', true);
+  };
+
+  function resize() {
+    const size = canvas.offsetWidth;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = size * dpr;
+    canvas.height = size * dpr;
+    ctx.scale(dpr, dpr);
+  }
+
+  function getNodes(w, h) {
+    const cx = w / 2, cy = h / 2;
+    const r = Math.min(w, h) * 0.38;
+    return Array.from({ length: N }, (_, i) => {
+      const angle = (i / N) * Math.PI * 2 - Math.PI / 2;
+      return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+    });
+  }
+
+  function draw() {
+    const w = canvas.offsetWidth;
+    const h = canvas.offsetHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    const nodes = getNodes(w, h);
+    const cx = w / 2, cy = h / 2;
+    const activeIdx = Math.floor(step * N) % N;
+    const progress = (step * N) % 1;
+
+    // Outer ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(w, h) * 0.38, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(74,155,142,0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Inner ring (3-6-9 anchors)
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(w, h) * 0.18, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(200,169,110,0.07)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+
+    // Connection lines (all to all, very dim)
+    for (let i = 0; i < N; i++) {
+      for (let j = i + 1; j < N; j++) {
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x, nodes[i].y);
+        ctx.lineTo(nodes[j].x, nodes[j].y);
+        ctx.strokeStyle = 'rgba(74,155,142,0.04)';
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+
+    // Active spoke from centre
+    if (!phaseLocked) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(nodes[activeIdx].x, nodes[activeIdx].y);
+      ctx.strokeStyle = `rgba(74,155,142,${0.3 + progress * 0.4})`;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Trail to previous node
+      const prevIdx = (activeIdx - 1 + N) % N;
+      ctx.beginPath();
+      ctx.moveTo(nodes[prevIdx].x, nodes[prevIdx].y);
+      ctx.lineTo(nodes[activeIdx].x, nodes[activeIdx].y);
+      ctx.strokeStyle = `rgba(74,155,142,${0.15 + progress * 0.2})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else {
+      // Phase locked: draw static 3-6-9 triangle
+      [0, 4, 8].forEach((i, idx) => {
+        const j = [0, 4, 8][(idx + 1) % 3];
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x, nodes[i].y);
+        ctx.lineTo(nodes[j].x, nodes[j].y);
+        ctx.strokeStyle = 'rgba(200,169,110,0.4)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+    }
+
+    // 3-6-9 anchor nodes (gold)
+    [0, 4, 8].forEach(i => {
+      ctx.beginPath();
+      ctx.arc(nodes[i].x, nodes[i].y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = phaseLocked ? 'rgba(200,169,110,0.7)' : 'rgba(200,169,110,0.35)';
+      ctx.fill();
+    });
+
+    // All nodes
+    nodes.forEach((n, i) => {
+      const isActive = !phaseLocked && i === activeIdx;
+      const is369 = [0, 4, 8].includes(i);
+      const r = isActive ? 6 : (is369 ? 4 : 3);
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+      if (is369) {
+        ctx.fillStyle = 'rgba(200,169,110,0.5)';
+      } else if (isActive) {
+        ctx.fillStyle = `rgba(74,155,142,${0.7 + progress * 0.3})`;
+      } else {
+        ctx.fillStyle = 'rgba(74,155,142,0.22)';
+      }
+      ctx.fill();
+
+      // Active glow
+      if (isActive) {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(74,155,142,${0.2 * progress})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    });
+
+    // Observer marker at node 0 (12 o'clock) — gold diamond
+    const obs = nodes[0];
+    ctx.save();
+    ctx.translate(obs.x, obs.y);
+    ctx.rotate(Math.PI / 4);
+    ctx.beginPath();
+    ctx.rect(-4, -4, 8, 8);
+    ctx.strokeStyle = 'rgba(200,169,110,0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // Static sightline from observer to centre
+    ctx.beginPath();
+    ctx.moveTo(obs.x, obs.y);
+    ctx.lineTo(cx, cy);
+    ctx.strokeStyle = 'rgba(200,169,110,0.12)';
+    ctx.lineWidth = 0.75;
+    ctx.setLineDash([3, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Centre point
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(200,169,110,0.5)';
+    ctx.fill();
+
+    // Step counter
+    ctx.font = '500 11px Space Grotesk, sans-serif';
+    ctx.fillStyle = 'rgba(90,88,85,0.8)';
+    ctx.textAlign = 'left';
+    ctx.fillText(`step ${(activeIdx + 1).toString().padStart(2,'0')} / ${N}`, 12, h - 12);
+    ctx.textAlign = 'start';
+  }
+
+  function tick() {
+    if (!phaseLocked) step = (step + DELTA * 0.004) % 1;
+    draw();
+    raf = requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', () => { resize(); });
+  resize();
+  tick();
+})();
+
+// ════════════════════════════════════════════
+// 2. CHECK-IN
+// ════════════════════════════════════════════
+function updateSlider(key, val) {
+  document.getElementById('val-' + key).textContent = val;
+}
+
+function submitCheckin() {
+  const data = {
+    ts: new Date().toISOString(),
+    body: document.querySelector('input[oninput*="body"]').value,
+    focus: document.querySelector('input[oninput*="focus"]').value,
+    energy: document.querySelector('input[oninput*="energy"]').value,
+    note: document.getElementById('checkinNote').value.trim()
+  };
+  try {
+    const log = JSON.parse(localStorage.getItem('aroha_checkins') || '[]');
+    log.push(data);
+    localStorage.setItem('aroha_checkins', JSON.stringify(log.slice(-30)));
+  } catch(e) {}
+  document.getElementById('checkinConfirm').style.display = 'block';
+  setTimeout(() => {
+    document.getElementById('checkinConfirm').style.display = 'none';
+  }, 4000);
+}
+
+// ════════════════════════════════════════════
+// 3. THERMAL BASELINE DISPLAY
+// ════════════════════════════════════════════
+(function() {
+  // Subtle ambient drift around 36.6
+  const fill = document.getElementById('thermalFill');
+  const val = document.getElementById('thermalVal');
+  let t = 0;
+  function animThermal() {
+    t += 0.008;
+    const drift = Math.sin(t) * 0.08;
+    const temp = (36.6 + drift).toFixed(1);
+    val.textContent = temp;
+    // Map 36.0–37.2 → 40%–65% fill
+    const pct = 40 + ((parseFloat(temp) - 36.0) / 1.2) * 25;
+    fill.style.width = pct + '%';
+    requestAnimationFrame(animThermal);
+  }
+  animThermal();
+})();
+
+// ════════════════════════════════════════════
+// 4. MARAMATAKA LUNAR PHASE
+// ════════════════════════════════════════════
+(function() {
+  const phases = [
+    { name: 'Whiro', desc: 'New moon — clearing, intention setting', icon: '🌑' },
+    { name: 'Whiro-ā-rangi', desc: 'First light emerges, rest and observe', icon: '🌒' },
+    { name: 'Tirea', desc: 'First sliver — begin gentle movement', icon: '🌒' },
+    { name: 'Ōuenuku', desc: 'Growing presence, plant and plan', icon: '🌓' },
+    { name: 'Okoro', desc: 'Building momentum, creative work', icon: '🌓' },
+    { name: 'Tamatea-ā-ngana', desc: 'Intensity rises — focus deeply', icon: '🌔' },
+    { name: 'Tamatea-aio', desc: 'High energy, strong action phase', icon: '🌔' },
+    { name: 'Tamatea-kai-ariki', desc: 'Peak tension — work with care', icon: '🌔' },
+    { name: 'Ōtāne', desc: 'Full moon approaching — illuminate', icon: '🌕' },
+    { name: 'Ōturu', desc: 'Full illumination — Rākaunui energy', icon: '🌕' },
+    { name: 'Rākaunui', desc: 'Peak fullness — celebrate and share', icon: '🌕' },
+    { name: 'Rākaumatohi', desc: 'Waning begins — consolidate', icon: '🌖' },
+    { name: 'Takirau', desc: 'Drawing inward, reflect on output', icon: '🌖' },
+    { name: 'Ōike', desc: 'Rest and restore, reduce load', icon: '🌗' },
+    { name: 'Korekore', desc: 'Te Kore — potential, void, latency', icon: '🌘' },
+    { name: 'Tangaroa-ā-mua', desc: 'Looking forward — plant for future', icon: '🌘' },
+    { name: 'Tangaroa-ā-roto', desc: 'Mid-waning, steady and clear', icon: '🌑' },
+  ];
+
+  // Calculate approximate lunar day from known new moon reference
+  // Reference new moon: 2026-10-25 UTC
+  const REF_NEW_MOON = new Date('2026-10-25T00:00:00Z');
+  const LUNAR_CYCLE = 29.53058867;
+  const now = new Date();
+  const daysSinceRef = (now - REF_NEW_MOON) / (1000 * 60 * 60 * 24);
+  const cyclePos = ((daysSinceRef % LUNAR_CYCLE) + LUNAR_CYCLE) % LUNAR_CYCLE;
+  const lunarDay = Math.floor(cyclePos); // 0-based
+  const phaseIdx = Math.min(Math.floor(cyclePos / LUNAR_CYCLE * phases.length), phases.length - 1);
+  const phase = phases[phaseIdx];
+
+  document.getElementById('lunaIcon').textContent = phase.icon;
+  document.getElementById('lunaName').textContent = phase.name;
+  document.getElementById('lunaDesc').textContent = phase.desc;
+
+  // 29-pip phase strip
+  const pipsEl = document.getElementById('lunaPips');
+  for (let i = 0; i < 29; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'luna-pip' +
+      (i < lunarDay ? ' past' : '') +
+      (i === lunarDay ? ' current' : '');
+    pipsEl.appendChild(pip);
+  }
+})();
+
+// ════════════════════════════════════════════
+// 5. TONE ENGINE — 432Hz + OSCILLOSCOPE
+// ════════════════════════════════════════════
+(function() {
+  let audioCtx = null;
+  let oscillator = null;
+  let gainNode = null;
+  let analyser = null;
+  let toneActive = false;
+  let scopeRaf = null;
+
+  const scopeCanvas = document.getElementById('scopeCanvas');
+  const scopeCtx = scopeCanvas.getContext('2d');
+
+  function resizeScope() {
+    const dpr = window.devicePixelRatio || 1;
+    scopeCanvas.width = scopeCanvas.offsetWidth * dpr;
+    scopeCanvas.height = scopeCanvas.offsetHeight * dpr;
+    scopeCtx.scale(dpr, dpr);
+  }
+  resizeScope();
+  window.addEventListener('resize', resizeScope);
+
+  function drawScope() {
+    const w = scopeCanvas.offsetWidth;
+    const h = scopeCanvas.offsetHeight;
+    scopeCtx.clearRect(0, 0, w, h);
+
+    if (!analyser || !toneActive) {
+      // Flat line when inactive
+      scopeCtx.beginPath();
+      scopeCtx.moveTo(0, h / 2);
+      scopeCtx.lineTo(w, h / 2);
+      scopeCtx.strokeStyle = 'rgba(74,155,142,0.15)';
+      scopeCtx.lineWidth = 1;
+      scopeCtx.stroke();
+      return;
+    }
+
+    const bufLen = analyser.frequencyBinCount;
+    const data = new Uint8Array(bufLen);
+    analyser.getByteTimeDomainData(data);
+
+    scopeCtx.beginPath();
+    const sliceW = w / bufLen;
+    let x = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const v = data[i] / 128.0;
+      const y = (v * h) / 2;
+      i === 0 ? scopeCtx.moveTo(x, y) : scopeCtx.lineTo(x, y);
+      x += sliceW;
+    }
+    scopeCtx.strokeStyle = 'rgba(74,155,142,0.7)';
+    scopeCtx.lineWidth = 1.2;
+    scopeCtx.stroke();
+
+    scopeRaf = requestAnimationFrame(drawScope);
+  }
+
+  window.toggleTone = function() {
+    const btn = document.getElementById('btnTone');
+
+    if (!toneActive) {
+      // Start
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+
+      gainNode = audioCtx.createGain();
+      gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      gainNode.gain.linearRampToValueAtTime(0.08, audioCtx.currentTime + 0.4);
+
+      // 432Hz root + sub-octave 216Hz (soft)
+      oscillator = audioCtx.createOscillator();
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(432, audioCtx.currentTime);
+
+      const sub = audioCtx.createOscillator();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(216, audioCtx.currentTime);
+      const subGain = audioCtx.createGain();
+      subGain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+
+      oscillator.connect(gainNode);
+      sub.connect(subGain);
+      subGain.connect(gainNode);
+      gainNode.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      oscillator.start();
+      sub.start();
+
+      toneActive = true;
+      btn.textContent = '432Hz Tone: ON';
+      btn.classList.add('active');
+      drawScope();
+
+    } else {
+      // Stop
+      gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.4);
+      setTimeout(() => {
+        oscillator.stop();
+        audioCtx.close();
+        audioCtx = null; analyser = null;
+      }, 500);
+      cancelAnimationFrame(scopeRaf);
+      toneActive = false;
+      btn.textContent = '432Hz Tone: OFF';
+      btn.classList.remove('active');
+      drawScope();
+    }
+  };
+
+  // Initial flat line
+  drawScope();
+})();
+</script>
+
+<section style="max-width:760px;margin:28px auto;padding:16px 20px;border:1px solid rgba(214,182,106,.28);border-radius:14px;color:#a6b0c8;font-family:system-ui,sans-serif;font-size:14px;line-height:1.6">
+<p><strong style="color:#d6b66a">Working:</strong> grounding sliders, local log on this device, 432 Hz tone after tap, moon phase calculation.</p>
+<p><strong style="color:#d6b66a">Symbolic:</strong> 13-node perimeter, phase lock framing, 36.6°C baseline as reference point, Maramataka naming (approximate; names vary by iwi/rohe). Listening and grounding prompts only — no medical claims.</p>
+<p><a href="/toolkit.html" style="color:#d6b66a">Free toolkit</a> · <a href="/daily13.html" style="color:#d6b66a">Daily 13</a> · <a href="/journey.html" style="color:#d6b66a">Journey</a></p>
+</section>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
+</body>
+</html>
