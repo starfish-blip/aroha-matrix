@@ -28,18 +28,22 @@ button,.btn{display:inline-block;border:0;cursor:pointer;text-decoration:none;fo
 .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
 nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:24px 0}
 .small{font-size:14px}.ok{color:var(--teal)}footer{text-align:center;color:var(--muted);font-size:14px;margin-top:30px}
-</style></head><body><main class="wrap">
-<div class="kicker">Door 2 — Your Journey</div>
-<h1>Start from what<br>you choose to share.</h1>
-<p class="lead">A guided map that grows chapter by chapter. Review and edit everything it reads. <strong>Chapters 1–3 are free.</strong></p>
-<nav><a class="btn ghost" href="/">Home</a><a class="btn ghost" href="/toolkit.html">Free Toolkit</a><a class="btn ghost" href="/checkin.html">Daily Check-In</a></nav>
+</style>
+<!-- StarMaps13 polish: shared visual system; sm- classes are additive -->
+<link rel="stylesheet" href="/site.css">
+<style>/* Polish: keep the centred heading block centred under sm- classes */.kicker.sm-kicker{display:flex;justify-content:center}.lead.sm-lede,.lede.sm-lede{margin-inline:auto}</style>
+</head><body class="sm-page"><main class="wrap">
+<div class="kicker sm-kicker sm-kicker--gold">Door 2 — Your Journey</div>
+<h1 class="sm-title">Start from what<br>you choose to share.</h1>
+<p class="lead sm-lede">A guided map that grows chapter by chapter. Review and edit everything it reads. <strong>Chapters 1–3 are free.</strong></p>
+<nav><a class="btn ghost sm-btn sm-btn--ghost" href="/">Home</a><a class="btn ghost sm-btn sm-btn--ghost" href="/toolkit.html">Free Toolkit</a><a class="btn ghost sm-btn sm-btn--ghost" href="/checkin.html">Daily Check-In</a></nav>
 
-<section class="card"><span class="tag planned">Planned · Hand-made first</span>
+<section class="card sm-card sm-card--gold"><span class="tag planned">Planned · Hand-made first</span>
 <h2>Your Digital Signature, with permission</h2>
 <p>The Journey builds a <strong>user-verified Digital Signature</strong> only from sources you choose to connect or share. You see what each card was built from, and you can edit, remove, download or delete it at any time.</p>
-<ul><li>Connect a source — or start fresh</li><li>Edit or remove anything that doesn't fit</li><li>Personalised chapters with XP, levels and unlocks <span class="small">(planned)</span></li><li>Cancelling is always possible; private data is never sold</li></ul></section>
+<ul class="sm-list"><li>Connect a source — or start fresh</li><li>Edit or remove anything that doesn't fit</li><li>Personalised chapters with XP, levels and unlocks <span class="small">(planned)</span></li><li>Cancelling is always possible; private data is never sold</li></ul></section>
 
-<section class="card"><span class="tag">Planned offers · Not on sale yet</span>
+<section class="card sm-card sm-card--gold"><span class="tag">Planned offers · Not on sale yet</span>
 <h2>Planned NZD pricing</h2>
 <div class="grid">
 <div class="price"><b>Free</b><p>Chapters 1–3</p></div>
@@ -50,7 +54,7 @@ nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:24px 0}
 </div>
 <p class="small">These offers are planned and not on sale yet. Right now, first chapters are being made by hand for a small number of people.</p></section>
 
-<section class="card"><span class="tag working">Working · Interest form</span>
+<section class="card sm-card sm-card--gold"><span class="tag working">Working · Interest form</span>
 <h2>Ask for a hand-made first chapter</h2>
 <p>Fill this in and press the button. It prepares an email in your own mail app and saves a copy on this device. <strong>No account is created, and nothing is sent unless you press Send in your mail app.</strong></p>
 <form id="journeyForm">
@@ -59,17 +63,17 @@ nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:24px 0}
 <label for="share">What would you like to share to start? <span class="small">(optional — only what you're comfortable with)</span></label>
 <textarea id="share" name="share" placeholder="e.g. music I love, places that matter, questions I'm sitting with…"></textarea>
 <label class="check"><input id="consent" type="checkbox" required><span>I understand this prepares an email to hello@starmaps13.com, creates no account, and I can change or withdraw anything I share.</span></label>
-<button type="submit">Prepare my email</button>
+<button class="sm-btn sm-btn--journey" type="submit">Prepare my email</button>
 <p id="status" class="small" role="status"></p>
 </form></section>
 
-<section class="card"><span class="tag working">Working · Trust rules</span>
+<section class="card sm-card sm-card--gold"><span class="tag working">Working · Trust rules</span>
 <h2>Our promises</h2>
-<ul><li><strong>Free is genuinely free</strong> — Door 1 needs no account and stays on your device.</li>
+<ul class="sm-list"><li><strong>Free is genuinely free</strong> — Door 1 needs no account and stays on your device.</li>
 <li><strong>Footprint data is visible and editable</strong> — see it, change it, remove it.</li>
 <li><strong>Cancelling is always possible.</strong></li>
 <li><strong>Private data is never sold.</strong></li></ul></section>
-<footer>Built on presence, not prediction. It asks before it remembers anything.</footer>
+<footer class="sm-footer">Built on presence, not prediction. It asks before it remembers anything.<nav class="sm-footer__links" aria-label="Footer" style="justify-content:center;margin-top:14px"><a href="/">Home</a><a href="/checkin.html">Check-in</a><a href="/toolkit.html">Toolkit</a><a href="/journey.html">Journey</a><a href="/about.html">About</a><a href="/terms.html">Terms</a></nav></footer>
 </main>
 <script>
 (function(){

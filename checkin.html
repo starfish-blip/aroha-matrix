@@ -30,13 +30,17 @@ button,.btn{display:inline-block;border:0;cursor:pointer;text-decoration:none;fo
 .entry{border-top:1px solid rgba(255,255,255,.12);padding:14px 0}.entry:first-child{border-top:0}
 .small{font-size:14px}.ok{color:var(--teal)}[hidden]{display:none!important}
 .toggle{display:flex;gap:10px;align-items:center;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:14px;margin-top:28px}
-</style></head><body><main class="wrap">
-<div class="kicker">AROHA × StarMaps13</div>
-<h1>Daily Check-In</h1>
-<p class="lead">Thirty seconds, against your 36.6°C biological baseline. Free, no account — entries stay on this device.</p>
-<nav><a class="btn ghost" href="/">Home</a><a class="btn ghost" href="/toolkit.html">Free Toolkit</a><a class="btn ghost" href="/journey.html">The Journey</a></nav>
+</style>
+<!-- StarMaps13 polish: shared visual system; sm- classes are additive -->
+<link rel="stylesheet" href="/site.css">
+<style>/* Polish: keep the centred heading block centred under sm- classes */.kicker.sm-kicker{display:flex;justify-content:center}.lead.sm-lede,.lede.sm-lede{margin-inline:auto}</style>
+</head><body class="sm-page"><main class="wrap">
+<div class="kicker sm-kicker">AROHA × StarMaps13</div>
+<h1 class="sm-title">Daily Check-In</h1>
+<p class="lead sm-lede">Thirty seconds, against your 36.6°C biological baseline. Free, no account — entries stay on this device.</p>
+<nav><a class="btn ghost sm-btn sm-btn--ghost" href="/">Home</a><a class="btn ghost sm-btn sm-btn--ghost" href="/toolkit.html">Free Toolkit</a><a class="btn ghost sm-btn sm-btn--ghost" href="/journey.html">The Journey</a></nav>
 
-<section class="card"><span class="tag working">Working · Computed on-device</span>
+<section class="card sm-card"><span class="tag working">Working · Computed on-device</span>
 <h2>Tonight's moon</h2>
 <div class="moonrow">
 <svg class="moon" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="#101522" stroke="#d6b66a" stroke-opacity=".4"/><path id="moonPath" fill="#f0d48a" d=""/></svg>
@@ -45,7 +49,7 @@ button,.btn{display:inline-block;border:0;cursor:pointer;text-decoration:none;fo
 <p class="small"><span class="tag">Symbolic · Approximate</span><br><span id="maramataka"></span></p></div>
 </div></section>
 
-<section class="card"><span class="tag working">Working · On-device</span>
+<section class="card sm-card"><span class="tag working">Working · On-device</span>
 <h2>Your rhythm</h2>
 <div class="stats">
 <div class="stat"><b id="streak">0</b>day streak</div>
@@ -55,34 +59,34 @@ button,.btn{display:inline-block;border:0;cursor:pointer;text-decoration:none;fo
 <div class="dots" id="weekDots" aria-label="Last 7 days"></div>
 <p class="small" style="text-align:center">Last 7 days, NZ local time. Stored only in this browser.</p></section>
 
-<section class="card" id="formCard"><span class="tag working">Working</span>
+<section class="card sm-card sm-card--teal" id="formCard"><span class="tag working">Working</span>
 <h2>How is your body, right now?</h2>
 <div class="chips" id="stateChips" role="group" aria-label="Current state"></div>
 <label for="intention">One intention for today <span class="small">(optional)</span></label>
 <textarea id="intention" placeholder="e.g. Move slowly. Finish one thing."></textarea>
 <label for="reflection">Reflection <span class="small">(optional)</span></label>
 <textarea id="reflection" placeholder="Anything your body is telling you…"></textarea>
-<div class="row">
+<div class="row sm-btn-row">
 <label class="toggle"><input type="checkbox" id="chimeToggle"> Completion chime</label>
 </div>
-<div class="row"><button id="reviewBtn" type="button">Review before saving</button>
+<div class="row sm-btn-row"><button class="sm-btn sm-btn--primary" id="reviewBtn" type="button">Review before saving</button>
 <p id="formStatus" class="small" role="status"></p></div>
 </section>
 
-<section class="card" id="reviewCard" hidden><span class="tag working">Working · Review step</span>
+<section class="card sm-card" id="reviewCard" hidden><span class="tag working">Working · Review step</span>
 <h2>Check this before it saves</h2>
 <div id="reviewBody"></div>
 <p class="small">Nothing has been saved yet. Confirm to store it on this device only.</p>
-<div class="row"><button id="confirmBtn" type="button">Confirm and save</button>
-<button id="backBtn" type="button" class="ghost">Go back and edit</button></div>
+<div class="row sm-btn-row"><button class="sm-btn sm-btn--primary" id="confirmBtn" type="button">Confirm and save</button>
+<button id="backBtn" type="button" class="ghost sm-btn sm-btn--ghost">Go back and edit</button></div>
 </section>
 
-<section class="card"><span class="tag working">Working · On-device history</span>
+<section class="card sm-card"><span class="tag working">Working · On-device history</span>
 <h2>History</h2>
 <div id="history"><p class="small">No check-ins yet. Your first one starts the streak.</p></div>
-<div class="row"><button id="exportBtn" type="button" class="ghost">Export JSON</button></div>
+<div class="row sm-btn-row"><button id="exportBtn" type="button" class="ghost sm-btn sm-btn--ghost">Export JSON</button></div>
 </section>
-<footer>Free is genuinely free · Footprint visible and editable · Cancelling always possible · Private data never sold</footer>
+<footer class="sm-footer">Free is genuinely free · Footprint visible and editable · Cancelling always possible · Private data never sold<nav class="sm-footer__links" aria-label="Footer" style="justify-content:center;margin-top:14px"><a href="/">Home</a><a href="/checkin.html">Check-in</a><a href="/toolkit.html">Toolkit</a><a href="/journey.html">Journey</a><a href="/about.html">About</a><a href="/terms.html">Terms</a></nav></footer>
 </main>
 <script>
 (function(){

@@ -93,15 +93,18 @@ footer a{text-decoration:none}
 footer a:hover{text-decoration:underline}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
+<!-- StarMaps13 polish: shared visual system; sm- classes are additive -->
+<link rel="stylesheet" href="/site.css">
+
 </head>
-<body>
+<body class="sm-page">
 <header class="wrap">
-  <div class="nav">
-    <a class="brand" href="/" aria-label="StarMaps13 home">
+  <div class="nav sm-nav">
+    <a class="brand sm-nav__brand" href="/" aria-label="StarMaps13 home">
       <span class="mark" aria-hidden="true">✦</span>
       <span>StarMaps13<small>Grounding · Stars · Story</small></span>
     </a>
-    <nav aria-label="Main">
+    <nav class="sm-nav__links" aria-label="Main">
       <a href="/">Home</a>
       <a href="/toolkit.html">Toolkit</a>
       <a href="/checkin.html">Check-in</a>
@@ -113,14 +116,14 @@ footer a:hover{text-decoration:underline}
 </header>
 
 <main class="wrap">
-  <p class="eyebrow">StarMaps13 · Plain-English terms</p>
-  <h1>Terms, <span class="gold">without the fine-print fog.</span></h1>
-  <p class="lede">This page explains, in ordinary words, what is free, what is only planned, and the trust rules that apply either way. If anything here is unclear, email us and ask — we would rather explain than hide behind wording.</p>
+  <p class="eyebrow sm-kicker">StarMaps13 · Plain-English terms</p>
+  <h1 class="sm-title">Terms, <span class="gold sm-accent">without the fine-print fog.</span></h1>
+  <p class="lede sm-lede">This page explains, in ordinary words, what is free, what is only planned, and the trust rules that apply either way. If anything here is unclear, email us and ask — we would rather explain than hide behind wording.</p>
   <p class="updated">Last updated: 29 December 2026</p>
 
-  <section class="card" aria-labelledby="short">
+  <section class="card sm-card" aria-labelledby="short">
     <h2 id="short">The short version</h2>
-    <ul>
+    <ul class="sm-list">
       <li><strong>Free is genuinely free.</strong> The free layer needs no account and no payment.</li>
       <li><strong>Paid offers are not on sale yet.</strong> Prices listed below are plans, not a shop.</li>
       <li><strong>Your footprint stays visible and editable,</strong> and you can delete it.</li>
@@ -130,11 +133,11 @@ footer a:hover{text-decoration:underline}
     </ul>
   </section>
 
-  <section class="card" aria-labelledby="free">
-    <span class="badge">Working</span>
+  <section class="card sm-card" aria-labelledby="free">
+    <span class="badge sm-badge">Working</span>
     <h2 id="free">1. The free layer</h2>
-    <p>The free layer of StarMaps13 — including the <a href="/toolkit.html">toolkit</a> and <a href="/checkin.html">check-in</a> — is free to use.</p>
-    <ul>
+    <p>The free layer of StarMaps13 — including the <a class="sm-link" href="/toolkit.html">toolkit</a> and <a class="sm-link" href="/checkin.html">check-in</a> — is free to use.</p>
+    <ul class="sm-list">
       <li><strong>No account.</strong> You do not need to sign up, log in, or give an email address to use it.</li>
       <li><strong>On-device by design.</strong> The free tools are designed to run on your device, so what you enter stays with you unless a tool clearly tells you otherwise before you use it.</li>
       <li><strong>No subscription starts.</strong> Using the free layer does not enrol you in anything paid, now or later.</li>
@@ -143,8 +146,8 @@ footer a:hover{text-decoration:underline}
     <p class="muted">We may change, pause, or retire free tools as StarMaps13 develops. If we do, the trust rules on this page still apply to anything you have shared with us.</p>
   </section>
 
-  <section class="card" aria-labelledby="planned">
-    <span class="badge planned">Planned · Not on sale yet</span>
+  <section class="card sm-card" aria-labelledby="planned">
+    <span class="badge planned sm-badge">Planned · Not on sale yet</span>
     <h2 id="planned">2. Planned paid offers</h2>
     <p>The following offers are <strong>planned only</strong>. They are <strong>not on sale yet</strong>: there is no checkout, no payment is being taken for them, and listing them here is not an offer you can accept today. Prices, names, and inclusions may change before launch.</p>
     <table>
@@ -163,11 +166,11 @@ footer a:hover{text-decoration:underline}
     <p>If you email us to express interest in a hand-made chapter, that email is <strong>an expression of interest only — it is not a purchase</strong>. No payment is taken, no contract is formed, and you are not committing to buy anything. If a chapter is ever offered to you, the price and terms will be stated plainly first, and nothing proceeds without your clear agreement.</p>
   </section>
 
-  <section class="card" aria-labelledby="when">
-    <span class="badge planned">When paid offers launch</span>
+  <section class="card sm-card" aria-labelledby="when">
+    <span class="badge planned sm-badge">When paid offers launch</span>
     <h2 id="when">3. When paid offers launch</h2>
     <p>These commitments will apply from the day any paid offer goes on sale, and the full terms for that offer will be shown before you pay:</p>
-    <ul>
+    <ul class="sm-list">
       <li><strong>Cancelling is always possible.</strong> You will always be able to cancel a subscription. We will not use lock-in tricks, hidden renewal traps, or make cancelling harder than signing up.</li>
       <li><strong>Refunds, stated honestly.</strong> Our detailed refund approach is <strong>to be confirmed at launch</strong> and will be published before any payment is taken. Until then, we make no refund promise beyond what New Zealand law already gives you — and nothing on this page limits those legal rights (see section 5).</li>
       <li><strong>Private data is never sold.</strong> Paying does not change this, and neither does not paying.</li>
@@ -176,18 +179,18 @@ footer a:hover{text-decoration:underline}
     </ul>
   </section>
 
-  <section class="card" aria-labelledby="data">
+  <section class="card sm-card" aria-labelledby="data">
     <h2 id="data">4. Your data and your footprint</h2>
-    <ul>
+    <ul class="sm-list">
       <li><strong>Visible and editable.</strong> If we hold a footprint or Digital Signature for you, you can see it and correct it.</li>
       <li><strong>Deletable.</strong> You can ask for it to be deleted, and we will delete it, apart from anything we are legally required to keep — in which case we will tell you what and why.</li>
       <li><strong>Never sold.</strong> Private data is never sold, rented, or traded.</li>
       <li><strong>Consent first.</strong> No source is read without your permission, and permission for one source is not permission for another.</li>
     </ul>
-    <p class="muted">To see, edit, or delete anything we hold about you, email <a href="mailto:hello@starmaps13.com">hello@starmaps13.com</a>.</p>
+    <p class="muted">To see, edit, or delete anything we hold about you, email <a class="sm-link" href="mailto:hello@starmaps13.com">hello@starmaps13.com</a>.</p>
   </section>
 
-  <section class="card" aria-labelledby="law">
+  <section class="card sm-card" aria-labelledby="law">
     <h2 id="law">5. New Zealand consumer law</h2>
     <p>StarMaps13 is offered from New Zealand, and New Zealand consumer law applies. <strong>Nothing in these terms limits, excludes, or changes your rights under the Consumer Guarantees Act 1993 or the Fair Trading Act 1986</strong>, or any other rights you have under New Zealand law that cannot lawfully be limited. If any part of these terms conflicted with those rights, your legal rights would prevail.</p>
     <div class="note">
@@ -197,21 +200,21 @@ footer a:hover{text-decoration:underline}
     <p>If these terms change in a way that matters — especially before paid offers launch — we will update the &ldquo;last updated&rdquo; date at the top of this page and describe the change plainly. Using the free layer after a change means you accept the updated terms for that use; it never creates a payment obligation.</p>
   </section>
 
-  <section class="card" aria-labelledby="contact">
+  <section class="card sm-card" aria-labelledby="contact">
     <h2 id="contact">Questions about these terms?</h2>
     <p>Ask us directly. Plain questions get plain answers.</p>
-    <div class="actions">
-      <a class="btn" href="mailto:hello@starmaps13.com">Email hello@starmaps13.com</a>
-      <a class="btn ghost" href="/">Home</a>
-      <a class="btn ghost" href="/about.html">About</a>
-      <a class="btn ghost" href="/journey.html">Journey</a>
+    <div class="actions sm-btn-row">
+      <a class="btn sm-btn sm-btn--primary" href="mailto:hello@starmaps13.com">Email hello@starmaps13.com</a>
+      <a class="btn ghost sm-btn sm-btn--ghost" href="/">Home</a>
+      <a class="btn ghost sm-btn sm-btn--ghost" href="/about.html">About</a>
+      <a class="btn ghost sm-btn sm-btn--ghost" href="/journey.html">Journey</a>
     </div>
   </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <nav aria-label="Footer">
+<footer class="sm-footer">
+  <div class="wrap sm-footer__inner">
+    <nav class="sm-footer__links" aria-label="Footer">
       <a href="/">Home</a>
       <a href="/about.html">About</a>
       <a href="/journey.html">Journey</a>

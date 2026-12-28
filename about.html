@@ -91,15 +91,18 @@ footer a{text-decoration:none}
 footer a:hover{text-decoration:underline}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
+<!-- StarMaps13 polish: shared visual system; sm- classes are additive -->
+<link rel="stylesheet" href="/site.css">
+
 </head>
-<body>
+<body class="sm-page">
 <header class="wrap">
-  <div class="nav">
-    <a class="brand" href="/" aria-label="StarMaps13 home">
+  <div class="nav sm-nav">
+    <a class="brand sm-nav__brand" href="/" aria-label="StarMaps13 home">
       <span class="mark" aria-hidden="true">✦</span>
       <span>StarMaps13<small>Grounding · Stars · Story</small></span>
     </a>
-    <nav aria-label="Main">
+    <nav class="sm-nav__links" aria-label="Main">
       <a href="/">Home</a>
       <a href="/toolkit.html">Toolkit</a>
       <a href="/checkin.html">Check-in</a>
@@ -111,50 +114,50 @@ footer a:hover{text-decoration:underline}
 </header>
 
 <main class="wrap">
-  <p class="eyebrow">About StarMaps13</p>
-  <h1>A quiet place to get your bearings, <span class="gold">then choose your next step.</span></h1>
-  <p class="lede">StarMaps13 is one brand with two doors. Behind the first door is a free grounding toolkit you can use straight away — no account, nothing to install. Behind the second is an opt-in Journey, built slowly and only with your permission. You never have to open the second door to use the first.</p>
+  <p class="eyebrow sm-kicker">About StarMaps13</p>
+  <h1 class="sm-title">A quiet place to get your bearings, <span class="gold sm-accent">then choose your next step.</span></h1>
+  <p class="lede sm-lede">StarMaps13 is one brand with two doors. Behind the first door is a free grounding toolkit you can use straight away — no account, nothing to install. Behind the second is an opt-in Journey, built slowly and only with your permission. You never have to open the second door to use the first.</p>
 
-  <div class="grid two">
-    <section class="card" aria-labelledby="door1">
-      <span class="badge">Door 1 · Working</span>
+  <div class="grid two sm-grid sm-grid--2">
+    <section class="card sm-card" aria-labelledby="door1">
+      <span class="badge sm-badge">Door 1 · Working</span>
       <h2 id="door1">The free layer</h2>
       <p class="muted">Free, no account, and designed to run on your device. Start where you are, take what helps, leave the rest.</p>
-      <ul>
-        <li><a href="/toolkit.html"><strong>Toolkit</strong></a> — small, practical grounding tools for a busy mind.</li>
-        <li><a href="/checkin.html"><strong>Check-in</strong></a> — a short pause to notice where you are right now.</li>
+      <ul class="sm-list">
+        <li><a class="sm-link" href="/toolkit.html"><strong>Toolkit</strong></a> — small, practical grounding tools for a busy mind.</li>
+        <li><a class="sm-link" href="/checkin.html"><strong>Check-in</strong></a> — a short pause to notice where you are right now.</li>
         <li><strong>Workstation</strong> — the wider AROHA workspace the toolkit grows out of, explored at your own pace.</li>
       </ul>
-      <div class="actions">
-        <a class="btn" href="/toolkit.html">Open the free toolkit</a>
-        <a class="btn ghost" href="/checkin.html">Try a check-in</a>
+      <div class="actions sm-btn-row">
+        <a class="btn sm-btn sm-btn--primary" href="/toolkit.html">Open the free toolkit</a>
+        <a class="btn ghost sm-btn sm-btn--ghost" href="/checkin.html">Try a check-in</a>
       </div>
     </section>
 
-    <section class="card" aria-labelledby="door2">
-      <span class="badge planned">Door 2 · Planned / opt-in</span>
+    <section class="card sm-card" aria-labelledby="door2">
+      <span class="badge planned sm-badge">Door 2 · Planned / opt-in</span>
       <h2 id="door2">The Journey</h2>
       <p class="muted">An opt-in, personalised path for people who want to go further. Nothing here happens by default, and nothing is read without your say-so.</p>
-      <ul>
+      <ul class="sm-list">
         <li><strong>Digital Signature</strong> — a picture of your digital footprint that <em>you</em> verify, built only from sources you give permission for.</li>
         <li><strong>Chapters</strong> — personalised steps that unfold from that signature, at a pace you control.</li>
         <li><strong>Progress you can see</strong> — levels and unlocks are planned as gentle markers, not pressure.</li>
       </ul>
-      <p class="muted">Paid offers are <strong>not on sale yet</strong>. See the <a href="/terms.html">terms</a> for what is planned and what is not.</p>
-      <div class="actions">
-        <a class="btn ghost" href="/journey.html">See the Journey</a>
+      <p class="muted">Paid offers are <strong>not on sale yet</strong>. See the <a class="sm-link" href="/terms.html">terms</a> for what is planned and what is not.</p>
+      <div class="actions sm-btn-row">
+        <a class="btn ghost sm-btn sm-btn--ghost" href="/journey.html">See the Journey</a>
       </div>
     </section>
   </div>
 
-  <section class="card" aria-labelledby="who">
+  <section class="card sm-card" aria-labelledby="who">
     <h2 id="who">Who it&rsquo;s for</h2>
     <p>Anyone who feels scattered by their screens and wants a calmer way to look at their own patterns — curious beginners, reflective makers, and people who like stars, systems, and story in the same place. You do not need to believe anything in particular, know any jargon, or sign up for anything to begin.</p>
     <p class="muted">If you only ever use the free layer, that is a complete way to use StarMaps13 — not a trial, and not a funnel.</p>
   </section>
 
-  <section class="card" aria-labelledby="trust">
-    <span class="badge">Our trust rules</span>
+  <section class="card sm-card" aria-labelledby="trust">
+    <span class="badge sm-badge">Our trust rules</span>
     <h2 id="trust">How we handle your trust</h2>
     <p class="muted">These rules apply across StarMaps13 and AROHA, free and paid alike.</p>
     <ul class="trust">
@@ -166,19 +169,19 @@ footer a:hover{text-decoration:underline}
     <p style="margin-top:1rem" class="muted">We also label things honestly: <strong>Working</strong> means you can use it now; <strong>Planned</strong> means it is an intention, not a promise with a date.</p>
   </section>
 
-  <section class="card" aria-labelledby="contact">
+  <section class="card sm-card" aria-labelledby="contact">
     <h2 id="contact">Say hello</h2>
     <p>Questions, ideas, or interest in a hand-made chapter? Write to us — a person reads it.</p>
-    <div class="actions">
-      <a class="btn" href="mailto:hello@starmaps13.com">Email hello@starmaps13.com</a>
-      <a class="btn ghost" href="/">Back to home</a>
+    <div class="actions sm-btn-row">
+      <a class="btn sm-btn sm-btn--primary" href="mailto:hello@starmaps13.com">Email hello@starmaps13.com</a>
+      <a class="btn ghost sm-btn sm-btn--ghost" href="/">Back to home</a>
     </div>
   </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <nav aria-label="Footer">
+<footer class="sm-footer">
+  <div class="wrap sm-footer__inner">
+    <nav class="sm-footer__links" aria-label="Footer">
       <a href="/">Home</a>
       <a href="/toolkit.html">Toolkit</a>
       <a href="/checkin.html">Check-in</a>

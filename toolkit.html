@@ -233,8 +233,12 @@
       linear-gradient(-45deg,transparent 46%,var(--gold-dim) 46%,var(--gold-dim) 54%,transparent 54%);
     background-size:14px 14px; background-repeat:repeat-x; background-position:center}
 </style>
+<!-- StarMaps13 polish: shared visual system; sm- classes are additive -->
+<link rel="stylesheet" href="/site.css">
+<style>/* Polish: keep the centred heading block centred under sm- classes */.kicker.sm-kicker{display:flex;justify-content:center}.lead.sm-lede,.lede.sm-lede{margin-inline:auto}</style>
+
 </head>
-<body>
+<body class="sm-page">
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="veil" aria-hidden="true"></div>
 
@@ -267,14 +271,14 @@
       </svg>
     </div>
 
-    <h1>Ground first.<br><span class="g">Map later.</span></h1>
-    <p class="lede">Four small tools for settling your body and seeing clearly — a breathing timer,
+    <h1 class="sm-title">Ground first.<br><span class="g sm-accent">Map later.</span></h1>
+    <p class="lede sm-lede">Four small tools for settling your body and seeing clearly — a breathing timer,
       tonight&rsquo;s moon, resonance tones, and a footprint check you control.
       <strong>Free, no account, and everything runs on your device.</strong></p>
 
-    <div class="cta-row">
-      <a class="btn primary" href="#breathe">Begin breathing</a>
-      <a class="btn" href="#moon">Tonight&rsquo;s moon</a>
+    <div class="cta-row sm-btn-row">
+      <a class="btn primary sm-btn sm-btn--primary" href="#breathe">Begin breathing</a>
+      <a class="btn sm-btn sm-btn--ghost" href="#moon">Tonight&rsquo;s moon</a>
     </div>
 
     <div class="trust" aria-label="Our trust rules">
@@ -295,7 +299,7 @@
 
   <!-- ================= BREATHE ================= -->
   <section id="breathe">
-    <div class="card">
+    <div class="card sm-card">
       <div class="kicker"><span class="num">01</span><span class="tag working">Working · on-device</span></div>
       <h2>Breathe &amp; ground</h2>
       <p class="sub">Follow the orb. Breathe in as it swells, out as it settles. Pick a rhythm that
@@ -310,9 +314,9 @@
           </div>
           <div class="phase-label" id="phaseLabel" aria-live="polite">Ready when you are</div>
           <div class="phase-count" id="phaseCount"></div>
-          <div class="controls center" style="margin-top:14px">
-            <button class="btn primary" id="breathToggle" type="button">Start</button>
-            <button class="btn" id="breathReset" type="button">Reset</button>
+          <div class="controls center sm-btn-row" style="margin-top:14px">
+            <button class="btn primary sm-btn sm-btn--primary" id="breathToggle" type="button">Start</button>
+            <button class="btn sm-btn sm-btn--ghost" id="breathReset" type="button">Reset</button>
           </div>
         </div>
 
@@ -342,7 +346,7 @@
           <div class="sense">
             <p>Head spinning? Anchor through the senses instead — one prompt at a time.</p>
             <p class="prompt" id="sensePrompt">5 things you can see.</p>
-            <button class="btn small" id="senseNext" type="button">Next sense</button>
+            <button class="btn small sm-btn sm-btn--ghost sm-btn--sm" id="senseNext" type="button">Next sense</button>
           </div>
         </div>
       </div>
@@ -351,7 +355,7 @@
 
   <!-- ================= MOON ================= -->
   <section id="moon">
-    <div class="card">
+    <div class="card sm-card">
       <div class="kicker">
         <span class="num">02</span>
         <span class="tag working">Working · calculated here</span>
@@ -390,7 +394,7 @@
 
   <!-- ================= TONES ================= -->
   <section id="tones">
-    <div class="card">
+    <div class="card sm-card">
       <div class="kicker">
         <span class="num">03</span>
         <span class="tag working">Working · Web Audio</span>
@@ -408,7 +412,7 @@
           <div class="vol">
             <label for="volume">Volume</label>
             <input type="range" id="volume" min="0" max="100" value="35" aria-label="Tone volume">
-            <button class="btn small" id="toneStop" type="button" disabled>Stop</button>
+            <button class="btn small sm-btn sm-btn--ghost sm-btn--sm" id="toneStop" type="button" disabled>Stop</button>
           </div>
         </div>
         <div>
@@ -423,7 +427,7 @@
 
   <!-- ================= FOOTPRINT ================= -->
   <section id="footprint">
-    <div class="card">
+    <div class="card sm-card">
       <div class="kicker"><span class="num">04</span><span class="tag working">Working · stays in this tab</span></div>
       <h2>Footprint check</h2>
       <p class="sub">A short, honest look at what the internet holds about you. Work through the list
@@ -436,15 +440,15 @@
       <form class="fp-add" id="fpAddForm">
         <input type="text" id="fpInput" maxlength="90" autocomplete="off"
                placeholder="Add your own check — e.g. old forum account" aria-label="Add your own footprint check">
-        <button class="btn" type="submit">Add check</button>
+        <button class="btn sm-btn sm-btn--ghost" type="submit">Add check</button>
       </form>
 
       <p class="fp-summary" id="fpSummary" aria-live="polite"></p>
 
-      <div class="controls" style="margin-top:16px">
-        <button class="btn small" id="fpDownload" type="button">Download my list (.txt)</button>
-        <button class="btn small" id="fpReset" type="button">Reset list</button>
-        <button class="btn small" id="fpClear" type="button">Clear everything</button>
+      <div class="controls sm-btn-row" style="margin-top:16px">
+        <button class="btn small sm-btn sm-btn--ghost sm-btn--sm" id="fpDownload" type="button">Download my list (.txt)</button>
+        <button class="btn small sm-btn sm-btn--ghost sm-btn--sm" id="fpReset" type="button">Reset list</button>
+        <button class="btn small sm-btn sm-btn--ghost sm-btn--sm" id="fpClear" type="button">Clear everything</button>
       </div>
       <p class="note">Downloading saves a plain-text copy to your device — yours to keep, edit, or delete.
         That is the whole model: <strong>your data, visible and editable, under your hand.</strong></p>
@@ -453,14 +457,14 @@
 
   <!-- ================= JOURNEY ================= -->
   <section id="journey">
-    <div class="card">
+    <div class="card sm-card">
       <div class="kicker"><span class="num">05</span><span class="tag planned">Planned · invitation, not a gate</span></div>
       <h2>Two layers, one brand</h2>
       <p class="sub">This toolkit is the free layer of StarMaps13, and it stays free. Beyond it sits an
         opt-in journey for people who want a personal map — offered, never required.</p>
 
       <div class="layers">
-        <div class="layer here">
+        <div class="layer here sm-card sm-card--gold">
           <h3>The free toolkit <span style="color:var(--teal);font-size:15px">· you are here</span></h3>
           <p>No account. No tracking. Tools that run entirely on your device.</p>
           <ul>
@@ -470,7 +474,7 @@
             <li>Footprint check you view and edit</li>
           </ul>
         </div>
-        <div class="layer">
+        <div class="layer sm-card sm-card--teal">
           <h3>The StarMaps13 journey</h3>
           <p>With your permission, a user-verified <em>Digital Signature</em> — built from what you
             choose to share, always visible and editable — opens personalised chapters with XP,
@@ -505,7 +509,7 @@
     <span><span class="tag planned">Planned</span>&nbsp; coming later, not sold here</span>
   </div>
 
-  <footer>
+  <footer class="sm-footer">
     <svg class="koru" viewBox="0 0 100 100" aria-hidden="true">
       <path d="M50 8 a42 42 0 1 1 -30 72 a30 30 0 1 0 21 -51 a19 19 0 1 1 -13 32"
             fill="none" stroke="#d9b45c" stroke-width="3" stroke-linecap="round"/>
@@ -513,7 +517,7 @@
     </svg>
     <p>StarMaps13 · starmaps13.com<br>
     Free is genuinely free. Your data stays yours.</p>
-  </footer>
+  <nav class="sm-footer__links" aria-label="Footer" style="justify-content:center;margin-top:14px"><a href="/">Home</a><a href="/checkin.html">Check-in</a><a href="/toolkit.html">Toolkit</a><a href="/journey.html">Journey</a><a href="/about.html">About</a><a href="/terms.html">Terms</a></nav></footer>
 </main>
 
 <script>
