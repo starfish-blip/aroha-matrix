@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Not found — StarMaps13</title><meta name="theme-color" content="#05070e"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="manifest" href="/manifest.webmanifest">
+<style>body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 20% 0%,rgba(214,182,106,.16),transparent 60%),radial-gradient(900px 500px at 85% 90%,rgba(94,234,212,.12),transparent 60%),#05070e;color:#eef2ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;padding:0 20px 64px}h1{font-size:clamp(32px,6vw,52px);font-weight:500;margin:48px 0 10px}.kicker{color:#d6b66a;letter-spacing:.28em;text-transform:uppercase;font-size:12px;margin-top:36px}p{color:#a6b0c8;max-width:560px;margin:0 auto 26px;line-height:1.6}.btn{display:inline-block;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:600;margin:4px}.gold{background:#d6b66a;color:#090b10}.ghost{border:1px solid rgba(255,255,255,.2);color:#eef2ff}</style></head>
+<body><!-- StarMaps13 shared nav (glue) -->
+<style>
+.sm-nav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:10px 14px;background:rgba(5,7,14,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(214,182,106,.28);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sm-nav a{color:#a6b0c8;text-decoration:none;font-size:14px;font-weight:600;padding:6px 8px;border-radius:8px;white-space:nowrap}
+.sm-nav a:hover{color:#eef2ff}
+.sm-nav a.sm-current{color:#05070e;background:#d6b66a}
+.sm-nav .sm-brand{color:#d6b66a;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin-right:6px}
+@media(max-width:560px){.sm-nav{gap:2px 8px;padding:8px}.sm-nav a{font-size:13px;padding:5px 6px}}
+</style>
+<nav class="sm-nav" aria-label="StarMaps13">
+<a class="sm-brand" href="/">StarMaps13</a>
+<a href="/">Home</a><a href="/toolkit.html">Toolkit</a><a href="/daily13.html">Daily 13</a><a href="/tonight13.html">Tonight's 13</a><a href="/soundlab.html">Sound Lab</a><a href="/checkin.html">Check-in</a><a href="/journey.html">Journey</a>
+</nav>
+<script>(function(){var p=location.pathname;if(p===''||p==='/index.html')p='/';document.querySelectorAll('.sm-nav a').forEach(function(a){if(a.getAttribute('href')===p){a.classList.add('sm-current');a.setAttribute('aria-current','page');}});})();</script>
+<div class="kicker">StarMaps13</div><h1>This node isn't lit.</h1>
+<p>That page doesn't exist — or it moved. Ground first: the free toolkit, today's ritual, and home are all one tap away.</p>
+<a class="btn gold" href="/toolkit.html">Open Free Toolkit</a><a class="btn ghost" href="/daily13.html">Daily 13</a><a class="btn ghost" href="/">Home</a>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
+</body></html>
