@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily 13 — StarMaps13</title>
+<meta name="description" content="A guided two-minute daily ritual: check in, breathe, see tonight's moon, sit with a tone, set an intention. Free, no account, on-device only.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StarMaps13">
+<meta property="og:title" content="Daily 13 — StarMaps13">
+<meta property="og:description" content="Check in, breathe, see tonight's moon, sit with a tone, set an intention. About two minutes. Free, no account, on-device.">
+<meta property="og:url" content="https://starmaps13.com/daily13.html">
+<meta property="og:image" content="https://starmaps13.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Daily 13 — StarMaps13">
+<meta name="twitter:description" content="A guided two-minute ritual under tonight's moon. Free, no account, on-device.">
+<meta name="twitter:image" content="https://starmaps13.com/og.png">
+<meta name="theme-color" content="#05070e">
+<style>
+:root{--bg:#05070e;--gold:#d6b66a;--gold-bright:#ecd29a;--teal:#5eead4;--text:#eef2ff;--muted:#a6b0c8;--border:rgba(214,182,106,.30);--card:rgba(16,21,34,.84);--radius:18px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 520px at 18% 0%,rgba(214,182,106,.16),transparent 60%),radial-gradient(850px 560px at 88% 18%,rgba(94,234,212,.13),transparent 60%),radial-gradient(1000px 700px at 50% 115%,rgba(56,89,199,.16),transparent 60%),var(--bg);background-attachment:fixed;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;overflow-x:hidden}
+a{color:var(--gold)}
+.wrap{max-width:680px;margin:0 auto;padding:26px 18px 56px}
+nav.top{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13.5px;margin-bottom:22px}
+nav.top a{color:var(--muted);text-decoration:none;padding:4px 2px}
+nav.top a:hover,nav.top a:focus-visible{color:var(--gold)}
+header{text-align:center}
+.kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+h1{margin:8px 0 4px;font-size:clamp(34px,8vw,50px);font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.sub{color:var(--gold);font-size:18px;margin:0 0 8px}
+.lead{color:var(--muted);max-width:540px;margin:0 auto 10px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.13em;text-transform:uppercase;border:1px solid var(--border);border-radius:999px;padding:3px 10px;color:var(--teal);margin:4px 2px}
+.tag.symbolic{color:var(--gold-bright)}
+/* 13-node progress ring */
+#ringWrap{position:relative;width:min(62vw,240px);aspect-ratio:1;margin:20px auto 4px}
+#ringSvg{position:absolute;inset:0;width:100%;height:100%}
+.pnode{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;border:2px solid rgba(214,182,106,.55);background:rgba(5,7,14,.9);color:var(--muted);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:background .35s,color .35s,box-shadow .35s,border-color .35s}
+.pnode.lit{background:var(--gold);border-color:var(--gold);color:#090b10;box-shadow:0 0 16px rgba(214,182,106,.75)}
+#ringCentre{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:58%}
+#ringCentre .big{font-size:30px;font-weight:650;color:var(--gold);line-height:1.05}
+#ringCentre .small{color:var(--muted);font-size:12.5px;margin-top:4px}
+#streakLine{text-align:center;color:var(--teal);min-height:1.4em;margin:6px 0 0;font-size:14.5px}
+/* Steps */
+.step{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px 20px;margin:18px 0;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.step[hidden]{display:none}
+.step .stepno{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--teal);margin:0 0 6px}
+.step h2{margin:0 0 8px;color:var(--gold);font-size:24px;line-height:1.25}
+.step h2:focus{outline:none}
+.step p{color:var(--muted);margin:0 0 12px}
+.step p strong{color:var(--text)}
+.note{font-size:13.5px;border-left:3px solid rgba(94,234,212,.5);padding:6px 0 6px 12px;margin:14px 0}
+.btn{display:inline-block;padding:13px 22px;border-radius:12px;border:1px solid transparent;font-weight:650;font-size:15.5px;cursor:pointer;text-decoration:none;margin:5px 4px;font-family:inherit;touch-action:manipulation;min-height:48px}
+.btn-primary{background:var(--gold);color:#090b10}
+.btn-teal{background:var(--teal);color:#061414}
+.btn-ghost{background:transparent;color:var(--text);border-color:rgba(255,255,255,.25)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.chip:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.actions{text-align:center;margin-top:16px}
+.skip{background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:14px;padding:10px;font-family:inherit}
+.skip:hover{color:var(--gold)}
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0 6px}
+.chip{padding:12px 20px;border-radius:999px;border:1.5px solid rgba(214,182,106,.5);background:rgba(5,7,14,.6);color:var(--text);font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;min-height:48px;touch-action:manipulation;transition:background .2s,color .2s,box-shadow .2s}
+.chip[aria-pressed="true"]{background:var(--gold);color:#090b10;box-shadow:0 0 18px rgba(214,182,106,.6)}
+.chip.teal[aria-pressed="true"]{background:var(--teal);color:#061414;box-shadow:0 0 18px rgba(94,234,212,.55)}
+/* Breath pacer */
+#breathStage{text-align:center;padding:8px 0 2px}
+#breathCircle{width:150px;height:150px;margin:14px auto;border-radius:50%;border:2px solid var(--teal);background:radial-gradient(circle at 50% 45%,rgba(94,234,212,.28),rgba(214,182,106,.10) 65%,transparent 72%);display:flex;align-items:center;justify-content:center;transform:scale(.72);will-change:transform}
+#breathWord{font-size:19px;font-weight:650;color:var(--text);padding:0 14px}
+#breathCount{color:var(--gold);font-weight:650;min-height:1.4em}
+.breathbar{height:6px;border-radius:99px;background:rgba(255,255,255,.10);overflow:hidden;max-width:340px;margin:10px auto 0}
+#breathFill{height:100%;width:0;background:linear-gradient(90deg,var(--teal),var(--gold))}
+/* Moon */
+#moonStage{text-align:center}
+#moonCanvas{width:168px;height:168px;max-width:60vw}
+.moonstats{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+.stat{border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 16px;min-width:104px;background:rgba(255,255,255,.04)}
+.stat .v{font-size:21px;font-weight:700;color:var(--gold)}
+.stat .k{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+/* Tone */
+#toneStatus{text-align:center;color:var(--teal);font-weight:600;min-height:1.5em}
+/* Intention */
+textarea{width:100%;min-height:96px;border-radius:14px;border:1.5px solid rgba(214,182,106,.45);background:rgba(5,7,14,.65);color:var(--text);font:inherit;font-size:17px;padding:14px;resize:vertical}
+textarea::placeholder{color:#77829c}
+.charcount{text-align:right;color:var(--muted);font-size:12.5px;margin-top:4px}
+label.check{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:14.5px;margin:14px 0;cursor:pointer}
+label.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--gold);flex:none}
+/* Completion */
+#cardCanvas{width:100%;max-width:420px;height:auto;display:block;margin:14px auto;border-radius:16px;border:1px solid var(--border)}
+#shareText{white-space:pre-wrap;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px;color:var(--text);font-size:14.5px;text-align:left}
+#copyMsg{color:var(--teal);font-weight:600}
+.summary{text-align:left;margin:0 0 6px;padding-left:20px;color:var(--muted)}
+.summary strong{color:var(--text)}
+footer{color:var(--muted);font-size:13px;margin-top:28px;text-align:center}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin:12px 0}
+footer nav a{text-decoration:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  #breathCircle{transform:none!important}
+}
+</style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#05070e">
+</head>
+<body>
+<!-- StarMaps13 shared nav (glue) -->
+<style>
+.sm-nav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:10px 14px;background:rgba(5,7,14,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(214,182,106,.28);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sm-nav a{color:#a6b0c8;text-decoration:none;font-size:14px;font-weight:600;padding:6px 8px;border-radius:8px;white-space:nowrap}
+.sm-nav a:hover{color:#eef2ff}
+.sm-nav a.sm-current{color:#05070e;background:#d6b66a}
+.sm-nav .sm-brand{color:#d6b66a;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin-right:6px}
+@media(max-width:560px){.sm-nav{gap:2px 8px;padding:8px}.sm-nav a{font-size:13px;padding:5px 6px}}
+</style>
+<nav class="sm-nav" aria-label="StarMaps13">
+<a class="sm-brand" href="/">StarMaps13</a>
+<a href="/">Home</a><a href="/toolkit.html">Toolkit</a><a href="/daily13.html">Daily 13</a><a href="/tonight13.html">Tonight's 13</a><a href="/soundlab.html">Sound Lab</a><a href="/checkin.html">Check-in</a><a href="/journey.html">Journey</a>
+</nav>
+<script>(function(){var p=location.pathname;if(p===''||p==='/index.html')p='/';document.querySelectorAll('.sm-nav a').forEach(function(a){if(a.getAttribute('href')===p){a.classList.add('sm-current');a.setAttribute('aria-current','page');}});})();</script>
+
+<main class="wrap">
+  <nav class="top" aria-label="StarMaps13">
+    <a href="/">Home</a><a href="/toolkit.html">Toolkit</a><a href="/checkin.html">Check-in</a><a href="/tonight13.html">Tonight's 13</a><a href="/journey.html">Journey</a><a href="/about.html">About</a><a href="/terms.html">Terms</a>
+  </nav>
+
+  <header>
+    <div class="kicker">AROHA × STARMAPS13</div>
+    <h1>Daily 13</h1>
+    <p class="sub">Ground first. Map later.</p>
+    <p class="lead">A guided ritual of about two minutes: arrive, breathe, meet tonight's moon, sit with a tone, set one intention. Five small steps, thirteen nodes.</p>
+    <div>
+      <span class="tag">Working · Interactive</span><span class="tag symbolic">Symbolic · Ritual framing</span><span class="tag">Free · No account</span><span class="tag">On-device only</span>
+    </div>
+  </header>
+
+  <div id="ringWrap" role="img" aria-label="Progress ring: 0 of 13 nodes lit">
+    <svg id="ringSvg" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(94,234,212,.30)" stroke-width=".7"/>
+      <circle cx="50" cy="50" r="31" fill="none" stroke="rgba(214,182,106,.22)" stroke-width=".6"/>
+    </svg>
+    <div id="ringCentre" aria-hidden="true">
+      <div class="big" id="ringBig">0 / 13</div>
+      <div class="small" id="ringSmall">Step 1 of 5 · Arrive</div>
+    </div>
+  </div>
+  <p id="streakLine" aria-live="polite"></p>
+  <p class="sr-only" id="liveRegion" aria-live="polite"></p>
+
+  <!-- STEP 1 · ARRIVE -->
+  <section class="step" id="step1" aria-labelledby="h1step">
+    <p class="stepno">Step 1 of 5 · Arrive</p>
+    <h2 id="h1step" tabindex="-1">How are you arriving?</h2>
+    <p>One word, honestly. No right answer, nothing is sent anywhere — <strong>Working:</strong> your word is held only in this page, on this device.</p>
+    <div class="chips" role="group" aria-label="Check-in word">
+      <button type="button" class="chip" data-word="Calm" aria-pressed="false">Calm</button>
+      <button type="button" class="chip" data-word="Focused" aria-pressed="false">Focused</button>
+      <button type="button" class="chip" data-word="Energised" aria-pressed="false">Energised</button>
+      <button type="button" class="chip" data-word="Tired" aria-pressed="false">Tired</button>
+      <button type="button" class="chip" data-word="Restless" aria-pressed="false">Restless</button>
+      <button type="button" class="chip" data-word="Low" aria-pressed="false">Low</button>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="toStep2" disabled>Continue to breathe</button><br>
+      <button type="button" class="skip" data-skip="1">Skip this step</button>
+    </div>
+  </section>
+
+  <!-- STEP 2 · BREATHE -->
+  <section class="step" id="step2" aria-labelledby="h2step" hidden>
+    <p class="stepno">Step 2 of 5 · Breathe</p>
+    <h2 id="h2step" tabindex="-1">Four slow breaths</h2>
+    <p>Follow the circle: it grows as you breathe in (4 counts) and settles as you breathe out (4 counts). <strong>Working:</strong> a simple visual pacer. <strong>Symbolic:</strong> the pause itself. Sit or stand however is comfortable; breathe normally if this pace doesn't suit you, and stop any time.</p>
+    <div id="breathStage">
+      <div id="breathCircle"><span id="breathWord">Ready when you are</span></div>
+      <div id="breathCount" aria-live="polite"></div>
+      <div class="breathbar" aria-hidden="true"><div id="breathFill"></div></div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-teal" id="breathBtn">Start breathing</button>
+      <button type="button" class="btn btn-primary" id="toStep3" hidden>Continue to the moon</button><br>
+      <button type="button" class="skip" data-skip="2">Skip breathing</button>
+      <button type="button" class="skip" data-back="2">Back</button>
+    </div>
+  </section>
+
+  <!-- STEP 3 · MOON -->
+  <section class="step" id="step3" aria-labelledby="h3step" hidden>
+    <p class="stepno">Step 3 of 5 · Tonight's moon</p>
+    <h2 id="h3step" tabindex="-1">Tonight's moon</h2>
+    <div id="moonStage">
+      <canvas id="moonCanvas" width="336" height="336" role="img" aria-label="Illustration of tonight's moon phase"></canvas>
+      <div class="moonstats">
+        <div class="stat"><div class="v" id="moonName">—</div><div class="k">Phase</div></div>
+        <div class="stat"><div class="v" id="moonIllum">—</div><div class="k">Lit</div></div>
+        <div class="stat"><div class="v" id="moonAge">—</div><div class="k">Age (days)</div></div>
+      </div>
+    </div>
+    <p id="moonLine"></p>
+    <p class="note"><strong>Working:</strong> phase, % lit and age are computed in your browser from the date — a close approximation, not an ephemeris. <strong>Symbolic:</strong> the Maramataka framing here is approximate only. Maramataka varies by iwi and rohe, and local knowledge of your own sky comes first.</p>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="toStep4">Continue to the tone</button><br>
+      <button type="button" class="skip" data-back="3">Back</button>
+    </div>
+  </section>
+
+  <!-- STEP 4 · TONE -->
+  <section class="step" id="step4" aria-labelledby="h4step" hidden>
+    <p class="stepno">Step 4 of 5 · Tone sit</p>
+    <h2 id="h4step" tabindex="-1">Sit with one tone</h2>
+    <p>Choose a tone and just listen for a little while — about 30 seconds, or stop sooner. Sound starts only when you tap play. <strong>Working:</strong> your device generates a pure sine tone. <strong>Symbolic:</strong> any meaning you find in 272&nbsp;Hz or 432&nbsp;Hz. This is listening, not treatment, and no health effect is claimed. Keep the volume gentle.</p>
+    <div class="chips" role="group" aria-label="Tone choice">
+      <button type="button" class="chip teal" data-freq="272" aria-pressed="true">272 Hz</button>
+      <button type="button" class="chip teal" data-freq="432" aria-pressed="false">432 Hz</button>
+    </div>
+    <p id="toneStatus" aria-live="polite">272 Hz selected — tap play when ready.</p>
+    <div class="actions">
+      <button type="button" class="btn btn-teal" id="toneBtn">▶ Play tone</button>
+      <button type="button" class="btn btn-primary" id="toStep5">Continue to intention</button><br>
+      <button type="button" class="skip" data-skip="4">Skip the tone</button>
+      <button type="button" class="skip" data-back="4">Back</button>
+    </div>
+  </section>
+
+  <!-- STEP 5 · INTENTION -->
+  <section class="step" id="step5" aria-labelledby="h5step" hidden>
+    <p class="stepno">Step 5 of 5 · Intention</p>
+    <h2 id="h5step" tabindex="-1">One intention</h2>
+    <p>Small and kind beats grand. For example: <em>“One thing at a time, then sky.”</em> <strong>Working:</strong> your words stay on this device and are not stored. They appear on your share card only if you keep the box below ticked and choose to share it.</p>
+    <label for="intention" class="sr-only">Your intention</label>
+    <textarea id="intention" maxlength="140" placeholder="Tonight / today, I will…" autocomplete="off"></textarea>
+    <div class="charcount"><span id="charCount">0</span> / 140</div>
+    <label class="check"><input type="checkbox" id="includeIntention" checked><span>Include my intention on the share card and share text (untick to keep it private)</span></label>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="completeBtn">Complete my Daily 13</button><br>
+      <button type="button" class="skip" data-back="5">Back</button>
+    </div>
+  </section>
+
+  <!-- COMPLETION -->
+  <section class="step" id="stepDone" aria-labelledby="hDone" hidden>
+    <p class="stepno">Complete · 13 / 13</p>
+    <h2 id="hDone" tabindex="-1">Your Daily 13 is done 🌙</h2>
+    <ul class="summary" id="summaryList"></ul>
+    <p id="doneStreak"></p>
+    <canvas id="cardCanvas" width="1080" height="1350" role="img" aria-label="Your Daily 13 share card"></canvas>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="downloadBtn">Download card (PNG)</button>
+      <button type="button" class="btn btn-teal" id="shareBtn">Share</button>
+      <button type="button" class="btn btn-ghost" id="copyBtn">Copy share text</button>
+      <div id="copyMsg" role="status"></div>
+    </div>
+    <h3 style="color:var(--gold);margin:20px 0 8px">Share text</h3>
+    <div id="shareText"></div>
+    <p style="margin-top:16px">Keep going, free: <a href="/toolkit.html">Free toolkit</a> · <a href="/checkin.html">30-second check-in</a> · <a href="/tonight13.html">Tonight's 13</a> · <a href="/journey.html">The Journey</a></p>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" id="restartBtn">Restart Daily 13</button>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong>Working</strong> = it really does the thing (pacer, moon maths, tone, streak). <strong>Symbolic</strong> = framing and meaning, offered honestly as such. Moon phase is a client-side approximation; Maramataka framing is symbolic and approximate and varies by iwi and rohe. No medical claims. No account, no personal information collected: your word and intention never leave this device, and only your Daily 13 dates (for the streak) are kept in this browser's local storage.</p>
+    <nav aria-label="Footer">
+      <a href="/">Home</a><a href="/toolkit.html">Toolkit</a><a href="/checkin.html">Check-in</a><a href="/tonight13.html">Tonight's 13</a><a href="/journey.html">Journey</a><a href="/about.html">About &amp; contact</a><a href="/terms.html">Terms &amp; cancellation</a>
+    </nav>
+    <p>StarMaps13 · Ground first. Map later.</p>
+  </footer>
+</main>
+
+<script>
+(function(){
+"use strict";
+var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function $(id){return document.getElementById(id);}
+var state={word:"",breaths:0,breathDone:false,freq:272,toneSat:false,intention:"",completed:false,shareString:"",moon:null,streak:0,total:0};
+
+/* ---------- 13-node progress ring ---------- */
+var ringWrap=$("ringWrap"),pnodes=[],litCount=0;
+for(var i=0;i<13;i++){
+  var a=(Math.PI*2*i/13)-Math.PI/2;
+  var d=document.createElement("div");
+  d.className="pnode";d.textContent=String(i+1);d.setAttribute("aria-hidden","true");
+  d.style.left=(50+42*Math.cos(a))+"%";d.style.top=(50+42*Math.sin(a))+"%";
+  ringWrap.appendChild(d);pnodes.push(d);
+}
+var STEP_LABELS={1:"Step 1 of 5 · Arrive",2:"Step 2 of 5 · Breathe",3:"Step 3 of 5 · Moon",4:"Step 4 of 5 · Tone",5:"Step 5 of 5 · Intention",6:"Complete"};
+function setLit(n){
+  litCount=Math.max(0,Math.min(13,n));
+  pnodes.forEach(function(el,idx){el.classList.toggle("lit",idx<litCount);});
+  $("ringBig").textContent=litCount+" / 13";
+  ringWrap.setAttribute("aria-label","Progress ring: "+litCount+" of 13 nodes lit");
+}
+function announce(msg){$("liveRegion").textContent=msg;}
+
+/* ---------- Step navigation ---------- */
+var currentStep=1;
+function showStep(n){
+  [1,2,3,4,5].forEach(function(s){$("step"+s).hidden=(s!==n);});
+  $("stepDone").hidden=(n!==6);
+  currentStep=n;
+  $("ringSmall").textContent=STEP_LABELS[n];
+  var heads={1:"h1step",2:"h2step",3:"h3step",4:"h4step",5:"h5step",6:"hDone"};
+  var h=$(heads[n]);if(h)h.focus({preventScroll:true});
+  var sec=n===6?$("stepDone"):$("step"+n);
+  sec.scrollIntoView({behavior:reduced?"auto":"smooth",block:"start"});
+}
+document.querySelectorAll("[data-back]").forEach(function(b){
+  b.addEventListener("click",function(){stopBreath();stopTone();showStep(parseInt(b.getAttribute("data-back"),10)-1);});
+});
+document.querySelectorAll("[data-skip]").forEach(function(b){
+  b.addEventListener("click",function(){
+    var s=parseInt(b.getAttribute("data-skip"),10);
+    if(s===1){state.word="";setLit(Math.max(litCount,3));showStep(2);}
+    else if(s===2){stopBreath();setLit(Math.max(litCount,7));showStep(3);}
+    else if(s===4){stopTone();setLit(Math.max(litCount,11));showStep(5);}
+  });
+});
+
+/* ---------- Step 1 · check-in word ---------- */
+document.querySelectorAll("[data-word]").forEach(function(chip){
+  chip.addEventListener("click",function(){
+    document.querySelectorAll("[data-word]").forEach(function(c){c.setAttribute("aria-pressed","false");});
+    chip.setAttribute("aria-pressed","true");
+    state.word=chip.getAttribute("data-word");
+    $("toStep2").disabled=false;
+    setLit(Math.max(litCount,2));
+    announce("Arriving "+state.word.toLowerCase()+".");
+  });
+});
+$("toStep2").addEventListener("click",function(){setLit(Math.max(litCount,3));showStep(2);});
+
+/* ---------- Step 2 · breath pacer (4 cycles, 4s in / 4s out) ---------- */
+var breathTimer=null,breathStart=0,breathRunning=false;
+var IN_MS=4000,OUT_MS=4000,CYCLES=4,TOTAL_MS=(IN_MS+OUT_MS)*CYCLES;
+function breathFrame(now){
+  if(!breathRunning)return;
+  var elapsed=now-breathStart;
+  if(elapsed>=TOTAL_MS){finishBreath();return;}
+  var cycle=Math.floor(elapsed/(IN_MS+OUT_MS)); /* 0..3 */
+  var inCycle=elapsed%(IN_MS+OUT_MS);
+  var breathingIn=inCycle<IN_MS;
+  var phaseT=breathingIn?inCycle/IN_MS:(inCycle-IN_MS)/OUT_MS;
+  var eased=0.5-0.5*Math.cos(Math.PI*phaseT); /* smooth in/out */
+  var scale=breathingIn?0.72+0.38*eased:1.10-0.38*eased;
+  if(!reduced)$("breathCircle").style.transform="scale("+scale.toFixed(3)+")";
+  $("breathWord").textContent=breathingIn?"Breathe in":"Breathe out";
+  var done=cycle+(breathingIn?0:0);
+  state.breaths=cycle+1;
+  $("breathCount").textContent="Breath "+(cycle+1)+" of "+CYCLES+(breathingIn?" · in":" · out");
+  $("breathFill").style.width=(elapsed/TOTAL_MS*100).toFixed(1)+"%";
+  setLit(Math.max(litCount,3+done+(elapsed>0?1:0)>7?7:3+cycle+1));
+  breathTimer=requestAnimationFrame(breathFrame);
+}
+function startBreath(){
+  breathRunning=true;state.breathDone=false;
+  breathStart=performance.now();
+  $("breathBtn").textContent="Stop";
+  $("toStep3").hidden=true;
+  breathTimer=requestAnimationFrame(breathFrame);
+}
+function stopBreath(){
+  if(breathTimer)cancelAnimationFrame(breathTimer);
+  breathTimer=null;breathRunning=false;
+  var btn=$("breathBtn");if(btn&&!state.breathDone)btn.textContent="Start breathing";
+}
+function finishBreath(){
+  stopBreath();state.breathDone=true;state.breaths=CYCLES;
+  $("breathWord").textContent="Done. Notice how you feel.";
+  $("breathCount").textContent="4 of 4 breaths complete";
+  $("breathFill").style.width="100%";
+  if(!reduced)$("breathCircle").style.transform="scale(0.85)";
+  $("breathBtn").textContent="Breathe again";
+  $("toStep3").hidden=false;
+  setLit(Math.max(litCount,7));
+  announce("Breathing complete. Four breaths.");
+}
+$("breathBtn").addEventListener("click",function(){
+  if(breathRunning){stopBreath();$("breathWord").textContent="Paused — start again whenever.";$("breathCount").textContent="";}
+  else startBreath();
+});
+$("toStep3").addEventListener("click",function(){stopBreath();setLit(Math.max(litCount,7));showStep(3);});
+
+/* ---------- Step 3 · moon (client-side approximation) ---------- */
+function moonFor(date){
+  var synodic=29.53058867,known=Date.UTC(2000,0,6,18,14); /* known new moon */
+  var age=((date.getTime()-known)/86400000)%synodic;if(age<0)age+=synodic;
+  var illum=Math.round((1-Math.cos(2*Math.PI*age/synodic))/2*100);
+  var names=[[1.8,"New moon"],[5.5,"Waxing crescent"],[9.2,"First quarter"],[12.9,"Waxing gibbous"],[16.6,"Full moon"],[20.3,"Waning gibbous"],[24.0,"Last quarter"],[27.7,"Waning crescent"],[29.6,"New moon"]];
+  var name="New moon";
+  for(var j=0;j<names.length;j++){if(age<=names[j][0]){name=names[j][1];break;}}
+  var mara;
+  if(illum>=92)mara="near Rakaunui, the full-moon time";
+  else if(illum<=8)mara="near Whiro, the new-moon time";
+  else if(age<synodic/2)mara="in the waxing part of the cycle, growing toward Rakaunui";
+  else mara="in the waning part of the cycle, easing toward Whiro";
+  return{age:age,illum:illum,name:name,mara:mara,waxing:age<synodic/2};
+}
+function drawMoon(ctx,cx,cy,r,m){
+  /* Dark disc */
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.fillStyle="#1a2138";ctx.fill();
+  ctx.strokeStyle="rgba(214,182,106,.55)";ctx.lineWidth=Math.max(2,r*0.02);ctx.stroke();
+  /* Lit portion: semicircle on the lit side + terminator ellipse.
+     Southern hemisphere view: waxing moon is lit from the left. */
+  var k=Math.cos(2*Math.PI*m.age/29.53058867); /* 1 at new, -1 at full */
+  var litLeft=m.waxing;
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,Math.PI/2,Math.PI*1.5,!litLeft); /* outer lit limb */
+  ctx.ellipse(cx,cy,Math.abs(k)*r,r,0,Math.PI*1.5,Math.PI/2,(k>0)===litLeft);
+  ctx.closePath();
+  var g=ctx.createRadialGradient(cx-r*0.3,cy-r*0.3,r*0.1,cx,cy,r*1.15);
+  g.addColorStop(0,"#f7ead0");g.addColorStop(0.7,"#e8d5a8");g.addColorStop(1,"#c9ab6d");
+  ctx.fillStyle=g;ctx.fill();
+  ctx.restore();
+}
+function renderMoon(){
+  var m=moonFor(new Date());state.moon=m;
+  $("moonName").textContent=m.name;
+  $("moonIllum").textContent=m.illum+"%";
+  $("moonAge").textContent=m.age.toFixed(1);
+  $("moonLine").innerHTML="Tonight over Aotearoa: <strong>"+m.name+"</strong>, about <strong>"+m.illum+"% lit</strong>, moon age about <strong>"+m.age.toFixed(1)+" days</strong>. In Maramataka framing (symbolic, approximate), tonight sits <strong>"+m.mara+"</strong>. If you can, step outside later and look up — the real sky is the point.";
+  var c=$("moonCanvas"),ctx=c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+  /* soft glow */
+  var glow=ctx.createRadialGradient(168,168,40,168,168,168);
+  glow.addColorStop(0,"rgba(214,182,106,.28)");glow.addColorStop(1,"rgba(214,182,106,0)");
+  ctx.fillStyle=glow;ctx.fillRect(0,0,c.width,c.height);
+  drawMoon(ctx,168,168,118,m);
+  return m;
+}
+renderMoon();
+$("toStep4").addEventListener("click",function(){renderMoon();setLit(Math.max(litCount,9));showStep(4);});
+
+/* ---------- Step 4 · tone sit (Web Audio, sound only after tap) ---------- */
+var audio=null,osc=null,gainNode=null,toneTimeout=null,toneTick=null,toneEndsAt=0;
+function ensureAudio(){
+  if(!audio){var AC=window.AudioContext||window.webkitAudioContext;if(AC)audio=new AC();}
+  if(audio&&audio.state==="suspended")audio.resume();
+  return audio;
+}
+document.querySelectorAll("[data-freq]").forEach(function(chip){
+  chip.addEventListener("click",function(){
+    document.querySelectorAll("[data-freq]").forEach(function(c){c.setAttribute("aria-pressed","false");});
+    chip.setAttribute("aria-pressed","true");
+    state.freq=parseInt(chip.getAttribute("data-freq"),10);
+    if(osc&&audio)osc.frequency.setTargetAtTime(state.freq,audio.currentTime,0.05);
+    else $("toneStatus").textContent=state.freq+" Hz selected — tap play when ready.";
+  });
+});
+function startTone(){
+  if(!ensureAudio()){$("toneStatus").textContent="Audio isn't available in this browser — sit in the quiet instead, that counts too.";return;}
+  stopTone(true);
+  var t=audio.currentTime;
+  osc=audio.createOscillator();gainNode=audio.createGain();
+  osc.type="sine";osc.frequency.value=state.freq;
+  gainNode.gain.setValueAtTime(0.0001,t);
+  gainNode.gain.exponentialRampToValueAtTime(0.09,t+1.2);
+  osc.connect(gainNode);gainNode.connect(audio.destination);
+  osc.start(t);
+  state.toneSat=true;
+  $("toneBtn").textContent="■ Stop tone";
+  toneEndsAt=Date.now()+30000;
+  var tick=function(){
+    var left=Math.max(0,Math.ceil((toneEndsAt-Date.now())/1000));
+    $("toneStatus").textContent="♪ "+state.freq+" Hz playing · stops in "+left+"s, or tap stop.";
+  };
+  tick();toneTick=setInterval(tick,500);
+  toneTimeout=setTimeout(function(){stopTone();$("toneStatus").textContent="Tone complete. Notice the quiet after it.";setLit(Math.max(litCount,11));announce("Tone complete.");},30000);
+  setLit(Math.max(litCount,10));
+}
+function stopTone(silent){
+  if(toneTimeout){clearTimeout(toneTimeout);toneTimeout=null;}
+  if(toneTick){clearInterval(toneTick);toneTick=null;}
+  if(osc&&audio){
+    var t=audio.currentTime,o=osc,g=gainNode;
+    try{g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0.0001,t,0.25);o.stop(t+1);}catch(e){}
+    osc=null;gainNode=null;
+  }
+  var btn=$("toneBtn");if(btn)btn.textContent="▶ Play tone";
+  if(!silent&&state.toneSat)$("toneStatus").textContent="Tone stopped. Sit a moment in the quiet if you like.";
+}
+$("toneBtn").addEventListener("click",function(){if(osc)stopTone();else startTone();});
+$("toStep5").addEventListener("click",function(){stopTone(true);setLit(Math.max(litCount,11));showStep(5);});
+document.addEventListener("visibilitychange",function(){if(document.hidden){stopTone(true);stopBreath();}});
+
+/* ---------- Step 5 · intention ---------- */
+$("intention").addEventListener("input",function(){
+  $("charCount").textContent=String($("intention").value.length);
+  if($("intention").value.trim().length>0)setLit(Math.max(litCount,12));
+});
+
+/* ---------- Streak (NZ days, localStorage only) ---------- */
+var STORE_KEY="starmaps13-daily13-v1";
+function nzDay(d){return new Intl.DateTimeFormat("en-CA",{timeZone:"Pacific/Auckland",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);}
+function loadDays(){
+  try{var data=JSON.parse(localStorage.getItem(STORE_KEY)||'{"days":[]}');return Array.isArray(data.days)?data.days:[];}
+  catch(e){return[];}
+}
+function streakFrom(days){
+  var set={};days.forEach(function(d){set[d]=true;});
+  var s=0,cur=new Date();
+  if(!set[nzDay(cur)])cur=new Date(cur.getTime()-86400000); /* streak still alive if done yesterday */
+  while(set[nzDay(cur)]){s++;cur=new Date(cur.getTime()-86400000);}
+  return s;
+}
+function recordToday(){
+  var days=loadDays(),today=nzDay(new Date());
+  if(days.indexOf(today)===-1)days.push(today);
+  days=days.slice(-400);
+  try{localStorage.setItem(STORE_KEY,JSON.stringify({days:days}));}catch(e){}
+  return{streak:streakFrom(days),total:days.length};
+}
+(function showExistingStreak(){
+  var days=loadDays();
+  if(days.length){
+    var s=streakFrom(days);
+    $("streakLine").textContent="🌙 "+s+"-day Daily 13 streak · "+days.length+" day"+(days.length===1?"":"s")+" total (on this device)";
+  }
+})();
+
+/* ---------- Completion ---------- */
+function nzDateLabel(){
+  return new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
+}
+function wrapText(ctx,text,x,y,maxWidth,lineHeight,maxLines){
+  var words=text.split(/\s+/),line="",lines=[];
+  for(var w=0;w<words.length;w++){
+    var test=line?line+" "+words[w]:words[w];
+    if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=words[w];}
+    else line=test;
+  }
+  if(line)lines.push(line);
+  lines=lines.slice(0,maxLines);
+  lines.forEach(function(l,idx){ctx.fillText(l,x,y+idx*lineHeight);});
+  return y+lines.length*lineHeight;
+}
+function drawCard(includeIntention){
+  var c=$("cardCanvas"),ctx=c.getContext("2d"),W=c.width,H=c.height,m=state.moon;
+  /* Aurora background */
+  ctx.fillStyle="#05070e";ctx.fillRect(0,0,W,H);
+  var g1=ctx.createRadialGradient(W*0.18,0,60,W*0.18,0,W*0.95);
+  g1.addColorStop(0,"rgba(214,182,106,.30)");g1.addColorStop(1,"rgba(214,182,106,0)");
+  ctx.fillStyle=g1;ctx.fillRect(0,0,W,H);
+  var g2=ctx.createRadialGradient(W*0.9,H*0.55,60,W*0.9,H*0.55,W*0.95);
+  g2.addColorStop(0,"rgba(94,234,212,.24)");g2.addColorStop(1,"rgba(94,234,212,0)");
+  ctx.fillStyle=g2;ctx.fillRect(0,0,W,H);
+  var g3=ctx.createRadialGradient(W*0.5,H*1.1,60,W*0.5,H*1.1,W);
+  g3.addColorStop(0,"rgba(56,89,199,.28)");g3.addColorStop(1,"rgba(56,89,199,0)");
+  ctx.fillStyle=g3;ctx.fillRect(0,0,W,H);
+  /* Stars (deterministic) */
+  var seed=13;
+  function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
+  ctx.fillStyle="rgba(238,242,255,.8)";
+  for(var s=0;s<130;s++){var sx=rnd()*W,sy=rnd()*H,sr=rnd()*2.1+0.5;ctx.globalAlpha=0.25+rnd()*0.65;ctx.beginPath();ctx.arc(sx,sy,sr,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+  /* Gold frame */
+  ctx.strokeStyle="rgba(214,182,106,.65)";ctx.lineWidth=4;
+  ctx.strokeRect(36,36,W-72,H-72);
+  ctx.textAlign="center";
+  ctx.fillStyle="#d6b66a";ctx.font="600 34px system-ui, sans-serif";
+  ctx.fillText("A R O H A  ×  S T A R M A P S 1 3",W/2,128);
+  ctx.fillStyle="#eef2ff";ctx.font="600 96px system-ui, sans-serif";
+  ctx.fillText("Daily 13",W/2,238);
+  ctx.fillStyle="#a6b0c8";ctx.font="38px system-ui, sans-serif";
+  ctx.fillText(nzDateLabel(),W/2,302);
+  /* 13-node ring, all lit */
+  var cx=W/2,cy=545,R=168;
+  ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);
+  ctx.strokeStyle="rgba(94,234,212,.4)";ctx.lineWidth=3;ctx.stroke();
+  drawMoon(ctx,cx,cy,104,m);
+  for(var n=0;n<13;n++){
+    var ang=(Math.PI*2*n/13)-Math.PI/2;
+    var nx=cx+R*Math.cos(ang),ny=cy+R*Math.sin(ang);
+    ctx.beginPath();ctx.arc(nx,ny,27,0,Math.PI*2);
+    ctx.fillStyle="#d6b66a";ctx.shadowColor="rgba(214,182,106,.8)";ctx.shadowBlur=24;ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.fillStyle="#090b10";ctx.font="700 26px system-ui, sans-serif";
+    ctx.fillText(String(n+1),nx,ny+9);
+  }
+  var y=820;
+  ctx.fillStyle="#eef2ff";ctx.font="600 46px system-ui, sans-serif";
+  var arrived=state.word?("Arrived "+state.word.toLowerCase()):"Arrived as I was";
+  ctx.fillText(arrived+" · "+state.freq+" Hz",W/2,y);y+=66;
+  ctx.fillStyle="#5eead4";ctx.font="42px system-ui, sans-serif";
+  ctx.fillText(m.name+" · "+m.illum+"% lit",W/2,y);y+=62;
+  ctx.fillStyle="#a6b0c8";ctx.font="36px system-ui, sans-serif";
+  ctx.fillText(state.streak+"-day streak · "+state.total+" Daily 13"+(state.total===1?"":"s")+" total",W/2,y);y+=78;
+  if(includeIntention&&state.intention){
+    ctx.fillStyle="#ecd29a";ctx.font="italic 44px Georgia, serif";
+    y=wrapText(ctx,"“"+state.intention+"”",W/2,y,W-220,58,3)+26;
+  }
+  ctx.fillStyle="#d6b66a";ctx.font="600 40px system-ui, sans-serif";
+  ctx.fillText("Ground first. Map later.",W/2,H-150);
+  ctx.fillStyle="#a6b0c8";ctx.font="34px system-ui, sans-serif";
+  ctx.fillText("starmaps13.com/daily13.html",W/2,H-96);
+}
+function buildShareText(includeIntention){
+  var m=state.moon,lines=[];
+  lines.push("🌙 Daily 13 complete — "+nzDateLabel());
+  lines.push((state.word?("Arrived "+state.word.toLowerCase()):"Arrived as I was")+" · breathed · sat with "+state.freq+" Hz");
+  lines.push(m.name+", "+m.illum+"% lit over Aotearoa ("+m.mara+").");
+  if(includeIntention&&state.intention)lines.push("Intention: “"+state.intention+"”");
+  lines.push(state.streak+"-day streak · "+state.total+" Daily 13"+(state.total===1?"":"s")+" total.");
+  lines.push("Ground first. Map later. Try it free, no account: https://starmaps13.com/daily13.html");
+  return lines.join("\n");
+}
+function refreshShare(){
+  var include=$("includeIntention").checked;
+  drawCard(include);
+  state.shareString=buildShareText(include);
+  $("shareText").textContent=state.shareString;
+}
+$("completeBtn").addEventListener("click",function(){
+  stopTone(true);stopBreath();
+  state.intention=$("intention").value.trim();
+  if(!state.moon)renderMoon();
+  if(!state.completed){
+    var rec=recordToday();
+    state.streak=rec.streak;state.total=rec.total;
+    state.completed=true;
+  }
+  setLit(13);
+  var items=[];
+  items.push("<li>Arrived: <strong>"+(state.word||"as you were")+"</strong></li>");
+  items.push("<li>Breaths: <strong>"+(state.breathDone?"4 slow breaths":(state.breaths>0?state.breaths+" started":"skipped — fine"))+"</strong></li>");
+  items.push("<li>Moon: <strong>"+state.moon.name+", "+state.moon.illum+"% lit</strong> ("+state.moon.mara+")</li>");
+  items.push("<li>Tone: <strong>"+state.freq+" Hz"+(state.toneSat?"":" (chosen, not played)")+"</strong></li>");
+  if(state.intention)items.push("<li>Intention: <strong>“"+state.intention.replace(/</g,"&lt;")+"”</strong></li>");
+  $("summaryList").innerHTML=items.join("");
+  $("doneStreak").innerHTML="🔥 <strong>"+state.streak+"-day streak</strong> · "+state.total+" Daily 13"+(state.total===1?"":"s")+" total, counted by NZ day and stored only on this device.";
+  $("streakLine").textContent="🌙 "+state.streak+"-day Daily 13 streak · "+state.total+" day"+(state.total===1?"":"s")+" total (on this device)";
+  refreshShare();
+  showStep(6);
+  announce("Daily 13 complete. "+state.streak+" day streak.");
+});
+$("includeIntention").addEventListener("change",function(){if(state.completed)refreshShare();});
+
+/* Download PNG */
+$("downloadBtn").addEventListener("click",function(){
+  var c=$("cardCanvas");
+  var done=function(blob){
+    if(!blob){$("copyMsg").textContent="Couldn't make the image here — screenshot the card instead.";return;}
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a");
+    a.href=url;a.download="daily13-"+nzDay(new Date())+".png";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+    $("copyMsg").textContent="Card downloaded 🌙";
+  };
+  if(c.toBlob)c.toBlob(done,"image/png");
+  else done(null);
+});
+/* Share: image file if supported, else text, else copy */
+$("shareBtn").addEventListener("click",function(){
+  var msg=$("copyMsg");
+  function copyFallback(){
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(state.shareString).then(
+        function(){msg.textContent="Share text copied — paste it anywhere 🌙";},
+        function(){msg.textContent="Copy the share text below manually.";});
+    }else msg.textContent="Copy the share text below manually.";
+  }
+  var c=$("cardCanvas");
+  if(navigator.share&&c.toBlob){
+    c.toBlob(function(blob){
+      if(blob&&navigator.canShare){
+        var file=new File([blob],"daily13-"+nzDay(new Date())+".png",{type:"image/png"});
+        if(navigator.canShare({files:[file]})){
+          navigator.share({title:"Daily 13 — StarMaps13",text:state.shareString,files:[file]}).catch(function(){});
+          return;
+        }
+      }
+      navigator.share({title:"Daily 13 — StarMaps13",text:state.shareString,url:"https://starmaps13.com/daily13.html"}).catch(function(){});
+    },"image/png");
+  }else copyFallback();
+});
+$("copyBtn").addEventListener("click",function(){
+  var msg=$("copyMsg");
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(state.shareString).then(
+      function(){msg.textContent="Copied — paste it in the comments 🌙";},
+      function(){msg.textContent="Copy the share text below manually.";});
+  }else msg.textContent="Copy the share text below manually.";
+});
+
+/* Restart (streak for today stays counted once) */
+$("restartBtn").addEventListener("click",function(){
+  stopTone(true);stopBreath();
+  state={word:"",breaths:0,breathDone:false,freq:272,toneSat:false,intention:"",completed:false,shareString:"",moon:state.moon,streak:state.streak,total:state.total};
+  document.querySelectorAll("[data-word]").forEach(function(c){c.setAttribute("aria-pressed","false");});
+  document.querySelectorAll("[data-freq]").forEach(function(c){c.setAttribute("aria-pressed",c.getAttribute("data-freq")==="272"?"true":"false");});
+  $("toStep2").disabled=true;
+  $("intention").value="";$("charCount").textContent="0";
+  $("breathWord").textContent="Ready when you are";$("breathCount").textContent="";
+  $("breathFill").style.width="0";$("breathBtn").textContent="Start breathing";$("toStep3").hidden=true;
+  if(!reduced)$("breathCircle").style.transform="scale(0.72)";
+  $("toneStatus").textContent="272 Hz selected — tap play when ready.";
+  $("copyMsg").textContent="";
+  renderMoon();
+  setLit(0);
+  showStep(1);
+});
+
+setLit(0);
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+</body>
+</html>

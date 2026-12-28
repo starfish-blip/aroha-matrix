@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sound Lab — StarMaps13</title>
+<meta name="description" content="Play a 13-note tone board including 272 Hz and 432 Hz, connect a MIDI keyboard, and watch a live Chladni pattern form. Free, no account, on-device.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StarMaps13">
+<meta property="og:title" content="Sound Lab — StarMaps13">
+<meta property="og:description" content="Play 13 tones including 272 Hz and 432 Hz, connect MIDI, and watch a Chladni pattern form. Free, no account, on-device.">
+<meta property="og:url" content="https://starmaps13.com/soundlab.html">
+<meta property="og:image" content="https://starmaps13.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05070e">
+<style>
+:root{--bg:#05070e;--gold:#d6b66a;--teal:#5eead4;--text:#eef2ff;--muted:#a6b0c8;--border:rgba(214,182,106,.28);--card:rgba(16,21,34,.82)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 520px at 20% 0%,rgba(214,182,106,.15),transparent 60%),radial-gradient(800px 520px at 85% 90%,rgba(94,234,212,.12),transparent 60%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;overflow-x:hidden}
+.aurora{position:fixed;inset:-20% -10% auto;height:55vh;pointer-events:none;background:linear-gradient(115deg,transparent 20%,rgba(94,234,212,.10) 42%,rgba(214,182,106,.12) 58%,transparent 80%);filter:blur(28px);animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translateX(-4%) rotate(-2deg)}to{transform:translateX(4%) rotate(2deg)}}
+.wrap{position:relative;max-width:760px;margin:0 auto;padding:26px 16px 56px}
+nav{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-bottom:22px;font-size:14px}
+nav a{color:var(--muted);text-decoration:none}
+nav a:hover,nav a:focus-visible{color:var(--gold)}
+header{text-align:center}
+.kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+h1{margin:8px 0 4px;font-size:clamp(32px,8vw,48px);font-weight:550;letter-spacing:-.02em}
+.lead{color:var(--muted);max-width:540px;margin:0 auto 10px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--border);border-radius:999px;padding:3px 10px;color:var(--teal);margin:4px 2px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin:18px 0}
+.card h2{margin:0 0 6px;color:var(--gold);font-size:20px}
+.card p{color:var(--muted);margin:0 0 10px}
+.card strong{color:var(--text)}
+#now{text-align:center;padding:18px 12px 6px}
+#nowNote{font-size:clamp(34px,9vw,52px);font-weight:650;color:var(--gold);line-height:1.05}
+#nowFreq{font-size:20px;color:var(--teal);margin-top:2px}
+#nowStatus{color:var(--muted);font-size:14px;min-height:22px;margin-top:4px}
+#plateWrap{max-width:520px;margin:10px auto 4px}
+#plate{display:block;width:100%;aspect-ratio:1;border:1px solid var(--border);border-radius:14px;background:#070a12}
+.plate-note{text-align:center;color:var(--muted);font-size:13px;margin:8px 0 0}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:16px}
+.btn{display:inline-block;padding:12px 18px;border-radius:11px;border:1px solid transparent;font-weight:650;font-size:15px;cursor:pointer;text-decoration:none;font-family:inherit;touch-action:manipulation}
+.btn-primary{background:var(--gold);color:#090b10}
+.btn-teal{background:var(--teal);color:#061414}
+.btn-ghost{background:transparent;color:var(--text);border-color:rgba(255,255,255,.22)}
+.btn:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.octave{display:flex;align-items:center;gap:8px}
+.octave button{width:44px;height:44px;border-radius:11px;border:1px solid var(--border);background:rgba(214,182,106,.08);color:var(--gold);font-size:20px;font-weight:700;cursor:pointer;font-family:inherit}
+.octave button:disabled{opacity:.35;cursor:default}
+#octLabel{min-width:86px;text-align:center;color:var(--muted);font-size:14px}
+.vol{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+.vol input[type=range]{width:130px;accent-color:var(--gold)}
+#board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.pad{appearance:none;border:1px solid var(--border);border-radius:14px;background:linear-gradient(180deg,rgba(214,182,106,.10),rgba(94,234,212,.05));color:var(--text);padding:14px 4px 10px;cursor:pointer;font-family:inherit;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s,box-shadow .15s,transform .15s}
+.pad .num{display:block;font-size:11px;letter-spacing:.18em;color:var(--muted)}
+.pad .name{display:block;font-size:21px;font-weight:650;color:var(--gold);margin:2px 0}
+.pad .hz{display:block;font-size:12px;color:var(--teal)}
+.pad .key{display:block;font-size:11px;color:var(--muted);margin-top:5px;text-transform:uppercase}
+.pad.active{background:var(--gold);box-shadow:0 0 24px rgba(214,182,106,.65);transform:translateY(1px)}
+.pad.active .name,.pad.active .hz,.pad.active .num,.pad.active .key{color:#090b10}
+.pad.anchor{border-color:var(--teal)}
+#presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.preset{appearance:none;border:1px solid rgba(94,234,212,.4);border-radius:999px;background:rgba(94,234,212,.06);color:var(--teal);padding:10px 16px;font-size:15px;font-weight:650;cursor:pointer;font-family:inherit;touch-action:manipulation;transition:background .15s,color .15s,box-shadow .15s}
+.preset.active{background:var(--teal);color:#061414;box-shadow:0 0 18px rgba(94,234,212,.55)}
+#midiStatus{color:var(--muted);margin:10px 0 0;min-height:24px}
+#midiStatus .ok{color:var(--teal)}
+.label-row{display:grid;gap:12px;margin-top:12px}
+.mini{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:14px}
+.mini h3{margin:0 0 6px;font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+.mini.working h3{color:var(--teal)}
+.mini.symbolic h3{color:var(--gold)}
+.mini p{margin:0;font-size:14px}
+footer{color:var(--muted);font-size:13px;margin-top:28px;text-align:center}
+footer a{color:var(--gold)}
+@media (min-width:640px){
+  #board{grid-template-columns:repeat(7,1fr)}
+  .label-row{grid-template-columns:1fr 1fr}
+  .card{padding:24px}
+}
+@media (prefers-reduced-motion:reduce){
+  .aurora{animation:none}
+  .pad,.preset{transition:none}
+  .pad.active{transform:none}
+}
+</style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#05070e">
+</head>
+<body>
+<!-- StarMaps13 shared nav (glue) -->
+<style>
+.sm-nav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:10px 14px;background:rgba(5,7,14,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(214,182,106,.28);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sm-nav a{color:#a6b0c8;text-decoration:none;font-size:14px;font-weight:600;padding:6px 8px;border-radius:8px;white-space:nowrap}
+.sm-nav a:hover{color:#eef2ff}
+.sm-nav a.sm-current{color:#05070e;background:#d6b66a}
+.sm-nav .sm-brand{color:#d6b66a;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin-right:6px}
+@media(max-width:560px){.sm-nav{gap:2px 8px;padding:8px}.sm-nav a{font-size:13px;padding:5px 6px}}
+</style>
+<nav class="sm-nav" aria-label="StarMaps13">
+<a class="sm-brand" href="/">StarMaps13</a>
+<a href="/">Home</a><a href="/toolkit.html">Toolkit</a><a href="/daily13.html">Daily 13</a><a href="/tonight13.html">Tonight's 13</a><a href="/soundlab.html">Sound Lab</a><a href="/checkin.html">Check-in</a><a href="/journey.html">Journey</a>
+</nav>
+<script>(function(){var p=location.pathname;if(p===''||p==='/index.html')p='/';document.querySelectorAll('.sm-nav a').forEach(function(a){if(a.getAttribute('href')===p){a.classList.add('sm-current');a.setAttribute('aria-current','page');}});})();</script>
+
+<div class="aurora" aria-hidden="true"></div>
+<main class="wrap">
+  <nav aria-label="StarMaps13 pages">
+    <a href="/">Home</a>
+    <a href="/toolkit.html">Toolkit</a>
+    <a href="/daily13.html">Daily 13</a>
+    <a href="/tonight13.html">Tonight's 13</a>
+    <a href="/journey.html">Journey</a>
+  </nav>
+
+  <header>
+    <div class="kicker">StarMaps13 · Sound Lab</div>
+    <h1>Play the tones.<br>Watch the pattern.</h1>
+    <p class="lead">A 13-note tone board anchored on 272&nbsp;Hz and 432&nbsp;Hz, a row of preset tones, optional MIDI keyboard input, and a live Chladni pattern that reshapes with every note.</p>
+    <span class="tag">Free</span><span class="tag">No account</span><span class="tag">On-device only</span><span class="tag">Sound starts on your tap</span>
+  </header>
+
+  <section class="card" aria-label="Now playing and Chladni pattern">
+    <div id="now" aria-live="polite">
+      <div id="nowNote">C♯4</div>
+      <div id="nowFreq">272.0 Hz</div>
+      <div id="nowStatus">Ready — press and hold a pad. Nothing plays until you tap.</div>
+    </div>
+    <div id="plateWrap">
+      <canvas id="plate" role="img" aria-label="Chladni particle pattern for 272 hertz"></canvas>
+    </div>
+    <p class="plate-note" id="modeNote">Chladni mode (4, 6) · particles settle on the nodal lines of the plate maths for this frequency.</p>
+    <div class="controls">
+      <button class="btn btn-primary" id="snapshotBtn" type="button">Download pattern PNG</button>
+      <button class="btn btn-ghost" id="stopBtn" type="button">Stop all notes</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Tone board">
+    <h2>13-note tone board</h2>
+    <p>Press and hold a pad — touch, mouse, computer keys <strong>A W S E D F T G Y H U J K</strong>, or Tab to a pad and hold Enter/Space. Release to stop. Several pads can sound together. The two teal-ringed pads are the anchors: <strong>272&nbsp;Hz</strong> (pad 1) and <strong>432&nbsp;Hz</strong> (pad 9); the rest are equal-tempered steps from 272&nbsp;Hz.</p>
+    <div class="controls" style="justify-content:space-between">
+      <div class="octave">
+        <button id="octDown" type="button" aria-label="Shift board down one octave">−</button>
+        <span id="octLabel">Octave: base</span>
+        <button id="octUp" type="button" aria-label="Shift board up one octave">+</button>
+      </div>
+      <label class="vol" for="volume">Volume
+        <input type="range" id="volume" min="0" max="100" value="50" aria-label="Volume">
+        <span id="volVal">50%</span>
+      </label>
+    </div>
+    <div id="board" role="group" aria-label="13 tone pads"></div>
+  </section>
+
+  <section class="card" aria-label="Preset tones">
+    <h2>Preset tones</h2>
+    <p>Tap one to start it, tap again to stop. These are a commonly shared set of listening tones, offered as tones only — <strong>no health or healing effect is claimed or proven</strong>. Presets ignore the octave shift.</p>
+    <div id="presets" role="group" aria-label="Preset tone buttons"></div>
+  </section>
+
+  <section class="card" aria-label="MIDI keyboard">
+    <h2>Play it from a MIDI keyboard</h2>
+    <p>If your browser supports Web MIDI, connect a keyboard and its notes will play here (tuned so A4 = 432&nbsp;Hz, matching the board). Access is only requested when you press the button, and nothing leaves this device.</p>
+    <button class="btn btn-teal" id="midiBtn" type="button">Connect MIDI keyboard</button>
+    <p id="midiStatus" aria-live="polite">Not connected yet.</p>
+  </section>
+
+  <section class="card" aria-label="What is working and what is symbolic">
+    <h2>Honest labels</h2>
+    <div class="label-row">
+      <div class="mini working">
+        <h3>Working</h3>
+        <p>Real oscillator tones at the frequencies shown, generated on your device after your tap. Octave shift, volume, stop, MIDI note-on/off (where the browser supports it), the Chladni plate maths, and the PNG snapshot all genuinely do what they say.</p>
+      </div>
+      <div class="mini symbolic">
+        <h3>Symbolic</h3>
+        <p>The 13 pads, the 272 / 432 anchors, and the preset tone set are artistic framing from the StarMaps13 world. They are for listening and looking — not evidence of any effect on body or mind, and no medical claim is made.</p>
+      </div>
+    </div>
+    <p style="margin-top:14px">Keep the volume comfortable, especially on headphones. Everything on this page runs locally: no account, no uploads, no tracking of what you play.</p>
+  </section>
+
+  <footer>
+    <p><a href="/">StarMaps13 home</a> · <a href="/toolkit.html">Toolkit</a> · <a href="/daily13.html">Daily 13</a> · <a href="/tonight13.html">Tonight's 13</a> · <a href="/journey.html">Journey</a></p>
+    <p>Free, no account, on-device.</p>
+  </footer>
+</main>
+
+<script>
+"use strict";
+(function () {
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- Tone board data ---------- */
+  var NOTE_NAMES = ["C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B", "C", "C♯"];
+  var NOTE_OCTAVES = [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5];
+  var KEYS = ["a", "w", "s", "e", "d", "f", "t", "g", "y", "h", "u", "j", "k"];
+  var BASE_FREQS = [];
+  for (var i = 0; i < 13; i++) BASE_FREQS.push(272 * Math.pow(2, i / 12));
+  BASE_FREQS[8] = 432; // pad 9 anchored exactly (equal temperament gives 431.9)
+  var PRESETS = [174, 285, 396, 417, 528, 639, 741, 852];
+
+  var octaveShift = 0; // -2..+2
+  var volume = 0.5;
+  var currentName = "C♯4";
+  var currentFreq = 272;
+
+  /* ---------- Audio (created only after a user gesture) ---------- */
+  var audioCtx = null, masterGain = null;
+  var voices = new Map(); // sourceId -> {osc, gain, freq, name}
+
+  function ensureAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return true;
+    }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) {
+      setStatus("This browser does not support Web Audio, so tones cannot play here.");
+      return false;
+    }
+    audioCtx = new AC();
+    var comp = audioCtx.createDynamicsCompressor();
+    comp.threshold.value = -18;
+    comp.connect(audioCtx.destination);
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = volume * volume * 0.9;
+    masterGain.connect(comp);
+    return true;
+  }
+
+  function playTone(sourceId, name, freq, velocity) {
+    if (voices.has(sourceId)) return;
+    if (!ensureAudio()) return;
+    var t = audioCtx.currentTime;
+    var osc = audioCtx.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    var g = audioCtx.createGain();
+    var peak = 0.5 * (typeof velocity === "number" ? velocity : 1);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.02);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(t);
+    voices.set(sourceId, { osc: osc, gain: g, freq: freq, name: name });
+    setCurrent(name, freq, "Playing — release to stop.");
+    startPattern(freq);
+  }
+
+  function stopTone(sourceId) {
+    var v = voices.get(sourceId);
+    if (!v) return;
+    voices.delete(sourceId);
+    var t = audioCtx.currentTime;
+    v.gain.gain.cancelScheduledValues(t);
+    v.gain.gain.setValueAtTime(v.gain.gain.value, t);
+    v.gain.gain.linearRampToValueAtTime(0, t + 0.12);
+    v.osc.stop(t + 0.15);
+    if (voices.size === 0) setStatus("Stopped — press and hold a pad to play again.");
+  }
+
+  function stopAll() {
+    Array.from(voices.keys()).forEach(stopTone);
+    document.querySelectorAll(".pad.active,.preset.active").forEach(function (el) {
+      el.classList.remove("active");
+      el.setAttribute("aria-pressed", "false");
+    });
+    if (voices.size === 0) setStatus("All notes off. Press and hold a pad to play.");
+  }
+
+  /* ---------- Display ---------- */
+  var nowNote = document.getElementById("nowNote");
+  var nowFreq = document.getElementById("nowFreq");
+  var nowStatus = document.getElementById("nowStatus");
+  var modeNote = document.getElementById("modeNote");
+  var plate = document.getElementById("plate");
+
+  function setStatus(msg) { nowStatus.textContent = msg; }
+  function setCurrent(name, freq, status) {
+    currentName = name; currentFreq = freq;
+    nowNote.textContent = name;
+    nowFreq.textContent = freq.toFixed(1) + " Hz";
+    if (status) setStatus(status);
+    var mode = modeFor(freq);
+    modeNote.textContent = "Chladni mode (" + mode[0] + ", " + mode[1] + ") · particles settle on the nodal lines of the plate maths for this frequency.";
+    plate.setAttribute("aria-label", "Chladni particle pattern for " + freq.toFixed(1) + " hertz, note " + name);
+  }
+
+  /* ---------- Chladni pattern ---------- */
+  function modeFor(freq) {
+    var m = Math.round(2 + Math.log2(freq / 136) * 2);
+    m = Math.max(2, Math.min(9, m));
+    var n = m + 1 + (Math.round(freq / 10) % 2);
+    return [m, n];
+  }
+  function chladni(x, y, m, n) {
+    var u = (x + 1) / 2, v = (y + 1) / 2;
+    return Math.cos(n * Math.PI * u) * Math.cos(m * Math.PI * v)
+         - Math.cos(m * Math.PI * u) * Math.cos(n * Math.PI * v);
+  }
+
+  var PARTICLE_COUNT = reducedMotion ? 900 : 1400;
+  var particles = [];
+  for (var p = 0; p < PARTICLE_COUNT; p++) {
+    particles.push({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, teal: p % 5 === 0 });
+  }
+  var curMode = modeFor(272);
+  var settleFrames = 0, rafId = null;
+
+  function stepParticles(mode) {
+    for (var j = 0; j < particles.length; j++) {
+      var pt = particles[j];
+      var f = Math.abs(chladni(pt.x, pt.y, mode[0], mode[1]));
+      var jump = 0.002 + 0.03 * Math.min(1, f);
+      var nx = pt.x + (Math.random() * 2 - 1) * jump;
+      var ny = pt.y + (Math.random() * 2 - 1) * jump;
+      if (nx < -1 || nx > 1 || ny < -1 || ny > 1) continue;
+      var nf = Math.abs(chladni(nx, ny, mode[0], mode[1]));
+      if (nf < f || Math.random() < 0.015) { pt.x = nx; pt.y = ny; }
+    }
+  }
+
+  function placeStatic(mode) {
+    // Reduced motion: sample points already near nodal lines, draw once.
+    for (var j = 0; j < particles.length; j++) {
+      var best = null, bestF = Infinity;
+      for (var tries = 0; tries < 60; tries++) {
+        var x = Math.random() * 2 - 1, y = Math.random() * 2 - 1;
+        var f = Math.abs(chladni(x, y, mode[0], mode[1]));
+        if (f < bestF) { bestF = f; best = { x: x, y: y }; }
+        if (f < 0.05) break;
+      }
+      particles[j].x = best.x; particles[j].y = best.y;
+    }
+  }
+
+  function sizeCanvas() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = plate.clientWidth || 320;
+    plate.width = Math.round(w * dpr);
+    plate.height = Math.round(w * dpr);
+  }
+
+  function drawPattern() {
+    var ctx = plate.getContext("2d");
+    var w = plate.width, h = plate.height;
+    ctx.fillStyle = "#070a12";
+    ctx.fillRect(0, 0, w, h);
+    var grad = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    grad.addColorStop(0, "rgba(214,182,106,0.10)");
+    grad.addColorStop(1, "rgba(94,234,212,0.03)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    var pad = w * 0.04, span = w - pad * 2;
+    var r = Math.max(1.1, w / 340);
+    for (var j = 0; j < particles.length; j++) {
+      var pt = particles[j];
+      ctx.fillStyle = pt.teal ? "rgba(94,234,212,0.85)" : "rgba(214,182,106,0.9)";
+      ctx.beginPath();
+      ctx.arc(pad + ((pt.x + 1) / 2) * span, pad + ((pt.y + 1) / 2) * span, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function animate() {
+    rafId = null;
+    stepParticles(curMode);
+    stepParticles(curMode);
+    drawPattern();
+    if (settleFrames > 0) settleFrames--;
+    if (voices.size > 0 || settleFrames > 0) rafId = requestAnimationFrame(animate);
+  }
+
+  function startPattern(freq) {
+    curMode = modeFor(freq);
+    if (reducedMotion) { placeStatic(curMode); drawPattern(); return; }
+    settleFrames = 260;
+    if (!rafId) rafId = requestAnimationFrame(animate);
+  }
+
+  // Initial settled preview for 272 Hz — pattern only, no sound.
+  sizeCanvas();
+  if (reducedMotion) { placeStatic(curMode); }
+  else { for (var s = 0; s < 240; s++) stepParticles(curMode); }
+  drawPattern();
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { sizeCanvas(); drawPattern(); }, 150);
+  });
+
+  /* ---------- Snapshot PNG ---------- */
+  document.getElementById("snapshotBtn").addEventListener("click", function () {
+    var W = 1080, H = 1350;
+    var c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#05070e";
+    ctx.fillRect(0, 0, W, H);
+    var grad = ctx.createRadialGradient(W / 2, 500, 0, W / 2, 500, 640);
+    grad.addColorStop(0, "rgba(214,182,106,0.14)");
+    grad.addColorStop(1, "rgba(94,234,212,0.03)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    var pad = 70, span = W - pad * 2, top = 70;
+    ctx.strokeStyle = "rgba(214,182,106,0.45)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(pad, top, span, span);
+    for (var j = 0; j < particles.length; j++) {
+      var pt = particles[j];
+      ctx.fillStyle = pt.teal ? "rgba(94,234,212,0.9)" : "rgba(214,182,106,0.95)";
+      ctx.beginPath();
+      ctx.arc(pad + ((pt.x + 1) / 2) * span, top + ((pt.y + 1) / 2) * span, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#d6b66a";
+    ctx.font = "600 54px system-ui, sans-serif";
+    ctx.fillText(currentName + " · " + currentFreq.toFixed(1) + " Hz", W / 2, top + span + 105);
+    ctx.fillStyle = "#5eead4";
+    ctx.font = "34px system-ui, sans-serif";
+    ctx.fillText("Chladni mode (" + curMode[0] + ", " + curMode[1] + ") · StarMaps13 Sound Lab", W / 2, top + span + 165);
+    ctx.fillStyle = "#a6b0c8";
+    ctx.font = "30px system-ui, sans-serif";
+    ctx.fillText("starmaps13.com", W / 2, top + span + 220);
+    var a = document.createElement("a");
+    a.download = "starmaps13-soundlab-" + Math.round(currentFreq) + "hz.png";
+    a.href = c.toDataURL("image/png");
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setStatus("Snapshot saved: " + currentName + " at " + currentFreq.toFixed(1) + " Hz.");
+  });
+
+  /* ---------- Tone board pads ---------- */
+  var board = document.getElementById("board");
+  var padEls = [];
+  function padFreq(idx) { return BASE_FREQS[idx] * Math.pow(2, octaveShift); }
+  function padName(idx) { return NOTE_NAMES[idx] + (NOTE_OCTAVES[idx] + octaveShift); }
+
+  for (var b = 0; b < 13; b++) {
+    (function (idx) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pad" + (idx === 0 || idx === 8 ? " anchor" : "");
+      btn.setAttribute("aria-pressed", "false");
+      btn.innerHTML = '<span class="num">' + (idx + 1) + ' / 13</span>' +
+        '<span class="name"></span><span class="hz"></span>' +
+        '<span class="key">key ' + KEYS[idx] + "</span>";
+      board.appendChild(btn);
+      padEls.push(btn);
+      var sourceId = "pad-" + idx;
+      function start(e) {
+        if (e) e.preventDefault();
+        btn.classList.add("active");
+        btn.setAttribute("aria-pressed", "true");
+        playTone(sourceId, padName(idx), padFreq(idx));
+      }
+      function end() {
+        btn.classList.remove("active");
+        btn.setAttribute("aria-pressed", "false");
+        stopTone(sourceId);
+      }
+      btn.addEventListener("pointerdown", function (e) {
+        try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+        start(e);
+      });
+      btn.addEventListener("pointerup", end);
+      btn.addEventListener("pointercancel", end);
+      btn.addEventListener("lostpointercapture", end);
+      btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      btn.addEventListener("keydown", function (e) {
+        if ((e.key === "Enter" || e.key === " ") && !e.repeat) start(e);
+      });
+      btn.addEventListener("keyup", function (e) {
+        if (e.key === "Enter" || e.key === " ") end();
+      });
+      btn.addEventListener("blur", end);
+    })(b);
+  }
+
+  function refreshPads() {
+    for (var j = 0; j < 13; j++) {
+      padEls[j].querySelector(".name").textContent = padName(j);
+      padEls[j].querySelector(".hz").textContent = padFreq(j).toFixed(1) + " Hz";
+      padEls[j].setAttribute("aria-label",
+        "Pad " + (j + 1) + " of 13, note " + padName(j) + ", " + padFreq(j).toFixed(1) + " hertz. Press and hold to play.");
+    }
+    document.getElementById("octLabel").textContent =
+      octaveShift === 0 ? "Octave: base" :
+      "Octave: " + (octaveShift > 0 ? "+" + octaveShift : String(octaveShift));
+    document.getElementById("octDown").disabled = octaveShift <= -2;
+    document.getElementById("octUp").disabled = octaveShift >= 2;
+  }
+  refreshPads();
+
+  document.getElementById("octDown").addEventListener("click", function () {
+    if (octaveShift > -2) { octaveShift--; stopAll(); refreshPads(); }
+  });
+  document.getElementById("octUp").addEventListener("click", function () {
+    if (octaveShift < 2) { octaveShift++; stopAll(); refreshPads(); }
+  });
+
+  /* Computer keyboard playing */
+  var heldKeys = new Set();
+  window.addEventListener("keydown", function (e) {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (e.key === "Escape") { stopAll(); return; }
+    var idx = KEYS.indexOf(e.key.toLowerCase());
+    if (idx === -1 || heldKeys.has(idx)) return;
+    heldKeys.add(idx);
+    padEls[idx].classList.add("active");
+    playTone("pad-" + idx, padName(idx), padFreq(idx));
+  });
+  window.addEventListener("keyup", function (e) {
+    var idx = KEYS.indexOf((e.key || "").toLowerCase());
+    if (idx === -1) return;
+    heldKeys.delete(idx);
+    padEls[idx].classList.remove("active");
+    stopTone("pad-" + idx);
+  });
+  window.addEventListener("blur", function () { heldKeys.clear(); stopAll(); });
+
+  /* ---------- Preset tones (tap to toggle) ---------- */
+  var presetsWrap = document.getElementById("presets");
+  PRESETS.forEach(function (freq) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "preset";
+    btn.textContent = freq + " Hz";
+    btn.setAttribute("aria-pressed", "false");
+    btn.setAttribute("aria-label", "Preset tone " + freq + " hertz. Tap to start or stop.");
+    btn.addEventListener("click", function () {
+      var sourceId = "preset-" + freq;
+      if (voices.has(sourceId)) {
+        stopTone(sourceId);
+        btn.classList.remove("active");
+        btn.setAttribute("aria-pressed", "false");
+      } else {
+        PRESETS.forEach(function (other) {
+          if (other !== freq) stopTone("preset-" + other);
+        });
+        presetsWrap.querySelectorAll(".preset.active").forEach(function (el) {
+          el.classList.remove("active");
+          el.setAttribute("aria-pressed", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-pressed", "true");
+        playTone(sourceId, freq + " Hz preset", freq);
+        setStatus("Preset playing — tap it again, or Stop all notes, to end it.");
+      }
+    });
+    presetsWrap.appendChild(btn);
+  });
+
+  /* ---------- Volume & stop ---------- */
+  var volInput = document.getElementById("volume");
+  volInput.addEventListener("input", function () {
+    volume = Number(volInput.value) / 100;
+    document.getElementById("volVal").textContent = volInput.value + "%";
+    if (masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(volume * volume * 0.9, audioCtx.currentTime, 0.03);
+    }
+  });
+  document.getElementById("stopBtn").addEventListener("click", stopAll);
+
+  /* ---------- Web MIDI (requested only on button press) ---------- */
+  var midiStatus = document.getElementById("midiStatus");
+  var midiAccess = null;
+  var MIDI_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+
+  function midiNoteName(note) {
+    return MIDI_NAMES[note % 12] + (Math.floor(note / 12) - 1);
+  }
+  function onMidiMessage(e) {
+    var cmd = e.data[0] & 0xf0;
+    var note = e.data[1];
+    var vel = e.data.length > 2 ? e.data[2] : 0;
+    if (cmd === 0x90 && vel > 0) {
+      var freq = 432 * Math.pow(2, (note - 69) / 12);
+      playTone("midi-" + note, midiNoteName(note), freq, 0.3 + 0.7 * (vel / 127));
+    } else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) {
+      stopTone("midi-" + note);
+    } else if (cmd === 0xb0 && (note === 120 || note === 123)) {
+      stopAll();
+    }
+  }
+  function refreshMidiInputs() {
+    if (!midiAccess) return;
+    var names = [];
+    midiAccess.inputs.forEach(function (input) {
+      input.onmidimessage = onMidiMessage;
+      names.push(input.name || "Unnamed MIDI device");
+    });
+    if (names.length) {
+      midiStatus.innerHTML = '<span class="ok">Connected:</span> ' +
+        names.map(function (n) {
+          return n.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }).join(", ") + ". Play a note — it will sound here at A4 = 432 Hz.";
+    } else {
+      midiStatus.textContent = "MIDI access granted, but no MIDI device is connected right now. Plug in a keyboard and it should appear here — the tone board above works either way.";
+    }
+  }
+  document.getElementById("midiBtn").addEventListener("click", function () {
+    if (!navigator.requestMIDIAccess) {
+      midiStatus.textContent = "This browser does not offer Web MIDI, so a MIDI keyboard cannot connect here. Chrome and Edge on desktop or Android usually support it; Safari does not. The tone board and presets above still work fully.";
+      return;
+    }
+    midiStatus.textContent = "Asking the browser for MIDI access…";
+    navigator.requestMIDIAccess({ sysex: false }).then(function (access) {
+      midiAccess = access;
+      access.onstatechange = refreshMidiInputs;
+      refreshMidiInputs();
+    }).catch(function () {
+      midiStatus.textContent = "MIDI access was denied or unavailable, so no keyboard is connected. You can press the button again to retry, or just play the tone board above.";
+    });
+  });
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+</body>
+</html>

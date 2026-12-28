@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tonight's 13 — StarMaps13</title>
+<meta name="description" content="Tap the 13 nodes. Hear the tones. See tonight's moon over Aotearoa. Free, no account, on-device.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StarMaps13">
+<meta property="og:title" content="Tonight's 13 — StarMaps13">
+<meta property="og:description" content="Tap the 13 nodes, hear the tones, see tonight's moon. Free, no account, on-device.">
+<meta property="og:url" content="https://starmaps13.com/tonight13.html">
+<meta property="og:image" content="https://starmaps13.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05070e">
+<style>
+:root{--bg:#05070e;--gold:#d6b66a;--teal:#5eead4;--text:#eef2ff;--muted:#a6b0c8;--border:rgba(214,182,106,.28);--card:rgba(16,21,34,.82)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 520px at 20% 0%,rgba(214,182,106,.15),transparent 60%),radial-gradient(800px 520px at 85% 90%,rgba(94,234,212,.12),transparent 60%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55;overflow-x:hidden}
+.wrap{max-width:680px;margin:0 auto;padding:28px 18px 56px;text-align:center}
+.kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+h1{margin:8px 0 4px;font-size:clamp(30px,7vw,46px);font-weight:550;letter-spacing:-.02em}
+.sub{color:var(--gold);font-size:18px;margin:0 0 8px}
+.lead{color:var(--muted);max-width:520px;margin:0 auto 8px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--border);border-radius:999px;padding:3px 10px;color:var(--teal);margin:4px 2px}
+#stage{position:relative;width:min(88vw,420px);aspect-ratio:1;margin:18px auto 6px}
+#ring{position:absolute;inset:0;animation:spin 90s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.node{position:absolute;width:48px;height:48px;margin:-24px;border-radius:50%;border:2px solid var(--gold);background:rgba(5,7,14,.85);color:var(--gold);font-weight:700;font-size:15px;cursor:pointer;touch-action:manipulation;transition:background .25s,color .25s,box-shadow .25s}
+.node:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.node.lit{background:var(--gold);color:#090b10;box-shadow:0 0 22px rgba(214,182,106,.75)}
+.node.next{border-color:var(--teal);color:var(--teal);box-shadow:0 0 14px rgba(94,234,212,.5)}
+#centre{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44%;text-align:center;pointer-events:none}
+#centre .count{font-size:40px;font-weight:650;color:var(--gold);line-height:1}
+#centre .hint{color:var(--muted);font-size:13px;margin-top:6px}
+.btn{display:inline-block;padding:12px 20px;border-radius:11px;border:1px solid transparent;font-weight:650;font-size:15px;cursor:pointer;text-decoration:none;margin:5px}
+.btn-primary{background:var(--gold);color:#090b10}
+.btn-teal{background:var(--teal);color:#061414}
+.btn-ghost{background:transparent;color:var(--text);border-color:rgba(255,255,255,.22)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px;margin:20px 0;text-align:left}
+.card h2{margin:0 0 8px;color:var(--gold);font-size:21px}
+.card p{color:var(--muted);margin:0 0 10px}
+.card strong{color:var(--text)}
+.hidden{display:none}
+#shareText{white-space:pre-wrap;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:14px;color:var(--text);font-size:14px}
+footer{color:var(--muted);font-size:13px;margin-top:26px}
+footer a{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){#ring{animation:none}.node{transition:none}}
+</style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#05070e">
+</head>
+<body>
+<!-- StarMaps13 shared nav (glue) -->
+<style>
+.sm-nav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:10px 14px;background:rgba(5,7,14,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(214,182,106,.28);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sm-nav a{color:#a6b0c8;text-decoration:none;font-size:14px;font-weight:600;padding:6px 8px;border-radius:8px;white-space:nowrap}
+.sm-nav a:hover{color:#eef2ff}
+.sm-nav a.sm-current{color:#05070e;background:#d6b66a}
+.sm-nav .sm-brand{color:#d6b66a;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin-right:6px}
+@media(max-width:560px){.sm-nav{gap:2px 8px;padding:8px}.sm-nav a{font-size:13px;padding:5px 6px}}
+</style>
+<nav class="sm-nav" aria-label="StarMaps13">
+<a class="sm-brand" href="/">StarMaps13</a>
+<a href="/">Home</a><a href="/toolkit.html">Toolkit</a><a href="/daily13.html">Daily 13</a><a href="/tonight13.html">Tonight's 13</a><a href="/soundlab.html">Sound Lab</a><a href="/checkin.html">Check-in</a><a href="/journey.html">Journey</a>
+</nav>
+<script>(function(){var p=location.pathname;if(p===''||p==='/index.html')p='/';document.querySelectorAll('.sm-nav a').forEach(function(a){if(a.getAttribute('href')===p){a.classList.add('sm-current');a.setAttribute('aria-current','page');}});})();</script>
+
+<main class="wrap">
+  <div class="kicker">AROHA × STARMAPS13</div>
+  <h1>Tonight's 13</h1>
+  <p class="sub">Ground first. Map later.</p>
+  <p class="lead">Tap each node on the ring — any order, your own rhythm. Each one sounds a tone. After 13, tonight's moon is revealed.</p>
+  <div><span class="tag">Working · Interactive</span><span class="tag">Free · No account</span><span class="tag">On-device only</span></div>
+
+  <div id="stage" aria-label="13 node ring">
+    <svg id="ring" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(94,234,212,.35)" stroke-width=".6"/>
+      <circle cx="50" cy="50" r="30" fill="none" stroke="rgba(214,182,106,.25)" stroke-width=".5"/>
+    </svg>
+    <div id="centre"><div class="count" id="count">0 / 13</div><div class="hint" id="hint">Tap a node to begin<br>sound on tap</div></div>
+  </div>
+
+  <div>
+    <button class="btn btn-primary" id="beginBtn" type="button">Begin</button>
+    <button class="btn btn-ghost" id="resetBtn" type="button">Reset</button>
+  </div>
+  <p class="lead" id="streakLine" aria-live="polite"></p>
+
+  <section class="card hidden" id="reveal" aria-live="polite">
+    <h2 id="moonTitle">Tonight's moon</h2>
+    <p id="moonLine"></p>
+    <p id="promptLine"></p>
+    <p id="rhythmLine"></p>
+    <h2>Share your 13</h2>
+    <div id="shareText"></div>
+    <div style="text-align:center;margin-top:14px">
+      <button class="btn btn-teal" id="shareBtn" type="button">Share / copy for Facebook</button>
+      <span id="copyMsg" role="status"></span>
+    </div>
+    <p style="margin-top:14px">Keep going, free: <a href="/toolkit.html" style="color:var(--gold)">Free toolkit</a> · <a href="/checkin.html" style="color:var(--gold)">30-second check-in</a> · <a href="/journey.html" style="color:var(--gold)">The Journey</a></p>
+  </section>
+
+  <footer>
+    <p>Moon phase is a client-side approximation. Maramataka framing is <strong>symbolic and approximate</strong> — Maramataka varies by iwi and rohe; your local sources know your sky better. No medical claims; tones are for listening, not treatment. Nothing you tap leaves this device.</p>
+    <p><a href="/">Home</a> · <a href="/about.html">About &amp; contact</a> · <a href="/terms.html">Terms &amp; cancellation</a></p>
+  </footer>
+</main>
+<script>
+(function(){
+"use strict";
+var FREQS=[174,196,220,247,272,294,330,349,392,432,494,587,852];
+var stage=document.getElementById('stage'),countEl=document.getElementById('count'),hint=document.getElementById('hint');
+var lit={},order=[],times=[],audio=null,started=false;
+var nodes=[];
+for(var i=0;i<13;i++){
+  var a=(Math.PI*2*i/13)-Math.PI/2;
+  var b=document.createElement('button');
+  b.type='button';b.className='node';b.textContent=String(i+1);
+  b.setAttribute('aria-label','Node '+(i+1)+', '+FREQS[i]+' hertz');
+  b.style.left=(50+42*Math.cos(a))+'%';b.style.top=(50+42*Math.sin(a))+'%';
+  (function(idx,btn){btn.addEventListener('click',function(){tap(idx,btn);});})(i,b);
+  stage.appendChild(b);nodes.push(b);
+}
+function ensureAudio(){
+  if(!audio){var AC=window.AudioContext||window.webkitAudioContext;if(AC)audio=new AC();}
+  if(audio&&audio.state==='suspended')audio.resume();
+}
+function tone(freq){
+  ensureAudio();if(!audio)return;
+  var t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();
+  o.type='sine';o.frequency.value=freq;
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.16,t+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+1.6);
+  o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+1.7);
+}
+function tap(idx,btn){
+  if(lit[idx]){tone(FREQS[idx]);return;}
+  started=true;lit[idx]=true;order.push(idx+1);times.push(Date.now());
+  btn.classList.add('lit');btn.classList.remove('next');
+  tone(FREQS[idx]);
+  countEl.textContent=order.length+' / 13';
+  hint.textContent=order.length<13?('Node '+(idx+1)+' · '+FREQS[idx]+' Hz'):'Complete';
+  if(order.length===13)reveal();
+}
+document.getElementById('beginBtn').addEventListener('click',function(){
+  ensureAudio();
+  if(order.length===0){hint.textContent='Tap any node — your order, your rhythm';nodes[0].classList.add('next');}
+});
+document.getElementById('resetBtn').addEventListener('click',function(){
+  lit={};order=[];times=[];started=false;
+  nodes.forEach(function(n){n.classList.remove('lit');n.classList.remove('next');});
+  countEl.textContent='0 / 13';hint.textContent='Tap a node to begin';
+  document.getElementById('reveal').classList.add('hidden');
+});
+function moon(){
+  var synodic=29.53058867,known=Date.UTC(2000,0,6,18,14);
+  var age=((Date.now()-known)/86400000)%synodic;if(age<0)age+=synodic;
+  var illum=Math.round((1-Math.cos(2*Math.PI*age/synodic))/2*100);
+  var names=[[1.8,'New moon'],[5.5,'Waxing crescent'],[9.2,'First quarter'],[12.9,'Waxing gibbous'],[16.6,'Full moon'],[20.3,'Waning gibbous'],[24,'Last quarter'],[27.7,'Waning crescent'],[29.6,'New moon']];
+  var name='New moon';for(var i=0;i<names.length;i++){if(age<=names[i][0]){name=names[i][1];break;}}
+  var mara=illum>=92?'near Rakaunui, the full-moon time':(illum<=8?'near Whiro, the new-moon time':(age<synodic/2?'in the waxing part of the cycle':'in the waning part of the cycle'));
+  return{age:age.toFixed(1),illum:illum,name:name,mara:mara};
+}
+function nzDay(d){return new Intl.DateTimeFormat('en-CA',{timeZone:'Pacific/Auckland',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);}
+function streak(){
+  var key='starmaps13-tonight13-v1',today=nzDay(new Date()),data={days:[]};
+  try{data=JSON.parse(localStorage.getItem(key)||'{"days":[]}');}catch(e){}
+  if(data.days.indexOf(today)===-1)data.days.push(today);
+  data.days=data.days.slice(-400);
+  try{localStorage.setItem(key,JSON.stringify(data));}catch(e){}
+  var set={},s=0;data.days.forEach(function(d){set[d]=true;});
+  var cur=new Date();
+  while(set[nzDay(cur)]){s++;cur=new Date(cur.getTime()-86400000);}
+  return{streak:s,total:data.days.length};
+}
+function promptFor(){
+  var gaps=[];for(var i=1;i<times.length;i++)gaps.push(times[i]-times[i-1]);
+  var avg=gaps.reduce(function(a,b){return a+b;},0)/Math.max(1,gaps.length);
+  var ascending=order.every(function(v,i){return i===0||v>order[i-1];});
+  if(ascending)return{text:'You walked the ring in order. Tonight, keep it simple: one small thing, done in order, then rest.',rhythm:'in order, steady'};
+  if(avg<700)return{text:'Your taps came quick and bright. Tonight, slow one thing down on purpose — a drink, a doorway, a breath — and notice it fully.',rhythm:'quick and bright'};
+  if(avg>2200)return{text:'Your taps came slow and spacious. Tonight, let one thing stay unfinished without arguing with it.',rhythm:'slow and spacious'};
+  return{text:'Your rhythm wandered and found its way. Tonight, follow one small curiosity for ten minutes, then ground: feet, breath, sky.',rhythm:'wandering, then home'};
+}
+var shareString='';
+function reveal(){
+  var m=moon(),p=promptFor(),s=streak();
+  document.getElementById('moonTitle').textContent="Tonight's moon — "+m.name;
+  document.getElementById('moonLine').innerHTML='<strong>'+m.illum+'% lit</strong>, moon age about '+m.age+' days. In Maramataka framing (symbolic, approximate), tonight sits '+m.mara+'.';
+  document.getElementById('promptLine').innerHTML='<strong>Your grounding prompt:</strong> '+p.text;
+  document.getElementById('rhythmLine').textContent='Your 13: '+order.join(' → ')+' · rhythm '+p.rhythm+' · '+s.streak+'-day streak ('+s.total+' nights total, stored only on this device).';
+  document.getElementById('streakLine').textContent=s.streak+'-day Tonight\u2019s 13 streak';
+  shareString='🌙 Tonight\u2019s 13 — '+m.name+', '+m.illum+'% lit over Aotearoa.\nMy order: '+order.join(' → ')+'\nRhythm: '+p.rhythm+'. Streak: '+s.streak+' day'+(s.streak===1?'':'s')+'.\nGround first. Map later. Try it free (no account): https://starmaps13.com/tonight13.html';
+  document.getElementById('shareText').textContent=shareString;
+  var r=document.getElementById('reveal');r.classList.remove('hidden');
+  r.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+}
+document.getElementById('shareBtn').addEventListener('click',function(){
+  var msg=document.getElementById('copyMsg');
+  function copied(){msg.textContent=' Copied — paste it in the comments 🌙';}
+  if(navigator.share){navigator.share({title:"Tonight's 13 — StarMaps13",text:shareString,url:'https://starmaps13.com/tonight13.html'}).catch(function(){});return;}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(shareString).then(copied,function(){msg.textContent=' Copy the text above manually.';});}
+  else{msg.textContent=' Copy the text above manually.';}
+});
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+</body>
+</html>
