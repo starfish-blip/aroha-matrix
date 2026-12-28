@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About — StarMaps13</title>
+<meta name="description" content="StarMaps13 is a free, no-account grounding toolkit, with an opt-in Journey planned. Free is genuinely free, your footprint stays visible and editable, and private data is never sold.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="StarMaps13">
+<meta property="og:title" content="About — StarMaps13">
+<meta property="og:description" content="A free, no-account grounding toolkit, with an opt-in Journey. Free is genuinely free, footprint visible and editable, private data never sold.">
+<meta property="og:url" content="https://starmaps13.com/about.html">
+<meta property="og:image" content="https://starmaps13.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="About — StarMaps13">
+<meta name="twitter:description" content="A free, no-account grounding toolkit, with an opt-in Journey. Free is genuinely free, footprint visible and editable, private data never sold.">
+<meta name="twitter:image" content="https://starmaps13.com/og.png">
+<meta name="theme-color" content="#000000">
+<style>
+:root{
+  --gold:#d6b66a; --gold-soft:#e8d5a3; --bg:#000; --ink:#f5efe0;
+  --muted:#c9c0aa; --line:rgba(214,182,106,.28);
+  --glass:rgba(255,255,255,.045); --glass2:rgba(255,255,255,.07);
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(60rem 34rem at 15% -10%, rgba(214,182,106,.20), transparent 60%),
+    radial-gradient(52rem 30rem at 90% 0%, rgba(84,140,160,.18), transparent 60%),
+    radial-gradient(48rem 32rem at 50% 110%, rgba(110,80,160,.16), transparent 60%),
+    #000;
+}
+a{color:var(--gold-soft); text-underline-offset:3px}
+a:hover{color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold); outline-offset:3px; border-radius:6px}
+.wrap{width:min(920px,100% - 2rem); margin-inline:auto}
+header{padding:1.1rem 0 .4rem}
+.nav{display:flex; flex-wrap:wrap; gap:.45rem .9rem; align-items:center; justify-content:space-between}
+.brand{display:inline-flex; align-items:center; gap:.55rem; text-decoration:none; color:var(--ink); font-weight:700; letter-spacing:.04em}
+.brand .mark{width:30px; height:30px; border:1px solid var(--line); border-radius:50%; display:grid; place-items:center; color:var(--gold); background:var(--glass); font-size:.95rem}
+.brand small{display:block; font-weight:400; letter-spacing:.14em; text-transform:uppercase; font-size:.62rem; color:var(--muted)}
+.nav nav{display:flex; flex-wrap:wrap; gap:.35rem}
+.nav nav a{text-decoration:none; color:var(--muted); padding:.4rem .65rem; border-radius:999px; border:1px solid transparent; font-size:.92rem}
+.nav nav a:hover,.nav nav a[aria-current="page"]{color:var(--gold-soft); border-color:var(--line); background:var(--glass)}
+main{padding:2.2rem 0 3rem}
+.eyebrow{letter-spacing:.18em; text-transform:uppercase; font-size:.72rem; color:var(--gold); margin:0 0 .7rem}
+h1{font-size:clamp(2rem,7vw,3.4rem); line-height:1.08; margin:0 0 1rem; font-weight:750}
+h1 .gold{color:var(--gold)}
+.lede{font-size:clamp(1.05rem,3.5vw,1.25rem); color:var(--muted); max-width:42rem; margin:0 0 1.6rem}
+h2{font-size:1.35rem; line-height:1.25; margin:0 0 .6rem}
+h3{font-size:1.05rem; margin:0 0 .35rem}
+p{margin:0 0 .9rem}
+.muted{color:var(--muted)}
+.card{
+  background:linear-gradient(160deg,var(--glass2),var(--glass));
+  border:1px solid var(--line); border-radius:var(--radius);
+  padding:1.25rem; margin:0 0 1rem;
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  box-shadow:0 18px 50px rgba(0,0,0,.45);
+}
+.grid{display:grid; gap:1rem; margin:1rem 0}
+@media(min-width:700px){.grid.two{grid-template-columns:1fr 1fr} .card{padding:1.5rem}}
+.badge{display:inline-block; font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  padding:.22rem .6rem; border-radius:999px; border:1px solid var(--line); color:var(--gold-soft); background:rgba(214,182,106,.10); margin-bottom:.7rem}
+.badge.planned{color:var(--muted); background:rgba(255,255,255,.05)}
+ul{margin:.4rem 0 .4rem; padding-left:1.2rem}
+li{margin:.35rem 0}
+li::marker{color:var(--gold)}
+.btn{display:inline-block; text-decoration:none; font-weight:700; border-radius:999px; padding:.75rem 1.2rem;
+  border:1px solid var(--gold); color:#140f04; background:linear-gradient(180deg,var(--gold-soft),var(--gold))}
+.btn:hover{color:#140f04; filter:brightness(1.06)}
+.btn.ghost{background:var(--glass); color:var(--gold-soft)}
+.btn.ghost:hover{color:var(--gold)}
+.actions{display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1rem}
+.trust{display:grid; gap:.7rem; margin:1rem 0 0; padding:0; list-style:none}
+@media(min-width:700px){.trust{grid-template-columns:1fr 1fr}}
+.trust li{margin:0; border:1px solid var(--line); border-radius:14px; padding:.85rem 1rem; background:rgba(0,0,0,.28)}
+.trust strong{color:var(--gold-soft); display:block; margin-bottom:.15rem}
+footer{border-top:1px solid var(--line); padding:1.6rem 0 2.4rem; color:var(--muted); font-size:.92rem}
+footer nav{display:flex; flex-wrap:wrap; gap:.4rem 1rem; margin-bottom:.8rem}
+footer a{text-decoration:none}
+footer a:hover{text-decoration:underline}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="nav">
+    <a class="brand" href="/" aria-label="StarMaps13 home">
+      <span class="mark" aria-hidden="true">✦</span>
+      <span>StarMaps13<small>Grounding · Stars · Story</small></span>
+    </a>
+    <nav aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/toolkit.html">Toolkit</a>
+      <a href="/checkin.html">Check-in</a>
+      <a href="/journey.html">Journey</a>
+      <a href="/about.html" aria-current="page">About</a>
+      <a href="/terms.html">Terms</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="eyebrow">About StarMaps13</p>
+  <h1>A quiet place to get your bearings, <span class="gold">then choose your next step.</span></h1>
+  <p class="lede">StarMaps13 is one brand with two doors. Behind the first door is a free grounding toolkit you can use straight away — no account, nothing to install. Behind the second is an opt-in Journey, built slowly and only with your permission. You never have to open the second door to use the first.</p>
+
+  <div class="grid two">
+    <section class="card" aria-labelledby="door1">
+      <span class="badge">Door 1 · Working</span>
+      <h2 id="door1">The free layer</h2>
+      <p class="muted">Free, no account, and designed to run on your device. Start where you are, take what helps, leave the rest.</p>
+      <ul>
+        <li><a href="/toolkit.html"><strong>Toolkit</strong></a> — small, practical grounding tools for a busy mind.</li>
+        <li><a href="/checkin.html"><strong>Check-in</strong></a> — a short pause to notice where you are right now.</li>
+        <li><strong>Workstation</strong> — the wider AROHA workspace the toolkit grows out of, explored at your own pace.</li>
+      </ul>
+      <div class="actions">
+        <a class="btn" href="/toolkit.html">Open the free toolkit</a>
+        <a class="btn ghost" href="/checkin.html">Try a check-in</a>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="door2">
+      <span class="badge planned">Door 2 · Planned / opt-in</span>
+      <h2 id="door2">The Journey</h2>
+      <p class="muted">An opt-in, personalised path for people who want to go further. Nothing here happens by default, and nothing is read without your say-so.</p>
+      <ul>
+        <li><strong>Digital Signature</strong> — a picture of your digital footprint that <em>you</em> verify, built only from sources you give permission for.</li>
+        <li><strong>Chapters</strong> — personalised steps that unfold from that signature, at a pace you control.</li>
+        <li><strong>Progress you can see</strong> — levels and unlocks are planned as gentle markers, not pressure.</li>
+      </ul>
+      <p class="muted">Paid offers are <strong>not on sale yet</strong>. See the <a href="/terms.html">terms</a> for what is planned and what is not.</p>
+      <div class="actions">
+        <a class="btn ghost" href="/journey.html">See the Journey</a>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="who">
+    <h2 id="who">Who it&rsquo;s for</h2>
+    <p>Anyone who feels scattered by their screens and wants a calmer way to look at their own patterns — curious beginners, reflective makers, and people who like stars, systems, and story in the same place. You do not need to believe anything in particular, know any jargon, or sign up for anything to begin.</p>
+    <p class="muted">If you only ever use the free layer, that is a complete way to use StarMaps13 — not a trial, and not a funnel.</p>
+  </section>
+
+  <section class="card" aria-labelledby="trust">
+    <span class="badge">Our trust rules</span>
+    <h2 id="trust">How we handle your trust</h2>
+    <p class="muted">These rules apply across StarMaps13 and AROHA, free and paid alike.</p>
+    <ul class="trust">
+      <li><strong>Free is genuinely free</strong>The free layer needs no account and no payment. Using it does not start a subscription.</li>
+      <li><strong>Your footprint stays visible</strong>Anything gathered about you is shown to you, and you can edit or delete it.</li>
+      <li><strong>Cancelling is always possible</strong>If paid offers launch, you will always be able to cancel. No lock-in tricks.</li>
+      <li><strong>Private data is never sold</strong>Your private data is not for sale — to anyone, ever.</li>
+    </ul>
+    <p style="margin-top:1rem" class="muted">We also label things honestly: <strong>Working</strong> means you can use it now; <strong>Planned</strong> means it is an intention, not a promise with a date.</p>
+  </section>
+
+  <section class="card" aria-labelledby="contact">
+    <h2 id="contact">Say hello</h2>
+    <p>Questions, ideas, or interest in a hand-made chapter? Write to us — a person reads it.</p>
+    <div class="actions">
+      <a class="btn" href="mailto:hello@starmaps13.com">Email hello@starmaps13.com</a>
+      <a class="btn ghost" href="/">Back to home</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="/toolkit.html">Toolkit</a>
+      <a href="/checkin.html">Check-in</a>
+      <a href="/journey.html">Journey</a>
+      <a href="/about.html">About</a>
+      <a href="/terms.html">Terms</a>
+      <a href="mailto:hello@starmaps13.com">hello@starmaps13.com</a>
+    </nav>
+    <p>StarMaps13 · AROHA — free is genuinely free, your footprint stays visible and editable, cancelling is always possible, and private data is never sold.</p>
+  </div>
+</footer>
+</body>
+</html>

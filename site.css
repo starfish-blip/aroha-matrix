@@ -1,0 +1,441 @@
+/* ==========================================================================
+   StarMaps13 — site.css
+   Shared visual system for starmaps13.com (GitHub Pages, repo root).
+
+   ADDITIVE ONLY: every class is prefixed `sm-` so nothing here collides
+   with or overrides a page's existing styles. Linking this file changes
+   nothing on its own except the opt-in `body.sm-page` background/text
+   defaults — pages adopt the look by ADDING sm- classes alongside their
+   existing classes. Nothing needs to be removed. See
+   VISUAL-UNIFICATION.md for the per-page class mapping.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Design tokens
+   -------------------------------------------------------------------------- */
+:root {
+  /* Brand */
+  --sm-gold: #d6b66a;
+  --sm-gold-bright: #ecd29a;
+  --sm-gold-dim: rgba(214, 182, 106, 0.55);
+  --sm-teal: #5eead4;
+  --sm-teal-dim: rgba(94, 234, 212, 0.55);
+
+  /* Dark aurora background */
+  --sm-bg: #070b14;
+  --sm-bg-deep: #04060c;
+  --sm-aurora:
+    radial-gradient(1100px 520px at 85% -10%, rgba(94, 234, 212, 0.16), transparent 60%),
+    radial-gradient(900px 480px at 8% 0%, rgba(214, 182, 106, 0.13), transparent 55%),
+    radial-gradient(1200px 700px at 50% 115%, rgba(56, 89, 199, 0.18), transparent 60%),
+    linear-gradient(180deg, #0a101f 0%, var(--sm-bg) 45%, var(--sm-bg-deep) 100%);
+
+  /* Text */
+  --sm-text: #eef2f8;
+  --sm-text-soft: #c3cbdb;
+  --sm-muted: #93a0b8;
+
+  /* Glass surfaces */
+  --sm-glass: rgba(255, 255, 255, 0.055);
+  --sm-glass-strong: rgba(255, 255, 255, 0.09);
+  --sm-border: rgba(255, 255, 255, 0.13);
+  --sm-border-gold: rgba(214, 182, 106, 0.38);
+  --sm-border-teal: rgba(94, 234, 212, 0.38);
+  --sm-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  --sm-blur: blur(14px) saturate(1.25);
+
+  /* Shape & spacing */
+  --sm-radius: 18px;
+  --sm-radius-sm: 12px;
+  --sm-radius-pill: 999px;
+  --sm-maxw: 1120px;
+  --sm-pad: clamp(1rem, 3vw, 2rem);
+  --sm-gap: clamp(0.9rem, 2.5vw, 1.5rem);
+
+  /* Type */
+  --sm-font: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue",
+    Arial, sans-serif;
+  --sm-font-display: "Fraunces", "Georgia", "Times New Roman", serif;
+
+  /* Motion */
+  --sm-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --sm-speed: 220ms;
+}
+
+/* --------------------------------------------------------------------------
+   2. Opt-in page base (add class="sm-page" to <body> to adopt)
+   -------------------------------------------------------------------------- */
+body.sm-page {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--sm-aurora);
+  background-attachment: fixed;
+  background-color: var(--sm-bg);
+  color: var(--sm-text);
+  font-family: var(--sm-font);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.sm-wrap {
+  width: min(100% - 2 * var(--sm-pad), var(--sm-maxw));
+  margin-inline: auto;
+}
+
+.sm-section { padding-block: clamp(2rem, 6vw, 4.5rem); }
+.sm-section--tight { padding-block: clamp(1.25rem, 4vw, 2.5rem); }
+
+/* --------------------------------------------------------------------------
+   3. Type helpers
+   -------------------------------------------------------------------------- */
+.sm-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--sm-teal);
+}
+.sm-kicker::before {
+  content: "";
+  width: 1.6rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--sm-gold));
+}
+.sm-kicker--gold { color: var(--sm-gold); }
+
+.sm-title {
+  margin: 0 0 0.75rem;
+  font-family: var(--sm-font-display);
+  font-size: clamp(2rem, 5.5vw, 3.4rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--sm-text);
+}
+.sm-title .sm-accent { color: var(--sm-gold); }
+.sm-title .sm-accent-teal { color: var(--sm-teal); }
+
+.sm-lede {
+  margin: 0 0 1.5rem;
+  max-width: 42rem;
+  font-size: clamp(1.02rem, 2vw, 1.18rem);
+  color: var(--sm-text-soft);
+}
+.sm-muted { color: var(--sm-muted); }
+.sm-small { font-size: 0.9rem; }
+
+/* --------------------------------------------------------------------------
+   4. Glass cards
+   -------------------------------------------------------------------------- */
+.sm-card {
+  background: var(--sm-glass);
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+  box-shadow: var(--sm-shadow);
+  -webkit-backdrop-filter: var(--sm-blur);
+  backdrop-filter: var(--sm-blur);
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+}
+.sm-card--gold { border-color: var(--sm-border-gold); }
+.sm-card--teal { border-color: var(--sm-border-teal); }
+.sm-card > :first-child { margin-top: 0; }
+.sm-card > :last-child { margin-bottom: 0; }
+
+.sm-grid {
+  display: grid;
+  gap: var(--sm-gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.sm-grid--2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+
+/* --------------------------------------------------------------------------
+   5. Buttons — primary (gold) / ghost (outline) / journey (teal)
+   Works on <a> and <button>. Add alongside existing classes.
+   -------------------------------------------------------------------------- */
+.sm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px; /* comfortable touch target */
+  padding: 0.8rem 1.6rem;
+  border-radius: var(--sm-radius-pill);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--sm-speed) var(--sm-ease),
+    box-shadow var(--sm-speed) var(--sm-ease),
+    background var(--sm-speed) var(--sm-ease),
+    border-color var(--sm-speed) var(--sm-ease),
+    color var(--sm-speed) var(--sm-ease);
+}
+.sm-btn:hover { transform: translateY(-2px); }
+.sm-btn:active { transform: translateY(0); }
+
+.sm-btn--primary {
+  background: linear-gradient(135deg, var(--sm-gold-bright), var(--sm-gold));
+  color: #221a08;
+  box-shadow: 0 10px 30px rgba(214, 182, 106, 0.28);
+}
+.sm-btn--primary:hover { box-shadow: 0 14px 36px rgba(214, 182, 106, 0.38); }
+
+.sm-btn--ghost {
+  background: var(--sm-glass);
+  border-color: var(--sm-border);
+  color: var(--sm-text);
+  -webkit-backdrop-filter: var(--sm-blur);
+  backdrop-filter: var(--sm-blur);
+}
+.sm-btn--ghost:hover {
+  border-color: var(--sm-border-gold);
+  color: var(--sm-gold-bright);
+}
+
+.sm-btn--journey {
+  background: linear-gradient(135deg, #99f6e4, var(--sm-teal));
+  color: #06302a;
+  box-shadow: 0 10px 30px rgba(94, 234, 212, 0.25);
+}
+.sm-btn--journey:hover { box-shadow: 0 14px 36px rgba(94, 234, 212, 0.36); }
+
+.sm-btn--sm { min-height: 42px; padding: 0.55rem 1.15rem; font-size: 0.94rem; }
+.sm-btn[disabled], .sm-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.sm-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   6. Door cards (the big choose-your-path entries, e.g. on index)
+   -------------------------------------------------------------------------- */
+.sm-doors {
+  display: grid;
+  gap: var(--sm-gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.sm-door {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: clamp(1.4rem, 3.5vw, 2.1rem);
+  background: var(--sm-glass);
+  border: 1px solid var(--sm-border);
+  border-radius: calc(var(--sm-radius) + 6px);
+  box-shadow: var(--sm-shadow);
+  -webkit-backdrop-filter: var(--sm-blur);
+  backdrop-filter: var(--sm-blur);
+  color: var(--sm-text);
+  text-decoration: none;
+  overflow: hidden;
+  transition: transform var(--sm-speed) var(--sm-ease),
+    border-color var(--sm-speed) var(--sm-ease),
+    background var(--sm-speed) var(--sm-ease);
+}
+.sm-door::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--sm-gold), var(--sm-teal));
+  opacity: 0.85;
+}
+.sm-door:hover {
+  transform: translateY(-4px);
+  border-color: var(--sm-border-gold);
+  background: var(--sm-glass-strong);
+}
+.sm-door--teal:hover { border-color: var(--sm-border-teal); }
+.sm-door__kicker {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--sm-gold);
+}
+.sm-door--teal .sm-door__kicker { color: var(--sm-teal); }
+.sm-door__title {
+  margin: 0;
+  font-family: var(--sm-font-display);
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.sm-door__text { margin: 0; color: var(--sm-text-soft); flex: 1; }
+.sm-door__cta {
+  margin-top: 0.4rem;
+  font-weight: 700;
+  color: var(--sm-gold-bright);
+}
+.sm-door--teal .sm-door__cta { color: var(--sm-teal); }
+.sm-door:hover .sm-door__cta { text-decoration: underline; }
+
+/* --------------------------------------------------------------------------
+   7. Nav + footer
+   -------------------------------------------------------------------------- */
+.sm-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-block: 1.1rem;
+}
+.sm-nav__brand {
+  font-family: var(--sm-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--sm-text);
+  text-decoration: none;
+}
+.sm-nav__brand .sm-accent { color: var(--sm-gold); }
+.sm-nav__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sm-nav__links a {
+  color: var(--sm-text-soft);
+  text-decoration: none;
+  font-weight: 600;
+  padding: 0.35rem 0.1rem;
+}
+.sm-nav__links a:hover { color: var(--sm-gold-bright); }
+.sm-nav__links a[aria-current="page"] { color: var(--sm-teal); }
+
+.sm-footer {
+  margin-top: clamp(2.5rem, 7vw, 5rem);
+  padding-block: 2rem 2.6rem;
+  border-top: 1px solid var(--sm-border);
+  color: var(--sm-muted);
+  font-size: 0.94rem;
+}
+.sm-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem 2rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.sm-footer a { color: var(--sm-text-soft); text-decoration: none; }
+.sm-footer a:hover { color: var(--sm-gold-bright); text-decoration: underline; }
+.sm-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --------------------------------------------------------------------------
+   8. Links, lists, misc
+   -------------------------------------------------------------------------- */
+.sm-link { color: var(--sm-teal); text-decoration: underline; text-underline-offset: 3px; }
+.sm-link:hover { color: var(--sm-gold-bright); }
+
+.sm-list { margin: 0; padding-left: 1.2rem; color: var(--sm-text-soft); }
+.sm-list li + li { margin-top: 0.4rem; }
+.sm-list li::marker { color: var(--sm-gold); }
+
+.sm-badge {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--sm-border-teal);
+  border-radius: var(--sm-radius-pill);
+  color: var(--sm-teal);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.sm-badge--gold { border-color: var(--sm-border-gold); color: var(--sm-gold-bright); }
+
+.sm-divider {
+  height: 1px;
+  margin-block: clamp(1.8rem, 5vw, 3rem);
+  border: 0;
+  background: linear-gradient(90deg, transparent, var(--sm-gold-dim), var(--sm-teal-dim), transparent);
+}
+
+.sm-sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --------------------------------------------------------------------------
+   9. Focus states (keyboard visible, mouse quiet)
+   -------------------------------------------------------------------------- */
+.sm-btn:focus-visible,
+.sm-door:focus-visible,
+.sm-nav a:focus-visible,
+.sm-footer a:focus-visible,
+.sm-link:focus-visible,
+a.sm-card:focus-visible {
+  outline: 3px solid var(--sm-teal);
+  outline-offset: 3px;
+  border-radius: var(--sm-radius-sm);
+}
+.sm-btn--primary:focus-visible,
+.sm-btn--journey:focus-visible { outline-color: var(--sm-gold-bright); }
+
+/* --------------------------------------------------------------------------
+   10. Mobile breakpoints
+   -------------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  .sm-nav { justify-content: center; text-align: center; }
+  .sm-nav__links { justify-content: center; }
+  .sm-btn-row { flex-direction: column; align-items: stretch; }
+  .sm-btn-row .sm-btn { width: 100%; }
+  .sm-footer__inner { flex-direction: column; align-items: flex-start; }
+}
+
+@media (max-width: 480px) {
+  :root { --sm-radius: 15px; }
+  .sm-title { font-size: clamp(1.8rem, 9vw, 2.3rem); }
+  .sm-door { padding: 1.25rem; }
+  .sm-kicker { letter-spacing: 0.16em; }
+  body.sm-page { background-attachment: scroll; } /* fixed bg janks on mobile */
+}
+
+/* --------------------------------------------------------------------------
+   11. Reduced motion + print
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .sm-btn, .sm-door, .sm-nav__links a, .sm-footer a, .sm-link {
+    transition: none;
+  }
+  .sm-btn:hover, .sm-door:hover { transform: none; }
+  html { scroll-behavior: auto; }
+}
+
+@media print {
+  body.sm-page { background: #fff; color: #111; }
+  .sm-card, .sm-door { box-shadow: none; background: #fff; border-color: #ccc; }
+  .sm-title, .sm-door__title, .sm-nav__brand { color: #111; }
+  .sm-lede, .sm-door__text, .sm-muted { color: #333; }
+}
