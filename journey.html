@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en-NZ"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>StarMaps13 — The Journey</title>
+<meta name="description" content="Door 2: a guided StarMaps13 journey that starts from what you choose to share. Chapters 1–3 free.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="StarMaps13 — The Journey">
+<meta property="og:description" content="Ground first. Map later. Chapters 1–3 free.">
+<meta property="og:image" content="https://starmaps13.com/og.png">
+<style>
+:root{--bg:#05070e;--card:rgba(16,21,34,.78);--gold:#d6b66a;--teal:#5eead4;--text:#eef2ff;--muted:#a6b0c8;--border:rgba(214,182,106,.28)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6;background:radial-gradient(900px 500px at 15% 0%,rgba(94,234,212,.16),transparent 60%),radial-gradient(900px 520px at 90% 90%,rgba(214,182,106,.15),transparent 60%),linear-gradient(160deg,#05070e,#0a1020 55%,#05070e)}
+.wrap{max-width:880px;margin:0 auto;padding:40px 18px 64px}
+.kicker{letter-spacing:.28em;text-transform:uppercase;color:var(--gold);font-size:12px;text-align:center}
+h1{text-align:center;font-size:clamp(34px,7vw,56px);line-height:1.08;margin:12px 0}
+.lead{text-align:center;color:var(--muted);max-width:640px;margin:0 auto 28px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;margin:18px 0;backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.tag{display:inline-block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;border:1px solid var(--border);border-radius:999px;padding:3px 10px;color:var(--gold);margin-bottom:10px}
+.tag.working{color:var(--teal)}h2{margin:4px 0 10px;font-size:26px}p,li{color:var(--muted)}strong{color:var(--text)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.price{border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px;background:rgba(255,255,255,.03)}
+.price b{font-size:28px;color:var(--gold)}label{display:block;margin:16px 0 6px;font-weight:650}
+input,textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:var(--text);font:inherit}
+textarea{min-height:110px}.check{display:flex;gap:10px;align-items:flex-start;margin:18px 0;color:var(--muted)}
+.check input{width:auto;margin-top:5px}
+button,.btn{display:inline-block;border:0;cursor:pointer;text-decoration:none;font-weight:750;border-radius:999px;padding:13px 22px;background:linear-gradient(135deg,#f0d48a,var(--gold));color:#14100a}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:24px 0}
+.small{font-size:14px}.ok{color:var(--teal)}footer{text-align:center;color:var(--muted);font-size:14px;margin-top:30px}
+</style></head><body><main class="wrap">
+<div class="kicker">Door 2 — Your Journey</div>
+<h1>Start from what<br>you choose to share.</h1>
+<p class="lead">A guided map that grows chapter by chapter. Review and edit everything it reads. <strong>Chapters 1–3 are free.</strong></p>
+<nav><a class="btn ghost" href="/">Home</a><a class="btn ghost" href="/toolkit.html">Free Toolkit</a><a class="btn ghost" href="/checkin.html">Daily Check-In</a></nav>
+
+<section class="card"><span class="tag planned">Planned · Hand-made first</span>
+<h2>Your Digital Signature, with permission</h2>
+<p>The Journey builds a <strong>user-verified Digital Signature</strong> only from sources you choose to connect or share. You see what each card was built from, and you can edit, remove, download or delete it at any time.</p>
+<ul><li>Connect a source — or start fresh</li><li>Edit or remove anything that doesn't fit</li><li>Personalised chapters with XP, levels and unlocks <span class="small">(planned)</span></li><li>Cancelling is always possible; private data is never sold</li></ul></section>
+
+<section class="card"><span class="tag">Planned offers · Not on sale yet</span>
+<h2>Planned NZD pricing</h2>
+<div class="grid">
+<div class="price"><b>Free</b><p>Chapters 1–3</p></div>
+<div class="price"><b>$12</b><p>Explorer, per month</p></div>
+<div class="price"><b>$49</b><p>One-off StarMap</p></div>
+<div class="price"><b>$99</b><p>Guide session</p></div>
+<div class="price"><b>$199</b><p>Lifetime option</p></div>
+</div>
+<p class="small">These offers are planned and not on sale yet. Right now, first chapters are being made by hand for a small number of people.</p></section>
+
+<section class="card"><span class="tag working">Working · Interest form</span>
+<h2>Ask for a hand-made first chapter</h2>
+<p>Fill this in and press the button. It prepares an email in your own mail app and saves a copy on this device. <strong>No account is created, and nothing is sent unless you press Send in your mail app.</strong></p>
+<form id="journeyForm">
+<label for="name">Your name</label><input id="name" name="name" autocomplete="name" required>
+<label for="email">Your email</label><input id="email" name="email" type="email" autocomplete="email" required>
+<label for="share">What would you like to share to start? <span class="small">(optional — only what you're comfortable with)</span></label>
+<textarea id="share" name="share" placeholder="e.g. music I love, places that matter, questions I'm sitting with…"></textarea>
+<label class="check"><input id="consent" type="checkbox" required><span>I understand this prepares an email to hello@starmaps13.com, creates no account, and I can change or withdraw anything I share.</span></label>
+<button type="submit">Prepare my email</button>
+<p id="status" class="small" role="status"></p>
+</form></section>
+
+<section class="card"><span class="tag working">Working · Trust rules</span>
+<h2>Our promises</h2>
+<ul><li><strong>Free is genuinely free</strong> — Door 1 needs no account and stays on your device.</li>
+<li><strong>Footprint data is visible and editable</strong> — see it, change it, remove it.</li>
+<li><strong>Cancelling is always possible.</strong></li>
+<li><strong>Private data is never sold.</strong></li></ul></section>
+<footer>Built on presence, not prediction. It asks before it remembers anything.</footer>
+</main>
+<script>
+(function(){
+  var form=document.getElementById('journeyForm');
+  var status=document.getElementById('status');
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=document.getElementById('name').value.trim();
+    var email=document.getElementById('email').value.trim();
+    var share=document.getElementById('share').value.trim();
+    if(!name||!email){status.textContent='Please add your name and email.';return;}
+    var entry={name:name,email:email,share:share,consent:true,savedAt:new Date().toISOString()};
+    try{
+      var key='starmaps13-journey-interest';
+      var list=JSON.parse(localStorage.getItem(key)||'[]'); list.push(entry);
+      localStorage.setItem(key,JSON.stringify(list));
+    }catch(err){}
+    var subject='StarMaps13 Journey — hand-made first chapter';
+    var body='Kia ora,\n\nI would like a hand-made first chapter of the StarMaps13 Journey.\n\nName: '+name+'\nEmail: '+email+'\n\nWhat I would like to share to start:\n'+(share||'(nothing yet — I would like to start fresh)')+'\n\nI understand chapters 1-3 are free, planned offers are not on sale yet, and I can edit, withdraw or delete anything I share.\n';
+    status.innerHTML='<span class="ok">Saved a copy on this device. Opening your mail app — nothing is sent until you press Send there.</span>';
+    window.location.href='mailto:hello@starmaps13.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+  });
+})();
+</script></body></html>
