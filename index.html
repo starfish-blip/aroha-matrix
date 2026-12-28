@@ -143,16 +143,52 @@
     }
     footer p { margin: 0 0 8px; }
     footer strong { color: var(--text); }
+
+    /* --- New hero start --- */
+    html,body{overflow-x:hidden}
+    .hero{position:relative;text-align:center;margin:0 calc(50% - 50vw) 44px;padding:64px 20px 52px;overflow:hidden;background:linear-gradient(180deg,#05070e 0%,#0a1020 55%,rgba(7,9,15,0) 100%)}
+    #aurora{position:absolute;inset:0;width:100%;height:100%;opacity:.85;pointer-events:none}
+    .hero-inner{position:relative;z-index:1;max-width:760px;margin:0 auto}
+    #ring{width:min(220px,58vw);height:auto;display:block;margin:0 auto 10px}
+    .ring-spin{transform-origin:110px 110px;animation:spin 90s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.ring-spin{animation:none}}
+    .hero h1{font-size:clamp(34px,7vw,58px)}
+    .subline{font-size:clamp(18px,3.4vw,24px);color:var(--gold);font-weight:600;margin:0 0 14px;letter-spacing:.02em}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 6px}
+    .chip{border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--text);background:rgba(16,21,34,.72)}
+    .chip b{color:var(--gold)}
+    .hero-cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:22px 0 18px}
+    .hero-cta .btn{padding:13px 22px;font-size:15px}
+    .trust{font-size:13px;color:var(--muted);letter-spacing:.04em}
+    .trust span{white-space:nowrap}
   </style>
 </head>
 <body>
   <main class="wrap">
-    <header>
-      <div class="kicker">AROHA &times; STARMAPS13.COM</div>
-      <h1>Your body already knows where you are.</h1>
-      <p class="lead">
-        Most apps pull you away from it. AROHA does the opposite: a 30-second grounding check-in built around your biological baseline (36.6&deg;C), not your engagement metrics.
-      </p>
+    <header class="hero">
+      <canvas id="aurora" aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <svg id="ring" viewBox="0 0 220 220" role="img" aria-label="Thirteen-node gold ring">
+          <g class="ring-spin"><circle cx="110" cy="110" r="88" fill="none" stroke="rgba(214,182,106,.35)"/><circle cx="110.0" cy="22.0" r="5" fill="#d6b66a"/><line x1="110.0" y1="22.0" x2="150.9" y2="32.1" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="150.9" cy="32.1" r="5" fill="#d6b66a"/><line x1="150.9" y1="32.1" x2="182.4" y2="60.0" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="182.4" cy="60.0" r="5" fill="#d6b66a"/><line x1="182.4" y1="60.0" x2="197.4" y2="99.4" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="197.4" cy="99.4" r="5" fill="#d6b66a"/><line x1="197.4" y1="99.4" x2="192.3" y2="141.2" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="192.3" cy="141.2" r="5" fill="#d6b66a"/><line x1="192.3" y1="141.2" x2="168.4" y2="175.9" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="168.4" cy="175.9" r="5" fill="#d6b66a"/><line x1="168.4" y1="175.9" x2="131.1" y2="195.4" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="131.1" cy="195.4" r="5" fill="#d6b66a"/><line x1="131.1" y1="195.4" x2="88.9" y2="195.4" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="88.9" cy="195.4" r="5" fill="#d6b66a"/><line x1="88.9" y1="195.4" x2="51.6" y2="175.9" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="51.6" cy="175.9" r="5" fill="#d6b66a"/><line x1="51.6" y1="175.9" x2="27.7" y2="141.2" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="27.7" cy="141.2" r="5" fill="#d6b66a"/><line x1="27.7" y1="141.2" x2="22.6" y2="99.4" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="22.6" cy="99.4" r="5" fill="#d6b66a"/><line x1="22.6" y1="99.4" x2="37.6" y2="60.0" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="37.6" cy="60.0" r="5" fill="#d6b66a"/><line x1="37.6" y1="60.0" x2="69.1" y2="32.1" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="69.1" cy="32.1" r="5" fill="#d6b66a"/><line x1="69.1" y1="32.1" x2="110.0" y2="22.0" stroke="rgba(94,234,212,.45)" stroke-width="1"/></g>
+          <circle cx="110" cy="110" r="7" fill="#5eead4"/>
+        </svg>
+        <div class="kicker">AROHA &times; STARMAPS13</div>
+        <h1>Your body already knows where you are.</h1>
+        <p class="subline">Ground first. Map later.</p>
+        <p class="lead">
+          Most apps pull you away from it. AROHA does the opposite: a 30-second grounding check-in built around your biological baseline (36.6&deg;C), not your engagement metrics.
+        </p>
+        <div class="chips">
+          <span class="chip">Baseline <b>36.6&deg;C</b></span>
+          <span class="chip" id="moonChip">Tonight's moon &mdash; computing&hellip;</span>
+        </div>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="/checkin.html">Start 30-second check-in</a>
+          <a class="btn btn-ghost" href="/toolkit.html">Open Free Toolkit</a>
+        </div>
+        <p class="trust"><span>Free genuinely free</span> &middot; <span>No account</span> &middot; <span>On-device</span> &middot; <span>Private data never sold</span></p>
+      </div>
     </header>
 
     <section class="doors" aria-label="Choose your entry point">
@@ -222,5 +258,39 @@
       <p><a href="/about.html">About &amp; contact</a> &middot; <a href="/terms.html">Terms &amp; cancellation</a> &middot; <a href="/journey.html">Journey</a> &middot; <a href="/toolkit.html">Free toolkit</a></p>
     </footer>
   </main>
+
+  <script>
+  (function(){
+    // Tonight's moon: synodic approximation, computed on-device.
+    var synodic=29.53058867, knownNew=Date.UTC(2000,0,6,18,14);
+    var age=((Date.now()-knownNew)/86400000)%synodic; if(age<0)age+=synodic;
+    var illum=Math.round((1-Math.cos(2*Math.PI*age/synodic))/2*100);
+    var names=["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"];
+    var name=names[Math.floor(((age/synodic)*8+0.5))%8];
+    var mara=illum>92?"Rakaunui (near full)":illum<8?"Whiro (near new)":(age<synodic/2?"waxing":"waning");
+    document.getElementById("moonChip").innerHTML="Tonight: <b>"+name+" \u00b7 "+illum+"% lit</b> \u00b7 Maramataka: "+mara+" (symbolic, approximate)";
+    // Aurora thin-film sky.
+    var c=document.getElementById("aurora"),x=c.getContext("2d");
+    var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function size(){c.width=c.offsetWidth;c.height=c.offsetHeight;}
+    size();window.addEventListener("resize",function(){size();if(reduced)draw(0);});
+    function draw(t){
+      x.clearRect(0,0,c.width,c.height);
+      for(var i=0;i<5;i++){
+        var g=x.createLinearGradient(0,0,c.width,c.height);
+        g.addColorStop(0,"rgba(94,234,212,0)");
+        g.addColorStop(.5,i%2?"rgba(214,182,106,.13)":"rgba(94,234,212,.16)");
+        g.addColorStop(1,"rgba(167,139,250,0)");
+        x.fillStyle=g;x.beginPath();
+        for(var px=0;px<=c.width;px+=16){
+          var py=c.height*(.18+.13*i)+Math.sin(px/180+t/2400+i*1.4)*36;
+          px===0?x.moveTo(px,py):x.lineTo(px,py);
+        }
+        x.lineTo(c.width,c.height);x.lineTo(0,c.height);x.closePath();x.fill();
+      }
+    }
+    if(reduced){draw(0);}else{(function loop(t){draw(t||0);requestAnimationFrame(loop);})();}
+  })();
+  </script>
 </body>
 </html>
