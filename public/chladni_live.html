@@ -4738,5 +4738,32 @@ function arohaUploadTelemetryUbo(gl, targetOrBuffer, arrArg, offsetBytes) {
 <!-- AROHA_PIANO_CHLADNI_BRIDGE_START -->
 <script type="module" src="./js/aroha_piano_chladni_bridge.js"></script>
 <!-- AROHA_PIANO_CHLADNI_BRIDGE_END -->
+<script id="aroha-ubo-broadcast-bridge">
+(function () {
+  if (typeof BroadcastChannel === 'undefined') return;
+  const rx = new BroadcastChannel('aroha-chladni-ubo-v1');
+  rx.onmessage = function (ev) {
+    if (!ev.data || ev.data.type !== 'aroha:ubo:update' || !Array.isArray(ev.data.ubo)) return;
+    const f32 = new Float32Array(ev.data.ubo.slice(0, 12));
+    const ubo = window.ArohaTelemetryUBO || window.__arohaTelemetryUBO || null;
+    if (ubo && ubo.data && ubo.data.length >= 12) {
+      ubo.data.set(f32);
+    } else if (window.__arohaUboData && window.__arohaUboData.length >= 12) {
+      window.__arohaUboData.set(f32);
+    }
+    if (window.__arohaLerpTargets) {
+      window.__arohaLerpTargets.modeM = f32[4];
+      window.__arohaLerpTargets.modeN = f32[5];
+    }
+    window.arohaUboDirty = true;
+    if (ubo && ubo.gl && ubo.buffer) {
+      const target = ubo.target || ubo.gl.UNIFORM_BUFFER;
+      ubo.gl.bindBuffer(target, ubo.buffer);
+      ubo.gl.bufferSubData(target, 0, ubo.data || f32);
+      ubo.gl.bindBuffer(target, null);
+    }
+  };
+})();
+</script>
 </body>
 </html>

@@ -23,8 +23,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=AROHA_ALLOWED_ORIGINS,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization", "Accept", "Cache-Control"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
