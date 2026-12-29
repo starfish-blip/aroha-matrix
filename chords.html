@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Harmonic Chord & Colour Swatch Tester</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Smooth palette transitions & custom range sliders for dark slate aesthetic */
+    :root {
+      --swatch-anchor: #0f172a;
+      --swatch-midtone: #0d9488;
+      --swatch-accent: #f59e0b;
+    }
+
+    body {
+      background-color: #090d16;
+      color: #e2e8f0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .palette-transition {
+      transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.35s ease;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #7dd3fc;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+    }
+  </style>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#05070e"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://starmaps13.com/chords.html"><meta property="og:title" content="Chords — StarMaps13"><meta property="og:description" content="Harmonic chord and colour swatch tester. Play chords, see colour. Free, no account."><meta property="og:image" content="https://starmaps13.com/og.png"><meta property="og:url" content="https://starmaps13.com/chords.html"><meta name="twitter:card" content="summary_large_image"></head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200"><nav aria-label="StarMaps13" style="position:sticky;top:0;z-index:9999;background:rgba(5,7,14,.94);border-bottom:1px solid rgba(212,175,55,.35);padding:.55rem .8rem;display:flex;flex-wrap:wrap;gap:.35rem .9rem;align-items:center;font-family:system-ui,sans-serif"><a href="/" style="color:#d4af37;font-weight:700;letter-spacing:.12em;text-decoration:none;font-size:.8rem">STARMAPS13</a><a data-p="/" href="/" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Home</a><a data-p="/toolkit.html" href="/toolkit.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Toolkit</a><a data-p="/daily13.html" href="/daily13.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Daily 13</a><a data-p="/tonight13.html" href="/tonight13.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Tonight's 13</a><a data-p="/soundlab.html" href="/soundlab.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Sound Lab</a><a data-p="/chords.html" href="/chords.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Chords</a><a data-p="/density.html" href="/density.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Density</a><a data-p="/matrix.html" href="/matrix.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Matrix</a><a data-p="/checkin.html" href="/checkin.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Check-in</a><a data-p="/journey.html" href="/journey.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Journey</a></nav><script>(function(){var p=location.pathname;document.querySelectorAll('nav[aria-label="StarMaps13"] a[data-p]').forEach(function(a){if(a.getAttribute('data-p')===p){a.style.color='#2dd4bf';a.setAttribute('aria-current','page');}});})();</script>
+  <!-- Main Application Shell -->
+  <div class="max-w-6xl mx-auto px-4 py-5 sm:px-6 lg:px-8 space-y-5">
+
+    <!-- Header & Audio Engine Status -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span id="audioStatusDot" class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+          <span id="audioStatusText" class="text-xs font-mono uppercase tracking-wider text-slate-400">
+            Audio Standby — Click Any Chord or Key [1–5]
+          </span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-100 mt-1">
+          Harmonic Chord &amp; Colour Swatch Tester
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+          Audition harmonic intervals alongside matched colour contrast palettes to test tension, anticipation, and resolution.
+        </p>
+      </div>
+
+      <!-- Quick Actions: Tension -> Resolve Sequence & Panic Stop -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="tensionResolveBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600/90 via-cyan-600/90 to-amber-500/90 hover:from-fuchsia-500 hover:via-cyan-500 hover:to-amber-400 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-fuchsia-950/40 active:scale-[0.98] transition cursor-pointer"
+          title="Plays Diminished -> Sus4 -> Major sequence automatically"
+        >
+          ▶ Tension &rarr; Resolve Arc
+        </button>
+        <button
+          id="panicBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-900/90 border border-rose-700/60 text-rose-200 font-semibold text-xs sm:text-sm active:scale-[0.98] transition cursor-pointer"
+          title="Immediately silence all oscillators (Esc)"
+        >
+          ■ Stop All
+        </button>
+      </div>
+    </header>
+
+    <!-- Non-blocking Toast / Status Banner -->
+    <div id="statusBanner" class="hidden rounded-xl border border-sky-500/30 bg-sky-950/50 px-4 py-2.5 text-xs sm:text-sm text-sky-200 flex items-center justify-between">
+      <span id="statusBannerMsg">Ready.</span>
+      <button id="dismissBannerBtn" type="button" class="text-sky-400 hover:text-white font-mono text-xs ml-4">Dismiss</button>
+    </div>
+
+    <!-- Synth Control Deck -->
+    <section aria-label="Synthesizer Controls" class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+      <!-- Root Note & Octave -->
+      <div class="md:col-span-4 space-y-3 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pitch &amp; Root</span>
+          <span id="rootFreqReadout" class="text-xs font-mono text-sky-400">C3 · 130.81 Hz</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="rootSelect" class="block text-[11px] text-slate-400 mb-1">Root Note</label>
+            <select
+              id="rootSelect"
+              class="w-full rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:border-sky-500"
+            >
+              <option value="0" selected>C (130.81 Hz)</option>
+              <option value="1">C# / Db (138.59 Hz)</option>
+              <option value="2">D (146.83 Hz)</option>
+              <option value="3">D# / Eb (155.56 Hz)</option>
+              <option value="4">E (164.81 Hz)</option>
+              <option value="5">F (174.61 Hz)</option>
+              <option value="6">F# / Gb (185.00 Hz)</option>
+              <option value="7">G (196.00 Hz)</option>
+              <option value="8">G# / Ab (207.65 Hz)</option>
+              <option value="9">A (220.00 Hz)</option>
+              <option value="10">A# / Bb (233.08 Hz)</option>
+              <option value="11">B (246.94 Hz)</option>
+            </select>
+          </div>
+
+          <div>
+            <span class="block text-[11px] text-slate-400 mb-1">Octave Shift</span>
+            <div class="grid grid-cols-3 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-700" role="group" aria-label="Octave Shift">
+              <button type="button" data-octave="-1" class="octave-btn py-1.5 rounded-lg text-xs font-mono text-slate-400 hover:text-white transition cursor-pointer">-1</button>
+              <button type="button" data-octave="0" class="octave-btn py-1.5 rounded-lg text-xs font-mono bg-sky-600 text-white font-semibold transition cursor-pointer">0</button>
+              <button type="button" data-octave="1" class="octave-btn py-1.5 rounded-lg text-xs font-mono text-slate-400 hover:text-white transition cursor-pointer">+1</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sustain / Latch Toggle -->
+        <div class="flex items-center justify-between pt-1">
+          <span class="text-xs text-slate-300">Sustain / Latch Mode</span>
+          <button
+            id="latchToggleBtn"
+            type="button"
+            aria-pressed="true"
+            class="px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 transition cursor-pointer"
+          >
+            LATCH: ON
+          </button>
+        </div>
+      </div>
+
+      <!-- Timbre / Waveform Selector -->
+      <div class="md:col-span-4 space-y-3 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Synth Voice Timbre</span>
+          <span id="waveformBadge" class="text-[11px] font-mono text-amber-300">Warm Triangle</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-1.5" role="group" aria-label="Waveform Selector">
+          <button
+            type="button"
+            data-wave="triangle"
+            class="wave-btn flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-sky-600/25 border border-sky-500/60 text-sky-200 transition cursor-pointer"
+          >
+            <span>Warm Triangle</span>
+            <span class="font-mono text-[10px] text-sky-300/80">Hollow · Pure</span>
+          </button>
+          <button
+            type="button"
+            data-wave="sine_sub"
+            class="wave-btn flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 transition cursor-pointer"
+          >
+            <span>Sine + Sub Octave</span>
+            <span class="font-mono text-[10px] text-slate-500">Deep · Smooth</span>
+          </button>
+          <button
+            type="button"
+            data-wave="soft_saw"
+            class="wave-btn flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 transition cursor-pointer"
+          >
+            <span>Soft Sawtooth (LPF)</span>
+            <span class="font-mono text-[10px] text-slate-500">Rich · Pad</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Master Volume & Envelope Controls -->
+      <div class="md:col-span-4 space-y-3 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
+        <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Output &amp; Envelope</span>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <label for="volumeSlider" class="text-slate-300">Master Volume</label>
+            <span id="volumeVal" class="font-mono text-slate-400">72%</span>
+          </div>
+          <input id="volumeSlider" type="range" min="0" max="100" value="72" class="w-full" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <label for="attackSlider" class="text-slate-400">Attack</label>
+              <span id="attackVal" class="font-mono text-slate-400">0.08s</span>
+            </div>
+            <input id="attackSlider" type="range" min="1" max="120" value="8" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <label for="releaseSlider" class="text-slate-400">Release</label>
+              <span id="releaseVal" class="font-mono text-slate-400">0.90s</span>
+            </div>
+            <input id="releaseSlider" type="range" min="10" max="250" value="90" class="w-full" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Five Chord Trigger Pads -->
+    <section aria-label="Chord Triggers" class="space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          Chord Palette Triggers (Keys 1 – 5)
+        </h2>
+        <span id="activeNotesReadout" class="text-xs font-mono text-slate-400">
+          Notes: —
+        </span>
+      </div>
+
+      <div id="chordGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <!-- Populated by JavaScript for crisp state synchronization -->
+      </div>
+    </section>
+
+    <!-- Main Inspection Stage: Colour Swatches + Lissajous / Waveform Canvas + Tension Meter -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left: Dynamic Colour Swatch Cards & Tension Gauge (7 cols) -->
+      <div id="paletteStageCard" class="lg:col-span-7 palette-transition bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col justify-between space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Paired Visual &amp; Advertising Palette</span>
+            <h3 id="activeChordTitle" class="text-lg sm:text-xl font-bold text-white mt-0.5">
+              1. Major Triad — Open &amp; Grounded
+            </h3>
+            <p id="activeChordDesc" class="text-xs sm:text-sm text-slate-300 mt-1">
+              Stable 4:5:6 harmonic ratio paired with Warm Amber &amp; Balanced Teal/Green for clear resolution and trust.
+            </p>
+          </div>
+          <span id="activeRatioBadge" class="self-start sm:self-center shrink-0 px-3 py-1 rounded-full text-xs font-mono bg-slate-950/80 border border-slate-700 text-amber-300">
+            0 · 4 · 7 st
+          </span>
+        </div>
+
+        <!-- Three Colour Swatch Cards (Anchor, Midtone, Accent/Contrast) -->
+        <div id="swatchCardsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Swatch cards rendered dynamically -->
+        </div>
+
+        <!-- Tension vs. Resolution Meter -->
+        <div class="bg-slate-950/75 border border-slate-800/90 rounded-xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Harmonic Tension vs. Resolution Gauge
+            </span>
+            <span id="tensionPercentText" class="text-sm font-mono font-bold text-emerald-400">
+              12% Tension · Resolved
+            </span>
+          </div>
+
+          <!-- Meter Track -->
+          <div class="w-full h-3.5 rounded-full bg-slate-900 overflow-hidden border border-slate-800 p-0.5">
+            <div
+              id="tensionMeterFill"
+              class="h-full rounded-full transition-all duration-500 ease-out"
+              style="width: 12%; background: linear-gradient(90deg, #10b981, #f59e0b);"
+            ></div>
+          </div>
+
+          <div class="flex justify-between text-[11px] font-mono text-slate-500">
+            <span>0% Grounded Resolution</span>
+            <span>50% Suspended Pull</span>
+            <span>100% High Friction</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Live Lissajous / Interval Interference Visualizer (5 cols) -->
+      <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Interval Interference Scope</span>
+            <h3 class="text-base font-bold text-slate-100">Harmonic Waveform &amp; Lissajous</h3>
+          </div>
+          <span id="scopeModeBadge" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+            Periodic Lock
+          </span>
+        </div>
+
+        <!-- Responsive Canvas Container -->
+        <div id="canvasWrapper" class="relative w-full h-60 sm:h-64 rounded-xl overflow-hidden bg-slate-950 border border-slate-800/90">
+          <canvas id="visualizerCanvas" class="block w-full h-full"></canvas>
+          <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] font-mono text-slate-400 pointer-events-none">
+            <span id="canvasFreqSummary">130.8 · 164.8 · 196.0 Hz</span>
+            <span id="canvasHueSummary">HSL 173° / 38°</span>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Consonant intervals (Major, Maj7) trace steady, repeating geometric loops; suspended and diminished intervals produce beating phase interference that visually pulls toward resolution.
+        </p>
+      </div>
+    </section>
+
+    <!-- Progression History Strip -->
+    <section aria-label="Chord Progression History" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-lg">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Progression Arc History
+          </h3>
+          <span class="text-[11px] text-slate-500 hidden sm:inline">
+            (Test sequences like Diminished &rarr; Sus4 &rarr; Major)
+          </span>
+        </div>
+        <button
+          id="clearHistoryBtn"
+          type="button"
+          class="text-xs font-mono text-slate-400 hover:text-slate-200 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 transition cursor-pointer"
+        >
+          Clear Strip
+        </button>
+      </div>
+
+      <div id="historyStrip" class="flex items-center gap-2 overflow-x-auto pb-1 min-h-[44px]">
+        <span class="text-xs text-slate-500 italic">Trigger chords above to record your tension-to-resolution arc...</span>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CHORD DEFINITIONS & MATCHED COLOUR PALETTES
+      // =========================================================================
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+      const CHORD_PRESETS = [
+        {
+          id: 'major',
+          keyNum: '1',
+          name: 'Major Triad',
+          shortName: 'Major',
+          intervals: [0, 4, 7],
+          moodTag: 'Open · Resolved · Grounded',
+          tensionPct: 12,
+          tensionLabel: 'Resolved & Stable',
+          scopeLabel: 'Clean 4:5:6 Lock',
+          description:
+            'Open, resolved, and grounded. Paired with Warm Amber & Balanced Teal/Green for clear resolution, trust, and steady brand closure.',
+          swatches: [
+            { role: 'Anchor', name: 'Deep Slate Harbour', hex: '#0F1E2E', hsl: '211° · 51% · 12%' },
+            { role: 'Midtone', name: 'Balanced Teal Green', hex: '#0D9488', hsl: '175° · 84% · 32%' },
+            { role: 'Accent / Contrast', name: 'Warm Amber Gold', hex: '#F59E0B', hsl: '38° · 92% · 50%' },
+          ],
+        },
+        {
+          id: 'minor',
+          keyNum: '2',
+          name: 'Minor Triad',
+          shortName: 'Minor',
+          intervals: [0, 3, 7],
+          moodTag: 'Reflective · Dramatic · Inward',
+          tensionPct: 38,
+          tensionLabel: 'Reflective Weight',
+          scopeLabel: '10:12:15 Shade',
+          description:
+            'Reflective, dramatic, and inward. Paired with Deep Cobalt & Slate Indigo to frame serious storytelling, depth, and focused attention.',
+          swatches: [
+            { role: 'Anchor', name: 'Midnight Abyss', hex: '#0B1124', hsl: '226° · 53% · 9%' },
+            { role: 'Midtone', name: 'Slate Indigo', hex: '#3730A3', hsl: '243° · 55% · 42%' },
+            { role: 'Accent / Contrast', name: 'Deep Cobalt Blue', hex: '#2563EB', hsl: '221° · 83% · 53%' },
+          ],
+        },
+        {
+          id: 'sus4',
+          keyNum: '3',
+          name: 'Suspended 4th (Sus4)',
+          shortName: 'Sus4',
+          intervals: [0, 5, 7],
+          moodTag: 'Anticipation · Unresolved Pull',
+          tensionPct: 64,
+          tensionLabel: 'Suspended Pull',
+          scopeLabel: '4th/5th Beating',
+          description:
+            'Suspended anticipation with an unresolved upward pull. Paired with Electric Cyan & Luminous Gold to hold viewer focus right before a reveal.',
+          swatches: [
+            { role: 'Anchor', name: 'Deep Marine Shadow', hex: '#082032', hsl: '206° · 72% · 11%' },
+            { role: 'Midtone', name: 'Electric Cyan', hex: '#06B6D4', hsl: '189° · 94% · 43%' },
+            { role: 'Accent / Contrast', name: 'Luminous Gold', hex: '#FACC15', hsl: '48° · 96% · 53%' },
+          ],
+        },
+        {
+          id: 'maj7',
+          keyNum: '4',
+          name: 'Major 7th (Maj7)',
+          shortName: 'Maj7',
+          intervals: [0, 4, 7, 11],
+          moodTag: 'Warmth · Nostalgic Depth',
+          tensionPct: 26,
+          tensionLabel: 'Lush Extension',
+          scopeLabel: '4-Voice Shimmer',
+          description:
+            'Warmth, nostalgic depth, and smooth harmonic extension. Paired with Sunset Coral & Twilight Violet for lifestyle, evening, and atmospheric framing.',
+          swatches: [
+            { role: 'Anchor', name: 'Plum Dusk Base', hex: '#1B112C', hsl: '262° · 44% · 12%' },
+            { role: 'Midtone', name: 'Twilight Violet', hex: '#7C3AED', hsl: '262° · 83% · 58%' },
+            { role: 'Accent / Contrast', name: 'Sunset Coral', hex: '#FB7185', hsl: '351° · 95% · 71%' },
+          ],
+        },
+        {
+          id: 'diminished',
+          keyNum: '5',
+          name: 'Diminished 7th',
+          shortName: 'Diminished',
+          intervals: [0, 3, 6, 9],
+          moodTag: 'High Friction · Pattern Interrupt',
+          tensionPct: 94,
+          tensionLabel: 'High Harmonic Friction',
+          scopeLabel: 'Tritone Interference',
+          description:
+            'High harmonic friction, urgency, and pattern interrupt. Paired with High-Contrast Magenta & Crimson/Obsidian to stop fast scrolling immediately.',
+          swatches: [
+            { role: 'Anchor', name: 'Obsidian Void', hex: '#120714', hsl: '291° · 48% · 5%' },
+            { role: 'Midtone', name: 'Crimson Pulse', hex: '#BE123C', hsl: '345° · 83% · 41%' },
+            { role: 'Accent / Contrast', name: 'High-Contrast Magenta', hex: '#EC4899', hsl: '330° · 81% · 60%' },
+          ],
+        },
+      ];
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        rootSemitone: 0,       // 0 = C3 (130.81 Hz)
+        octaveShift: 0,        // -1, 0, +1
+        waveform: 'triangle',  // 'triangle' | 'sine_sub' | 'soft_saw'
+        masterVolume: 0.72,
+        attackSec: 0.08,
+        releaseSec: 0.90,
+        latchEnabled: true,
+        activeChordId: 'major',
+        isSounding: false,
+        activeFrequencies: [130.81, 164.81, 196.0],
+        history: [],
+        sequenceTimers: [],
+      };
+
+      // =========================================================================
+      // 3. WEB AUDIO API POLYPHONIC CHORD ENGINE
+      // =========================================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let limiterNode = null;
+      let activeVoices = [];
+
+      function ensureAudioEngine() {
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) {
+              showBanner('Web Audio API is not supported in this browser.');
+              return false;
+            }
+            audioCtx = new AudioContextClass();
+
+            // Dynamics compressor as gentle master safety limiter
+            limiterNode = audioCtx.createDynamicsCompressor();
+            limiterNode.threshold.setValueAtTime(-12, audioCtx.currentTime);
+            limiterNode.knee.setValueAtTime(18, audioCtx.currentTime);
+            limiterNode.ratio.setValueAtTime(6, audioCtx.currentTime);
+            limiterNode.attack.setValueAtTime(0.005, audioCtx.currentTime);
+            limiterNode.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+            masterGain = audioCtx.createGain();
+            masterGain.gain.setValueAtTime(state.masterVolume * 0.45, audioCtx.currentTime);
+
+            limiterNode.connect(masterGain);
+            masterGain.connect(audioCtx.destination);
+          }
+
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+
+          updateAudioStatusUI(true);
+          return true;
+        } catch (err) {
+          showBanner('Could not initialize audio engine: ' + err.message);
+          return false;
+        }
+      }
+
+      function computeRootFreqHz() {
+        // C3 = MIDI 48 = 130.81278 Hz
+        const midiNote = 48 + state.rootSemitone + state.octaveShift * 12;
+        return 440 * Math.pow(2, (midiNote - 69) / 12);
+      }
+
+      function computeChordNotes(chord) {
+        const rootMidi = 48 + state.rootSemitone + state.octaveShift * 12;
+        return chord.intervals.map((semi) => {
+          const midi = rootMidi + semi;
+          const freq = 440 * Math.pow(2, (midi - 69) / 12);
+          const noteName = NOTE_NAMES[((midi % 12) + 12) % 12];
+          const octaveNum = Math.floor(midi / 12) - 1;
+          return {
+            midi,
+            freq,
+            label: `${noteName}${octaveNum}`,
+          };
+        });
+      }
+
+      function stopActiveVoices(immediate = false) {
+        if (!audioCtx || activeVoices.length === 0) {
+          state.isSounding = false;
+          updateAudioStatusUI(Boolean(audioCtx && audioCtx.state === 'running'));
+          return;
+        }
+
+        const now = audioCtx.currentTime;
+        const release = immediate ? 0.03 : Math.max(0.05, state.releaseSec);
+
+        activeVoices.forEach((voice) => {
+          try {
+            voice.gainNode.gain.cancelScheduledValues(now);
+            voice.gainNode.gain.setValueAtTime(Math.max(0.0001, voice.gainNode.gain.value), now);
+            voice.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + release);
+            voice.oscs.forEach((osc) => {
+              osc.stop(now + release + 0.02);
+            });
+          } catch (_) {
+            // Ignore already-stopped oscillators
+          }
+        });
+
+        activeVoices = [];
+        state.isSounding = false;
+        updateAudioStatusUI(audioCtx.state === 'running');
+      }
+
+      function clearSequenceTimers() {
+        state.sequenceTimers.forEach((id) => clearTimeout(id));
+        state.sequenceTimers = [];
+      }
+
+      function triggerChord(chordId, options = { recordHistory: true, fromSequence: false }) {
+        const chord = CHORD_PRESETS.find((c) => c.id === chordId);
+        if (!chord) return;
+
+        if (!options.fromSequence) {
+          clearSequenceTimers();
+        }
+
+        state.activeChordId = chord.id;
+        const notes = computeChordNotes(chord);
+        state.activeFrequencies = notes.map((n) => n.freq);
+
+        // Update visual UI immediately
+        renderAllUI(notes);
+
+        if (options.recordHistory) {
+          pushHistory(chord);
+        }
+
+        // Start Web Audio voices
+        if (!ensureAudioEngine()) return;
+
+        // Release prior chord smoothly
+        stopActiveVoices(false);
+
+        const now = audioCtx.currentTime;
+        const attack = Math.max(0.01, state.attackSec);
+        const perVoicePeak = 0.65 / Math.sqrt(notes.length);
+
+        const voiceGroup = {
+          gainNode: audioCtx.createGain(),
+          oscs: [],
+        };
+
+        // Optional low-pass filter for Soft Sawtooth timbre
+        let destinationNode = limiterNode;
+        if (state.waveform === 'soft_saw') {
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1150, now);
+          filter.Q.setValueAtTime(1.4, now);
+          filter.connect(limiterNode);
+          destinationNode = filter;
+        }
+
+        voiceGroup.gainNode.gain.setValueAtTime(0.0001, now);
+        voiceGroup.gainNode.gain.exponentialRampToValueAtTime(perVoicePeak, now + attack);
+        voiceGroup.gainNode.connect(destinationNode);
+
+        notes.forEach((note, idx) => {
+          if (state.waveform === 'triangle') {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(note.freq, now);
+            // Subtle stereo/chorus detune in cents for warmth
+            osc.detune.setValueAtTime((idx - 1) * 3.5, now);
+            osc.connect(voiceGroup.gainNode);
+            osc.start(now);
+            voiceGroup.oscs.push(osc);
+          } else if (state.waveform === 'sine_sub') {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(note.freq, now);
+            osc.connect(voiceGroup.gainNode);
+            osc.start(now);
+            voiceGroup.oscs.push(osc);
+
+            // Add sub-octave sine on the root note
+            if (idx === 0) {
+              const subOsc = audioCtx.createOscillator();
+              const subGain = audioCtx.createGain();
+              subOsc.type = 'sine';
+              subOsc.frequency.setValueAtTime(note.freq * 0.5, now);
+              subGain.gain.setValueAtTime(0.55, now);
+              subOsc.connect(subGain);
+              subGain.connect(voiceGroup.gainNode);
+              subOsc.start(now);
+              voiceGroup.oscs.push(subOsc);
+            }
+          } else {
+            // Soft Sawtooth
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(note.freq, now);
+            osc.detune.setValueAtTime((idx - 1.5) * 4.5, now);
+            osc.connect(voiceGroup.gainNode);
+            osc.start(now);
+            voiceGroup.oscs.push(osc);
+          }
+        });
+
+        activeVoices.push(voiceGroup);
+        state.isSounding = true;
+        updateAudioStatusUI(true);
+
+        // If latch is off and not part of an automated sequence, release automatically after sustain hold
+        if (!state.latchEnabled && !options.fromSequence) {
+          const holdTimer = setTimeout(() => {
+            stopActiveVoices(false);
+          }, 950);
+          state.sequenceTimers.push(holdTimer);
+        }
+      }
+
+      function playTensionToResolveSequence() {
+        clearSequenceTimers();
+        showBanner('Auditioning Tension -> Resolve Arc: Diminished (94%) -> Sus4 (64%) -> Major (12%)');
+
+        triggerChord('diminished', { recordHistory: true, fromSequence: true });
+
+        const t1 = setTimeout(() => {
+          triggerChord('sus4', { recordHistory: true, fromSequence: true });
+        }, 1150);
+
+        const t2 = setTimeout(() => {
+          triggerChord('major', { recordHistory: true, fromSequence: true });
+        }, 2300);
+
+        const t3 = setTimeout(() => {
+          if (!state.latchEnabled) {
+            stopActiveVoices(false);
+          }
+        }, 3900);
+
+        state.sequenceTimers.push(t1, t2, t3);
+      }
+
+      // =========================================================================
+      // 4. LUMINANCE & CONTRAST RATIO HELPER (WCAG RELATIVE LUMINANCE)
+      // =========================================================================
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        return {
+          r: (num >> 16) & 255,
+          g: (num >> 8) & 255,
+          b: num & 255,
+        };
+      }
+
+      function relativeLuminance(hex) {
+        const { r, g, b } = hexToRgb(hex);
+        const toLinear = (c) => {
+          const s = c / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+      }
+
+      function contrastRatio(hexA, hexB) {
+        const l1 = relativeLuminance(hexA);
+        const l2 = relativeLuminance(hexB);
+        const lighter = Math.max(l1, l2);
+        const darker = Math.min(l1, l2);
+        return ((lighter + 0.05) / (darker + 0.05)).toFixed(2);
+      }
+
+      // =========================================================================
+      // 5. UI RENDERING & DOM BINDINGS
+      // =========================================================================
+      const chordGridEl = document.getElementById('chordGrid');
+      const swatchCardsGridEl = document.getElementById('swatchCardsGrid');
+      const historyStripEl = document.getElementById('historyStrip');
+
+      function showBanner(msg) {
+        const banner = document.getElementById('statusBanner');
+        document.getElementById('statusBannerMsg').textContent = msg;
+        banner.classList.remove('hidden');
+      }
+
+      document.getElementById('dismissBannerBtn').addEventListener('click', () => {
+        document.getElementById('statusBanner').classList.add('hidden');
+      });
+
+      function updateAudioStatusUI(isReady) {
+        const dot = document.getElementById('audioStatusDot');
+        const text = document.getElementById('audioStatusText');
+        if (state.isSounding) {
+          dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399] animate-pulse';
+          text.textContent = 'Audio Live · Sustaining Chord';
+          text.className = 'text-xs font-mono uppercase tracking-wider text-emerald-300';
+        } else if (isReady) {
+          dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]';
+          text.textContent = 'Web Audio Ready · Select Chord';
+          text.className = 'text-xs font-mono uppercase tracking-wider text-sky-300';
+        } else {
+          dot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]';
+          text.textContent = 'Audio Standby — Click Any Chord or Key [1–5]';
+          text.className = 'text-xs font-mono uppercase tracking-wider text-slate-400';
+        }
+      }
+
+      function renderChordButtons() {
+        chordGridEl.innerHTML = '';
+        CHORD_PRESETS.forEach((chord) => {
+          const isActive = chord.id === state.activeChordId;
+          const accent = chord.swatches[2].hex;
+          const midtone = chord.swatches[1].hex;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('aria-pressed', String(isActive));
+          btn.className = `palette-transition text-left rounded-2xl p-3.5 border flex flex-col justify-between gap-2.5 cursor-pointer active:scale-[0.98] ${
+            isActive
+              ? 'bg-slate-900 shadow-lg'
+              : 'bg-slate-900/50 border-slate-800 hover:border-slate-700 hover:bg-slate-900/80'
+          }`;
+
+          if (isActive) {
+            btn.style.borderColor = accent;
+            btn.style.boxShadow = `0 10px 25px -8px ${accent}40`;
+          }
+
+          btn.innerHTML = `
+            <div class="flex items-center justify-between w-full">
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-mono font-bold bg-slate-950 border border-slate-700 text-slate-200">
+                ${chord.keyNum}
+              </span>
+              <div class="flex items-center gap-1">
+                ${chord.swatches
+                  .map(
+                    (s) =>
+                      `<span class="w-3 h-3 rounded-full border border-white/20" style="background:${s.hex}"></span>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+            <div>
+              <div class="font-bold text-sm text-slate-100">${chord.shortName}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5 line-clamp-1">${chord.moodTag}</div>
+            </div>
+            <div class="flex items-center justify-between w-full pt-1 border-t border-slate-800/80 text-[10px] font-mono">
+              <span class="text-slate-400">[${chord.intervals.join(', ')}]</span>
+              <span style="color:${isActive ? accent : midtone}">${chord.tensionPct}% tension</span>
+            </div>
+          `;
+
+          btn.addEventListener('click', () => triggerChord(chord.id, { recordHistory: true }));
+          chordGridEl.appendChild(btn);
+        });
+      }
+
+      function renderSwatchCards(chord) {
+        const anchorHex = chord.swatches[0].hex;
+        swatchCardsGridEl.innerHTML = '';
+
+        chord.swatches.forEach((swatch, idx) => {
+          const lum = relativeLuminance(swatch.hex);
+          const ratioVsAnchor = idx === 0 ? contrastRatio(swatch.hex, '#FFFFFF') + ':1 vs White' : contrastRatio(swatch.hex, anchorHex) + ':1 vs Anchor';
+          const textColor = lum > 0.36 ? '#090D16' : '#F8FAFC';
+
+          const card = document.createElement('div');
+          card.className = 'palette-transition rounded-xl border border-white/10 overflow-hidden flex flex-col justify-between shadow-md';
+          card.style.backgroundColor = swatch.hex;
+          card.style.color = textColor;
+
+          card.innerHTML = `
+            <div class="p-3.5 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-mono uppercase tracking-wider opacity-80">${swatch.role}</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/20">${ratioVsAnchor}</span>
+              </div>
+              <div class="font-bold text-sm pt-1">${swatch.name}</div>
+            </div>
+            <div class="px-3.5 py-2 bg-black/25 backdrop-blur-xs flex items-center justify-between text-[11px] font-mono text-white/95">
+              <span>${swatch.hex}</span>
+              <span>${swatch.hsl}</span>
+            </div>
+          `;
+
+          swatchCardsGridEl.appendChild(card);
+        });
+      }
+
+      function pushHistory(chord) {
+        state.history.push({
+          id: chord.id,
+          shortName: chord.shortName,
+          tensionPct: chord.tensionPct,
+          accentHex: chord.swatches[2].hex,
+          midtoneHex: chord.swatches[1].hex,
+        });
+        if (state.history.length > 10) {
+          state.history.shift();
+        }
+        renderHistoryStrip();
+      }
+
+      function renderHistoryStrip() {
+        if (state.history.length === 0) {
+          historyStripEl.innerHTML =
+            '<span class="text-xs text-slate-500 italic">Trigger chords above to record your tension-to-resolution arc...</span>';
+          return;
+        }
+
+        historyStripEl.innerHTML = '';
+        state.history.forEach((item, idx) => {
+          if (idx > 0) {
+            const arrow = document.createElement('span');
+            arrow.className = 'text-slate-600 font-mono text-xs shrink-0';
+            arrow.textContent = '→';
+            historyStripEl.appendChild(arrow);
+          }
+
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className =
+            'shrink-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950 border text-xs font-medium text-slate-200 hover:brightness-110 transition cursor-pointer';
+          pill.style.borderColor = item.accentHex;
+          pill.innerHTML = `
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${item.accentHex}"></span>
+            <span>${item.shortName}</span>
+            <span class="font-mono text-[10px] text-slate-400">${item.tensionPct}%</span>
+          `;
+          pill.addEventListener('click', () => triggerChord(item.id, { recordHistory: false }));
+          historyStripEl.appendChild(pill);
+        });
+      }
+
+      function renderAllUI(notesOverride) {
+        const chord = CHORD_PRESETS.find((c) => c.id === state.activeChordId) || CHORD_PRESETS[0];
+        const notes = notesOverride || computeChordNotes(chord);
+
+        renderChordButtons();
+        renderSwatchCards(chord);
+
+        // Root frequency readout
+        const rootFreq = computeRootFreqHz();
+        const rootName = NOTE_NAMES[state.rootSemitone];
+        const octaveNum = 3 + state.octaveShift;
+        document.getElementById('rootFreqReadout').textContent = `${rootName}${octaveNum} · ${rootFreq.toFixed(2)} Hz`;
+
+        // Active notes readout
+        document.getElementById('activeNotesReadout').textContent =
+          'Notes: ' + notes.map((n) => `${n.label} (${Math.round(n.freq)}Hz)`).join(' · ');
+
+        // Stage Card styling & text
+        const stageCard = document.getElementById('paletteStageCard');
+        stageCard.style.borderColor = chord.swatches[1].hex + '88';
+        document.getElementById('activeChordTitle').textContent = `${chord.keyNum}. ${chord.name} — ${chord.moodTag}`;
+        document.getElementById('activeChordDesc').textContent = chord.description;
+
+        const ratioBadge = document.getElementById('activeRatioBadge');
+        ratioBadge.textContent = chord.intervals.join(' · ') + ' st';
+        ratioBadge.style.color = chord.swatches[2].hex;
+        ratioBadge.style.borderColor = chord.swatches[2].hex + '66';
+
+        // Tension Meter
+        const tensionFill = document.getElementById('tensionMeterFill');
+        const tensionText = document.getElementById('tensionPercentText');
+        tensionFill.style.width = `${chord.tensionPct}%`;
+        tensionFill.style.background = `linear-gradient(90deg, ${chord.swatches[1].hex}, ${chord.swatches[2].hex})`;
+        tensionText.textContent = `${chord.tensionPct}% Tension · ${chord.tensionLabel}`;
+        tensionText.style.color = chord.swatches[2].hex;
+
+        // Scope labels
+        document.getElementById('scopeModeBadge').textContent = chord.scopeLabel;
+        document.getElementById('canvasFreqSummary').textContent = notes.map((n) => n.freq.toFixed(1)).join(' · ') + ' Hz';
+        document.getElementById('canvasHueSummary').textContent =
+          `${chord.swatches[1].hsl.split('·')[0].trim()} / ${chord.swatches[2].hsl.split('·')[0].trim()}`;
+      }
+
+      // =========================================================================
+      // 6. INTERACTIVE CONTROL EVENT LISTENERS
+      // =========================================================================
+      document.getElementById('rootSelect').addEventListener('change', (e) => {
+        state.rootSemitone = Number(e.target.value);
+        if (state.isSounding) {
+          triggerChord(state.activeChordId, { recordHistory: false });
+        } else {
+          renderAllUI();
+        }
+      });
+
+      document.querySelectorAll('.octave-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.octaveShift = Number(btn.dataset.octave);
+          document.querySelectorAll('.octave-btn').forEach((b) => {
+            const active = Number(b.dataset.octave) === state.octaveShift;
+            b.className = active
+              ? 'octave-btn py-1.5 rounded-lg text-xs font-mono bg-sky-600 text-white font-semibold transition cursor-pointer'
+              : 'octave-btn py-1.5 rounded-lg text-xs font-mono text-slate-400 hover:text-white transition cursor-pointer';
+          });
+          if (state.isSounding) {
+            triggerChord(state.activeChordId, { recordHistory: false });
+          } else {
+            renderAllUI();
+          }
+        });
+      });
+
+      document.querySelectorAll('.wave-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.waveform = btn.dataset.wave;
+          const labelMap = {
+            triangle: 'Warm Triangle',
+            sine_sub: 'Sine + Sub Octave',
+            soft_saw: 'Soft Sawtooth (LPF)',
+          };
+          document.getElementById('waveformBadge').textContent = labelMap[state.waveform];
+          document.querySelectorAll('.wave-btn').forEach((b) => {
+            const active = b.dataset.wave === state.waveform;
+            b.className = active
+              ? 'wave-btn flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-sky-600/25 border border-sky-500/60 text-sky-200 transition cursor-pointer'
+              : 'wave-btn flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 transition cursor-pointer';
+          });
+          if (state.isSounding) {
+            triggerChord(state.activeChordId, { recordHistory: false });
+          }
+        });
+      });
+
+      document.getElementById('latchToggleBtn').addEventListener('click', (e) => {
+        state.latchEnabled = !state.latchEnabled;
+        const btn = e.currentTarget;
+        btn.setAttribute('aria-pressed', String(state.latchEnabled));
+        if (state.latchEnabled) {
+          btn.textContent = 'LATCH: ON';
+          btn.className =
+            'px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 transition cursor-pointer';
+        } else {
+          btn.textContent = 'LATCH: OFF';
+          btn.className =
+            'px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-slate-800 border border-slate-700 text-slate-400 transition cursor-pointer';
+          stopActiveVoices(false);
+        }
+      });
+
+      document.getElementById('volumeSlider').addEventListener('input', (e) => {
+        const pct = Number(e.target.value);
+        state.masterVolume = pct / 100;
+        document.getElementById('volumeVal').textContent = `${pct}%`;
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(state.masterVolume * 0.45, audioCtx.currentTime, 0.02);
+        }
+      });
+
+      document.getElementById('attackSlider').addEventListener('input', (e) => {
+        state.attackSec = Number(e.target.value) / 100;
+        document.getElementById('attackVal').textContent = `${state.attackSec.toFixed(2)}s`;
+      });
+
+      document.getElementById('releaseSlider').addEventListener('input', (e) => {
+        state.releaseSec = Number(e.target.value) / 100;
+        document.getElementById('releaseVal').textContent = `${state.releaseSec.toFixed(2)}s`;
+      });
+
+      document.getElementById('tensionResolveBtn').addEventListener('click', playTensionToResolveSequence);
+
+      document.getElementById('panicBtn').addEventListener('click', () => {
+        clearSequenceTimers();
+        stopActiveVoices(true);
+      });
+
+      document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        state.history = [];
+        renderHistoryStrip();
+      });
+
+      // Keyboard shortcuts: 1-5 trigger chords, Escape stops all
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
+        const matched = CHORD_PRESETS.find((c) => c.keyNum === e.key);
+        if (matched && !e.repeat) {
+          triggerChord(matched.id, { recordHistory: true });
+        } else if (e.key === 'Escape') {
+          clearSequenceTimers();
+          stopActiveVoices(true);
+        }
+      });
+
+      // =========================================================================
+      // 7. RESPONSIVE CANVAS LISSAJOUS & WAVEFORM INTERFERENCE VISUALIZER
+      // =========================================================================
+      const canvas = document.getElementById('visualizerCanvas');
+      const canvasWrapper = document.getElementById('canvasWrapper');
+      const ctx = canvas.getContext('2d');
+      let phaseTime = 0;
+
+      function resizeCanvas() {
+        const rect = canvasWrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      function renderVisualizerFrame() {
+        const rect = canvasWrapper.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+
+        const chord = CHORD_PRESETS.find((c) => c.id === state.activeChordId) || CHORD_PRESETS[0];
+        const anchorHex = chord.swatches[0].hex;
+        const midtoneHex = chord.swatches[1].hex;
+        const accentHex = chord.swatches[2].hex;
+
+        // Clear with active Anchor background tint
+        ctx.fillStyle = anchorHex;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle coordinate crosshair grid
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.moveTo(w / 2, 0);
+        ctx.lineTo(w / 2, h);
+        ctx.stroke();
+
+        // Compute normalized interval ratios relative to root frequency
+        const rootHz = state.activeFrequencies[0] || 130.81;
+        const ratios = state.activeFrequencies.map((f) => f / rootHz);
+        const speedScale = state.isSounding ? 0.032 : 0.011;
+        phaseTime += speedScale;
+
+        // Layer 1: Summed multi-voice interference waveform across width
+        ctx.beginPath();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = midtoneHex;
+        const ampY = h * 0.28;
+
+        for (let x = 0; x <= w; x += 2) {
+          const u = (x / w) * Math.PI * 4;
+          let sum = 0;
+          ratios.forEach((r, idx) => {
+            sum += Math.sin(u * r + phaseTime * (1 + idx * 0.18));
+          });
+          const y = h / 2 + (sum / ratios.length) * ampY;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Layer 2: Lissajous XY phase figure pairing root vs. upper intervals
+        const rX = ratios[1] || 1.25;
+        const rY = ratios[2] || 1.5;
+        const rZ = ratios[3] || null;
+        const radiusX = w * 0.24;
+        const radiusY = h * 0.34;
+
+        ctx.beginPath();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = accentHex;
+        ctx.shadowColor = accentHex;
+        ctx.shadowBlur = state.isSounding ? 12 : 4;
+
+        const steps = 360;
+        for (let i = 0; i <= steps; i++) {
+          const t = (i / steps) * Math.PI * 2;
+          const x =
+            w / 2 +
+            Math.sin(t * 2 + phaseTime) * radiusX * 0.65 +
+            Math.sin(t * rX * 2 - phaseTime * 0.7) * radiusX * 0.35;
+          const y =
+            h / 2 +
+            Math.cos(t * rY * 2 + phaseTime * 0.85) * radiusY * (rZ ? 0.75 : 0.95) +
+            (rZ ? Math.sin(t * rZ * 2 - phaseTime) * radiusY * 0.25 : 0);
+
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        requestAnimationFrame(renderVisualizerFrame);
+      }
+
+      // Initialize on window load
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        renderAllUI();
+        renderVisualizerFrame();
+      });
+    })();
+  </script>
+<footer style="background:#05070e;color:#cbbf9f;padding:1.2rem;font-family:system-ui,sans-serif;font-size:.85rem;border-top:1px solid rgba(212,175,55,.3)"><p><strong style="color:#d4af37">Working / Symbolic:</strong> Chord playback and colour mapping run in your browser (Working); colour–mood associations are exploratory/symbolic, not medical claims.</p><p><a href="/toolkit.html" style="color:#2dd4bf">Free toolkit</a> · <a href="/daily13.html" style="color:#2dd4bf">Daily 13</a> · <a href="/soundlab.html" style="color:#2dd4bf">Sound Lab</a> · <a href="/journey.html" style="color:#2dd4bf">Journey</a> · <a href="/about.html" style="color:#2dd4bf">About</a> · <a href="/terms.html" style="color:#2dd4bf">Terms</a></p><p>Ground first. Map later. No account, on-device.</p></footer><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script></body>
+</html>

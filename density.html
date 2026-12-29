@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relative Density &amp; Optical Color Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            lab: {
+              bg: '#0b0f17',
+              panel: '#111827',
+              card: '#161f32',
+              border: '#243049',
+              accent: '#38bdf8',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0b0f17;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom range sliders for dark instrument look */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0b0f17;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0b0f17;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+    }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 600px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 1rem;
+    }
+  </style>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#05070e"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="canonical" href="https://starmaps13.com/density.html"><meta property="og:title" content="Density — StarMaps13"><meta property="og:description" content="Relative density and optical colour explorer. Materials, gems, light. Free, no account."><meta property="og:image" content="https://starmaps13.com/og.png"><meta property="og:url" content="https://starmaps13.com/density.html"><meta name="twitter:card" content="summary_large_image"></head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200"><nav aria-label="StarMaps13" style="position:sticky;top:0;z-index:9999;background:rgba(5,7,14,.94);border-bottom:1px solid rgba(212,175,55,.35);padding:.55rem .8rem;display:flex;flex-wrap:wrap;gap:.35rem .9rem;align-items:center;font-family:system-ui,sans-serif"><a href="/" style="color:#d4af37;font-weight:700;letter-spacing:.12em;text-decoration:none;font-size:.8rem">STARMAPS13</a><a data-p="/" href="/" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Home</a><a data-p="/toolkit.html" href="/toolkit.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Toolkit</a><a data-p="/daily13.html" href="/daily13.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Daily 13</a><a data-p="/tonight13.html" href="/tonight13.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Tonight's 13</a><a data-p="/soundlab.html" href="/soundlab.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Sound Lab</a><a data-p="/chords.html" href="/chords.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Chords</a><a data-p="/density.html" href="/density.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Density</a><a data-p="/matrix.html" href="/matrix.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Matrix</a><a data-p="/checkin.html" href="/checkin.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Check-in</a><a data-p="/journey.html" href="/journey.html" style="color:#e8e3d3;text-decoration:none;font-size:.82rem">Journey</a></nav><script>(function(){var p=location.pathname;document.querySelectorAll('nav[aria-label="StarMaps13"] a[data-p]').forEach(function(a){if(a.getAttribute('data-p')===p){a.style.color='#2dd4bf';a.setAttribute('aria-current','page');}});})();</script>
+  <!-- Main Application Shell -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+    <!-- Top Header -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-lab-border">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]"></span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+            Relative Density &amp; Optical Color Explorer
+          </h1>
+          <span class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-300 border border-sky-500/20">
+            Piecewise 0–14 Scale
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+          Non-destructive dual-hue mapping: outer halo encodes relative density (<span class="font-mono text-slate-300">H<sub>dens</sub></span>) &amp; phase state; inner crystal core preserves true optical color (<span class="font-mono text-slate-300">H<sub>opt</sub></span>).
+        </p>
+      </div>
+
+      <!-- Active Reference Anchor Banner -->
+      <div class="flex flex-wrap items-center gap-2.5 bg-lab-panel border border-lab-border rounded-xl px-3.5 py-2.5">
+        <div class="text-xs text-slate-400">
+          Datum (<span class="font-mono text-sky-300">7.00 = 200°</span>):
+        </div>
+        <select id="refSelect" aria-label="Reference Material" class="bg-lab-card border border-lab-border text-xs font-mono text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-sky-400">
+          <!-- Populated dynamically -->
+        </select>
+        <span id="refDensityBadge" class="text-xs font-mono text-sky-300 bg-sky-950/60 border border-sky-500/30 px-2 py-1 rounded-md">
+          1.000 g/cm³
+        </span>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workspace -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+      <!-- LEFT COLUMN: Interactive 360° Color Wheel & Linear 0-14 Bar (7 cols) -->
+      <section class="lg:col-span-7 flex flex-col gap-5">
+        <!-- Interactive Wheel Card -->
+        <div class="bg-lab-panel border border-lab-border rounded-2xl p-4 sm:p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">360° Relative Density Wheel</span>
+              <span class="text-[11px] font-mono text-slate-400">(Click any material pin)</span>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-white inline-block"></span> Selected</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rotate-45 bg-sky-400 inline-block"></span> Datum (7.0)</span>
+            </div>
+          </div>
+
+          <div class="canvas-container mx-auto">
+            <canvas id="wheelCanvas"></canvas>
+          </div>
+
+          <!-- Legend for Phase State Rules -->
+          <div class="grid grid-cols-3 gap-2.5 mt-4 pt-3.5 border-t border-lab-border text-xs">
+            <div class="bg-lab-card/70 border border-lab-border rounded-xl p-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-slate-200">Gas</span>
+                <span class="font-mono text-[11px] text-slate-400">α 0.45</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">S 35% · L 78% · Diffuse mist aura</p>
+            </div>
+            <div class="bg-lab-card/70 border border-lab-border rounded-xl p-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-sky-300">Liquid</span>
+                <span class="font-mono text-[11px] text-slate-400">α 0.78</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">S 85% · L 55% · Fluid ripple ring</p>
+            </div>
+            <div class="bg-lab-card/70 border border-lab-border rounded-xl p-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-amber-300">Solid</span>
+                <span class="font-mono text-[11px] text-slate-400">α 1.00</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">S 75% · L 46% · Crisp crystal facet</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Linear 0-14 pH-Style Scale & Dual-Hue Comparison Card -->
+        <div class="bg-lab-panel border border-lab-border rounded-2xl p-4 sm:p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Linear 0–14 Piecewise Scale Position</span>
+            <span id="activeGainBadge" class="text-xs font-mono text-slate-400">Active Gain: k = 7.0</span>
+          </div>
+
+          <!-- Gradient Scale Bar -->
+          <div class="relative pt-5 pb-2">
+            <div id="linearScaleBar" class="h-4 w-full rounded-full border border-slate-700/80 relative overflow-visible shadow-inner">
+              <!-- Center 7.0 Datum Tick -->
+              <div class="absolute top-[-6px] bottom-[-6px] left-1/2 -translate-x-1/2 w-0.5 bg-sky-300 z-10"></div>
+              <!-- Active Specimen Marker -->
+              <div id="linearMarker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full border-2 border-white shadow-[0_0_12px_rgba(255,255,255,0.8)] z-20 transition-all duration-150" style="left: 50%;"></div>
+            </div>
+            <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-2">
+              <span>0.00 (Floor)</span>
+              <span class="text-sky-300 font-semibold">7.00 (Datum d<sub>ref</sub>)</span>
+              <span>14.00 (Ceiling)</span>
+            </div>
+          </div>
+
+          <!-- 4-Cell Numeric Telemetry Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
+            <div class="bg-lab-card border border-lab-border rounded-xl p-3">
+              <div class="text-[11px] text-slate-400">Relative Ratio (d/d<sub>ref</sub>)</div>
+              <div id="telemetryRatio" class="text-base font-mono font-bold text-white mt-0.5">1.000×</div>
+            </div>
+            <div class="bg-lab-card border border-lab-border rounded-xl p-3">
+              <div class="text-[11px] text-slate-400">Piecewise 0–14 Score</div>
+              <div id="telemetryScore" class="text-base font-mono font-bold text-sky-300 mt-0.5">7.00</div>
+            </div>
+            <div class="bg-lab-card border border-lab-border rounded-xl p-3">
+              <div class="text-[11px] text-slate-400">Density Hue (H<sub>dens</sub>)</div>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span id="telemetryDensityDot" class="w-3.5 h-3.5 rounded-full border border-white/40 inline-block"></span>
+                <span id="telemetryHue" class="text-base font-mono font-bold text-white">200.0°</span>
+              </div>
+            </div>
+            <div class="bg-lab-card border border-lab-border rounded-xl p-3">
+              <div class="text-[11px] text-slate-400">Optical Core (H<sub>opt</sub>)</div>
+              <div class="flex items-center gap-2 mt-0.5">
+                <span id="telemetryOpticalDot" class="w-3.5 h-3.5 rounded-full border border-white/40 inline-block"></span>
+                <span id="telemetryOpticalHex" class="text-sm font-mono font-bold text-white">#38BDF8</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Specimen Library, Custom Controls & Dual-Hue Inspector (5 cols) -->
+      <section class="lg:col-span-5 flex flex-col gap-5">
+        <!-- Material & Gem Presets -->
+        <div class="bg-lab-panel border border-lab-border rounded-2xl p-4 sm:p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">1. Material &amp; Gem Library</h2>
+            <button id="setAsRefBtn" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition cursor-pointer">
+              Set Selected as Datum (d<sub>ref</sub>)
+            </button>
+          </div>
+
+          <div id="presetGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <!-- Preset buttons injected via JS -->
+          </div>
+        </div>
+
+        <!-- Specimen Parameters & Optical Color Controls -->
+        <div class="bg-lab-panel border border-lab-border rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">2. Specimen &amp; Optical Controls</h2>
+            <span id="selectedNameLabel" class="text-xs font-mono font-semibold text-sky-300">Liquid Water</span>
+          </div>
+
+          <!-- Density Input + Log Slider -->
+          <div class="bg-lab-card border border-lab-border rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="densityInput" class="text-xs text-slate-300 font-medium">Density (g/cm³)</label>
+              <div class="flex items-center gap-1.5">
+                <input id="densityInput" type="number" step="any" min="0.0001" max="30" value="1.00"
+                  class="w-28 bg-lab-bg border border-lab-border rounded-lg px-2.5 py-1 text-right font-mono text-xs text-white focus:outline-none focus:border-sky-400" />
+                <span class="text-[11px] font-mono text-slate-400">g/cm³</span>
+              </div>
+            </div>
+            <input id="densityLogSlider" type="range" min="-3.5" max="1.35" step="0.005" value="0" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-500">
+              <span>0.0003 (Gas)</span>
+              <span>1.00 (Water)</span>
+              <span>22.4 (Osmium)</span>
+            </div>
+          </div>
+
+          <!-- Physical State Toggle -->
+          <div>
+            <label class="block text-xs text-slate-300 font-medium mb-2">Physical State (Visual Mode)</label>
+            <div class="grid grid-cols-3 gap-2" id="stateButtons">
+              <button type="button" data-state="gas" class="state-btn py-2 px-3 rounded-xl border text-xs font-medium transition cursor-pointer">
+                Gas (Mist)
+              </button>
+              <button type="button" data-state="liquid" class="state-btn py-2 px-3 rounded-xl border text-xs font-medium transition cursor-pointer">
+                Liquid (Ripple)
+              </button>
+              <button type="button" data-state="solid" class="state-btn py-2 px-3 rounded-xl border text-xs font-medium transition cursor-pointer">
+                Solid (Facet)
+              </button>
+            </div>
+          </div>
+
+          <!-- Optical Core Color Picker & Swatches -->
+          <div class="bg-lab-card border border-lab-border rounded-xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label for="opticalColorPicker" class="text-xs text-slate-300 font-medium">Real Optical Core Color (H<sub>opt</sub>)</label>
+              <div class="flex items-center gap-2">
+                <input id="opticalColorPicker" type="color" value="#38bdf8" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+                <span id="opticalSwatchName" class="text-xs font-mono text-slate-300">Pure Water Blue</span>
+              </div>
+            </div>
+            <!-- Gem Optical Swatches -->
+            <div id="opticalSwatches" class="flex flex-wrap gap-1.5 pt-1">
+              <!-- Injected by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Piecewise Gain Tuning (kLow & kHigh) -->
+        <div class="bg-lab-panel border border-lab-border rounded-2xl p-4 sm:p-5 shadow-xl space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">3. Piecewise Scale Sensitivity</h2>
+            <button id="resetGainsBtn" class="text-[11px] font-mono text-slate-400 hover:text-sky-300 transition cursor-pointer">
+              Reset (2.0 / 7.0)
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-lab-card border border-lab-border rounded-xl p-3">
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-slate-400">k<sub>low</sub> (d &lt; d<sub>ref</sub>)</span>
+                <span id="kLowVal" class="font-mono font-semibold text-sky-300">2.0</span>
+              </div>
+              <input id="kLowSlider" type="range" min="0.5" max="10" step="0.5" value="2.0" class="w-full" />
+            </div>
+
+            <div class="bg-lab-card border border-lab-border rounded-xl p-3">
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-slate-400">k<sub>high</sub> (d &ge; d<sub>ref</sub>)</span>
+                <span id="kHighVal" class="font-mono font-semibold text-sky-300">7.0</span>
+              </div>
+              <input id="kHighSlider" type="range" min="1" max="14" step="0.5" value="7.0" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Side-by-Side Split Swatch Card -->
+          <div class="bg-lab-card border border-lab-border rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <!-- Split Swatch Pill -->
+              <div class="w-12 h-12 rounded-xl overflow-hidden border border-white/20 flex shrink-0 shadow-md">
+                <div id="splitDensityHalf" class="w-1/2 h-full" title="Density Ring Hue"></div>
+                <div id="splitOpticalHalf" class="w-1/2 h-full" title="Real Optical Core Color"></div>
+              </div>
+              <div>
+                <div class="text-xs font-semibold text-white">Non-Destructive Dual Signal</div>
+                <div id="dualSignalSummary" class="text-[11px] text-slate-400 mt-0.5">
+                  Left: Density Halo (200°) · Right: Optical Core
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. MATERIAL & GEM LIBRARY DATA
+    // =========================================================================
+    const MATERIALS = [
+      { id: 'steam',    name: 'Steam (100°C)',     short: 'Steam',     density: 0.00059, state: 'gas',    opticalColor: '#e2e8f0', opticalName: 'Translucent Vapor' },
+      { id: 'air',      name: 'Dry Air (20°C)',    short: 'Dry Air',   density: 0.00120, state: 'gas',    opticalColor: '#bae6fd', opticalName: 'Clear Atmospheric' },
+      { id: 'ice',      name: 'Water Ice (0°C)',   short: 'Water Ice', density: 0.917,   state: 'solid',  opticalColor: '#a5f3fc', opticalName: 'Glacial Cyan' },
+      { id: 'water',    name: 'Liquid Water',      short: 'Water',     density: 1.00,    state: 'liquid', opticalColor: '#38bdf8', opticalName: 'Pure Water Blue' },
+      { id: 'opal',     name: 'Opal (Precious)',   short: 'Opal',      density: 2.15,    state: 'solid',  opticalColor: '#5eead4', opticalName: 'Iridescent Teal-White' },
+      { id: 'quartz',   name: 'Quartz (Crystal)',  short: 'Quartz',    density: 2.65,    state: 'solid',  opticalColor: '#f472b6', opticalName: 'Rose / Clear Quartz' },
+      { id: 'fluorite', name: 'Fluorite',          short: 'Fluorite',  density: 3.18,    state: 'solid',  opticalColor: '#a855f7', opticalName: 'Violet-Green Banded' },
+      { id: 'diamond',  name: 'Diamond',           short: 'Diamond',   density: 3.52,    state: 'solid',  opticalColor: '#f8fafc', opticalName: 'Adamantine White' },
+      { id: 'ruby',     name: 'Ruby (Corundum)',   short: 'Ruby',      density: 4.00,    state: 'solid',  opticalColor: '#e11d48', opticalName: 'Pigeon-Blood Crimson' },
+      { id: 'sapphire', name: 'Sapphire (Corundum)',short:'Sapphire',  density: 4.00,    state: 'solid',  opticalColor: '#2563eb', opticalName: 'Royal Cornflower Blue' },
+      { id: 'pyrite',   name: 'Pyrite',            short: 'Pyrite',    density: 5.02,    state: 'solid',  opticalColor: '#eab308', opticalName: 'Brassy Metallic Gold' },
+      { id: 'galena',   name: 'Galena',            short: 'Galena',    density: 7.50,    state: 'solid',  opticalColor: '#94a3b8', opticalName: 'Lead-Silver Metallic' },
+      { id: 'cinnabar', name: 'Cinnabar',          short: 'Cinnabar',  density: 8.10,    state: 'solid',  opticalColor: '#dc2626', opticalName: 'Deep Vermilion Red' }
+    ];
+
+    const OPTICAL_SWATCHES = [
+      { name: 'Ruby Crimson',    hex: '#e11d48' },
+      { name: 'Sapphire Blue',   hex: '#2563eb' },
+      { name: 'Emerald Green',   hex: '#10b981' },
+      { name: 'Rose Quartz',     hex: '#f472b6' },
+      { name: 'Smoky Quartz',    hex: '#78716c' },
+      { name: 'Clear Diamond',   hex: '#f8fafc' },
+      { name: 'Purple Fluorite', hex: '#a855f7' },
+      { name: 'Golden Pyrite',   hex: '#eab308' },
+      { name: 'Metallic Galena', hex: '#94a3b8' },
+      { name: 'Cinnabar Red',    hex: '#dc2626' }
+    ];
+
+    const STATE_RULES = {
+      gas:    { s: 35, l: 78, alpha: 0.45, label: 'Diffuse Mist' },
+      liquid: { s: 85, l: 55, alpha: 0.78, label: 'Fluid Ripple' },
+      solid:  { s: 75, l: 46, alpha: 1.00, label: 'Crystalline Facet' }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const appState = {
+      selectedId: 'ruby',
+      name: 'Ruby (Corundum)',
+      density: 4.00,
+      state: 'solid',
+      opticalColor: '#e11d48',
+      opticalName: 'Pigeon-Blood Crimson',
+      dRef: 1.00,
+      refName: 'Liquid Water',
+      kLow: 2.0,
+      kHigh: 7.0,
+      hRef: 200.0,
+      degPerPoint: 24.0,
+      pinHitTargets: [],
+      animTime: 0
+    };
+
+    // =========================================================================
+    // 3. CORE PIECEWISE & COLOR WHEEL MATH
+    // =========================================================================
+    function computeDensityMetrics(d, stateStr) {
+      const safeD = Math.max(0.00001, d);
+      const safeRef = Math.max(0.00001, appState.dRef);
+      const k = safeD < safeRef ? appState.kLow : appState.kHigh;
+      const rawScore = 7.0 + k * Math.log10(safeD / safeRef);
+      const score = Math.max(0, Math.min(14, rawScore));
+      const hue = (((appState.hRef + (score - 7.0) * appState.degPerPoint) % 360) + 360) % 360;
+      const rule = STATE_RULES[stateStr] || STATE_RULES.solid;
+
+      return {
+        ratio: safeD / safeRef,
+        k,
+        score,
+        hue,
+        hsl: `hsl(${hue.toFixed(1)}, ${rule.s}%, ${rule.l}%)`,
+        hsla: `hsla(${hue.toFixed(1)}, ${rule.s}%, ${rule.l}%, ${rule.alpha})`,
+        vividHsl: `hsl(${hue.toFixed(1)}, 85%, 55%)`,
+        rule
+      };
+    }
+
+    function formatDensity(val) {
+      if (val < 0.01) return val.toFixed(5);
+      if (val < 1) return val.toFixed(3);
+      return val.toFixed(2);
+    }
+
+    // =========================================================================
+    // 4. DOM INITIALIZATION & EVENT BINDINGS
+    // =========================================================================
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function initUI() {
+      // Populate Reference Dropdown
+      const refSelect = document.getElementById('refSelect');
+      MATERIALS.forEach(mat => {
+        const opt = document.createElement('option');
+        opt.value = mat.id;
+        opt.textContent = `${mat.short} (${formatDensity(mat.density)} g/cm³)`;
+        if (mat.id === 'water') opt.selected = true;
+        refSelect.appendChild(opt);
+      });
+
+      refSelect.addEventListener('change', (e) => {
+        const found = MATERIALS.find(m => m.id === e.target.value);
+        if (found) {
+          appState.dRef = found.density;
+          appState.refName = found.short;
+          updateAllUI();
+        }
+      });
+
+      // Populate Preset Chips
+      const presetGrid = document.getElementById('presetGrid');
+      MATERIALS.forEach(mat => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.id = mat.id;
+        btn.className = 'preset-chip flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl border text-left transition cursor-pointer';
+        btn.innerHTML = `
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/30" style="background:${mat.opticalColor}"></span>
+            <span class="text-xs font-medium truncate">${mat.short}</span>
+          </div>
+          <span class="text-[10px] font-mono text-slate-400 shrink-0">${formatDensity(mat.density)}</span>
+        `;
+        btn.addEventListener('click', () => selectMaterial(mat));
+        presetGrid.appendChild(btn);
+      });
+
+      // Populate Optical Swatches
+      const opticalSwatches = document.getElementById('opticalSwatches');
+      OPTICAL_SWATCHES.forEach(sw => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.title = sw.name;
+        b.className = 'w-6 h-6 rounded-lg border border-white/25 hover:scale-110 transition cursor-pointer';
+        b.style.backgroundColor = sw.hex;
+        b.addEventListener('click', () => {
+          appState.opticalColor = sw.hex;
+          appState.opticalName = sw.name;
+          document.getElementById('opticalColorPicker').value = sw.hex;
+          updateAllUI();
+        });
+        opticalSwatches.appendChild(b);
+      });
+
+      // Set Selected as Reference Button
+      document.getElementById('setAsRefBtn').addEventListener('click', () => {
+        appState.dRef = appState.density;
+        appState.refName = appState.name;
+        // Update dropdown if matching material exists, else add/select custom option
+        let customOpt = refSelect.querySelector('option[value="custom_ref"]');
+        const exactMatch = MATERIALS.find(m => Math.abs(m.density - appState.dRef) < 1e-7);
+        if (exactMatch) {
+          refSelect.value = exactMatch.id;
+        } else {
+          if (!customOpt) {
+            customOpt = document.createElement('option');
+            customOpt.value = 'custom_ref';
+            refSelect.appendChild(customOpt);
+          }
+          customOpt.textContent = `Custom (${formatDensity(appState.dRef)} g/cm³)`;
+          refSelect.value = 'custom_ref';
+        }
+        updateAllUI();
+      });
+
+      // Density numeric input & log slider sync
+      const densityInput = document.getElementById('densityInput');
+      const densityLogSlider = document.getElementById('densityLogSlider');
+
+      densityInput.addEventListener('input', () => {
+        const val = parseFloat(densityInput.value);
+        if (!isNaN(val) && val > 0) {
+          appState.selectedId = 'custom';
+          appState.name = 'Custom Specimen';
+          appState.density = val;
+          densityLogSlider.value = Math.max(-3.5, Math.min(1.35, Math.log10(val)));
+          updateAllUI();
+        }
+      });
+
+      densityLogSlider.addEventListener('input', () => {
+        const d = Math.pow(10, parseFloat(densityLogSlider.value));
+        appState.selectedId = 'custom';
+        appState.name = 'Custom Specimen';
+        appState.density = d;
+        densityInput.value = formatDensity(d);
+        updateAllUI();
+      });
+
+      // State toggle buttons
+      document.querySelectorAll('.state-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appState.state = btn.dataset.state;
+          updateAllUI();
+        });
+      });
+
+      // Optical color picker
+      document.getElementById('opticalColorPicker').addEventListener('input', (e) => {
+        appState.opticalColor = e.target.value;
+        appState.opticalName = 'Custom Optical';
+        updateAllUI();
+      });
+
+      // Gain sliders
+      document.getElementById('kLowSlider').addEventListener('input', (e) => {
+        appState.kLow = parseFloat(e.target.value);
+        updateAllUI();
+      });
+      document.getElementById('kHighSlider').addEventListener('input', (e) => {
+        appState.kHigh = parseFloat(e.target.value);
+        updateAllUI();
+      });
+      document.getElementById('resetGainsBtn').addEventListener('click', () => {
+        appState.kLow = 2.0;
+        appState.kHigh = 7.0;
+        document.getElementById('kLowSlider').value = 2.0;
+        document.getElementById('kHighSlider').value = 7.0;
+        updateAllUI();
+      });
+
+      // Canvas click handler for selecting plotted pins directly on the wheel
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        for (const target of appState.pinHitTargets) {
+          const dist = Math.hypot(x - target.x, y - target.y);
+          if (dist <= 16) {
+            selectMaterial(target.material);
+            break;
+          }
+        }
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const hovering = appState.pinHitTargets.some(t => Math.hypot(x - t.x, y - t.y) <= 16);
+        canvas.style.cursor = hovering ? 'pointer' : 'default';
+      });
+
+      // Build linear gradient bar once
+      buildLinearGradientBar();
+    }
+
+    function selectMaterial(mat) {
+      appState.selectedId = mat.id;
+      appState.name = mat.name;
+      appState.density = mat.density;
+      appState.state = mat.state;
+      appState.opticalColor = mat.opticalColor;
+      appState.opticalName = mat.opticalName;
+
+      document.getElementById('densityInput').value = formatDensity(mat.density);
+      document.getElementById('densityLogSlider').value = Math.max(-3.5, Math.min(1.35, Math.log10(mat.density)));
+      document.getElementById('opticalColorPicker').value = mat.opticalColor;
+
+      updateAllUI();
+    }
+
+    function buildLinearGradientBar() {
+      const bar = document.getElementById('linearScaleBar');
+      const stops = [];
+      for (let s = 0; s <= 14; s += 1) {
+        const h = (((appState.hRef + (s - 7.0) * appState.degPerPoint) % 360) + 360) % 360;
+        stops.push(`hsl(${h}, 80%, 52%) ${(s / 14) * 100}%`);
+      }
+      bar.style.background = `linear-gradient(90deg, ${stops.join(', ')})`;
+    }
+
+    function updateAllUI() {
+      const m = computeDensityMetrics(appState.density, appState.state);
+
+      // Update Header Datum Badge
+      document.getElementById('refDensityBadge').textContent = `${formatDensity(appState.dRef)} g/cm³`;
+
+      // Highlight active preset chip
+      document.querySelectorAll('.preset-chip').forEach(chip => {
+        const active = chip.dataset.id === appState.selectedId;
+        chip.className = `preset-chip flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl border text-left transition cursor-pointer ${
+          active
+            ? 'bg-sky-500/20 border-sky-400 text-white shadow-[0_0_12px_rgba(56,189,248,0.2)]'
+            : 'bg-lab-card/80 border-lab-border text-slate-300 hover:border-slate-500'
+        }`;
+      });
+
+      // Highlight active state button
+      document.querySelectorAll('.state-btn').forEach(btn => {
+        const active = btn.dataset.state === appState.state;
+        btn.className = `state-btn py-2 px-3 rounded-xl border text-xs font-medium transition cursor-pointer ${
+          active
+            ? 'bg-sky-500/20 border-sky-400 text-white'
+            : 'bg-lab-card border-lab-border text-slate-400 hover:text-slate-200'
+        }`;
+      });
+
+      // Update Labels & Telemetry
+      document.getElementById('selectedNameLabel').textContent = appState.name;
+      document.getElementById('opticalSwatchName').textContent = appState.opticalName;
+      document.getElementById('kLowVal').textContent = appState.kLow.toFixed(1);
+      document.getElementById('kHighVal').textContent = appState.kHigh.toFixed(1);
+      document.getElementById('activeGainBadge').textContent = `Active Gain: k = ${m.k.toFixed(1)}`;
+
+      // Linear Marker Position
+      const pct = (m.score / 14) * 100;
+      const marker = document.getElementById('linearMarker');
+      marker.style.left = `${pct}%`;
+      marker.style.backgroundColor = m.vividHsl;
+
+      // Telemetry Strip
+      document.getElementById('telemetryRatio').textContent =
+        m.ratio < 0.01 ? `${m.ratio.toExponential(2)}×` : `${m.ratio.toFixed(3)}×`;
+      document.getElementById('telemetryScore').textContent = m.score.toFixed(2);
+      document.getElementById('telemetryHue').textContent = `${m.hue.toFixed(1)}°`;
+      document.getElementById('telemetryDensityDot').style.backgroundColor = m.vividHsl;
+      document.getElementById('telemetryOpticalDot').style.backgroundColor = appState.opticalColor;
+      document.getElementById('telemetryOpticalHex').textContent = appState.opticalColor.toUpperCase();
+
+      // Split Swatch Preview
+      document.getElementById('splitDensityHalf').style.backgroundColor = m.vividHsl;
+      document.getElementById('splitOpticalHalf').style.backgroundColor = appState.opticalColor;
+      document.getElementById('dualSignalSummary').textContent =
+        `Halo: ${m.hue.toFixed(0)}° (${m.rule.label}) · Core: ${appState.opticalName}`;
+    }
+
+    // =========================================================================
+    // 5. HTML5 CANVAS RENDERING ENGINE (360° WHEEL + CRYSTAL DUAL-HUE CORE)
+    // =========================================================================
+    function hueToCanvasRad(deg) {
+      // Place 0° at top (-90° in standard canvas trig) so 200° sits comfortably lower-left
+      return ((deg - 90) * Math.PI) / 180;
+    }
+
+    function renderWheel(timestamp) {
+      appState.animTime = timestamp * 0.001;
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const maxR = Math.min(cx, cy) - 24;
+
+      // Clear background
+      ctx.fillStyle = '#0d1320';
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle polar grid rings
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      [0.36, 0.54, 0.72, 0.92].forEach(f => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      // -----------------------------------------------------------------------
+      // A. 360-DEGREE HSL COLOR WHEEL RING
+      // -----------------------------------------------------------------------
+      const outerWheelR = maxR * 0.88;
+      const innerWheelR = maxR * 0.74;
+
+      for (let deg = 0; deg < 360; deg += 1) {
+        const a1 = hueToCanvasRad(deg - 0.6);
+        const a2 = hueToCanvasRad(deg + 0.6);
+
+        // Dim the 24° dead-band gap between score 14 (8°) and score 0 (32°)
+        // Sweep runs from 32° clockwise through 200° to 368° (8°)
+        const inDeadBand = deg > 8 && deg < 32;
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerWheelR, a1, a2);
+        ctx.arc(cx, cy, innerWheelR, a2, a1, true);
+        ctx.closePath();
+        ctx.fillStyle = inDeadBand
+          ? `hsla(${deg}, 25%, 22%, 0.35)`
+          : `hsl(${deg}, 80%, 52%)`;
+        ctx.fill();
+      }
+
+      // Inner & Outer Wheel Crisp Borders
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerWheelR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, innerWheelR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // -----------------------------------------------------------------------
+      // B. 0-14 PIECEWISE SCALE TICKS AROUND PERIMETER
+      // -----------------------------------------------------------------------
+      for (let s = 0; s <= 14; s += 1) {
+        const deg = (((appState.hRef + (s - 7.0) * appState.degPerPoint) % 360) + 360) % 360;
+        const rad = hueToCanvasRad(deg);
+        const isDatum = s === 7;
+        const isEndpoint = s === 0 || s === 14;
+
+        const rStart = outerWheelR + 2;
+        const rEnd = outerWheelR + (isDatum ? 12 : isEndpoint ? 10 : 6);
+
+        ctx.strokeStyle = isDatum ? '#38bdf8' : isEndpoint ? '#f8fafc' : 'rgba(203, 213, 225, 0.45)';
+        ctx.lineWidth = isDatum ? 2.5 : 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(rad) * rStart, cy + Math.sin(rad) * rStart);
+        ctx.lineTo(cx + Math.cos(rad) * rEnd, cy + Math.sin(rad) * rEnd);
+        ctx.stroke();
+
+        // Score Labels
+        const labelR = outerWheelR + 20;
+        const lx = cx + Math.cos(rad) * labelR;
+        const ly = cy + Math.sin(rad) * labelR;
+        ctx.fillStyle = isDatum ? '#38bdf8' : isEndpoint ? '#f8fafc' : '#94a3b8';
+        ctx.font = isDatum ? 'bold 11px "JetBrains Mono"' : '10px "JetBrains Mono"';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isDatum ? '7.0' : `${s}`, lx, ly);
+      }
+
+      // -----------------------------------------------------------------------
+      // C. CENTER SPECIMEN PREVIEW: NON-DESTRUCTIVE CORE + HALO/RIM
+      // -----------------------------------------------------------------------
+      const activeMetrics = computeDensityMetrics(appState.density, appState.state);
+      const haloR = maxR * 0.50;
+      const coreR = maxR * 0.29;
+
+      // 1) Outer Halo / Rim encoding DENSITY HUE + PHYSICAL STATE RULE
+      ctx.save();
+      if (appState.state === 'gas') {
+        // Gas Rule: Diffuse mist aura, soft radial gradient falloff, alpha 0.45
+        const pulse = 1 + 0.04 * Math.sin(appState.animTime * 2.2);
+        const grad = ctx.createRadialGradient(cx, cy, coreR * 0.85, cx, cy, haloR * 1.18 * pulse);
+        grad.addColorStop(0, `hsla(${activeMetrics.hue}, 35%, 78%, 0.55)`);
+        grad.addColorStop(0.65, `hsla(${activeMetrics.hue}, 35%, 78%, 0.28)`);
+        grad.addColorStop(1, `hsla(${activeMetrics.hue}, 35%, 78%, 0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, haloR * 1.18 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (appState.state === 'liquid') {
+        // Liquid Rule: Fluid concentric ripple ring, S 85%, L 55%, alpha 0.78
+        ctx.fillStyle = `hsla(${activeMetrics.hue}, 85%, 55%, 0.78)`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Animated meniscus / ripple waves
+        for (let i = 0; i < 2; i++) {
+          const phase = ((appState.animTime * 0.6 + i * 0.5) % 1);
+          const rippleR = coreR + (haloR * 1.12 - coreR) * phase;
+          ctx.strokeStyle = `hsla(${activeMetrics.hue}, 90%, 72%, ${(1 - phase) * 0.65})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rippleR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else {
+        // Solid Rule: Crisp faceted octagonal rim, S 75%, L 46%, alpha 1.00
+        const sides = 8;
+        ctx.fillStyle = `hsl(${activeMetrics.hue}, 75%, 46%)`;
+        ctx.beginPath();
+        for (let i = 0; i < sides; i++) {
+          const ang = (i * Math.PI * 2) / sides - Math.PI / 8;
+          const px = cx + Math.cos(ang) * haloR;
+          const py = cy + Math.sin(ang) * haloR;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Facet bevel lines between outer rim and inner core
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        for (let i = 0; i < sides; i++) {
+          const ang = (i * Math.PI * 2) / sides - Math.PI / 8;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * coreR, cy + Math.sin(ang) * coreR);
+          ctx.lineTo(cx + Math.cos(ang) * haloR, cy + Math.sin(ang) * haloR);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // 2) Inner Crystal Core encoding TRUE OPTICAL COLOR (untouched by density hue)
+      ctx.save();
+      const coreSides = appState.state === 'solid' ? 8 : 32;
+      ctx.beginPath();
+      for (let i = 0; i < coreSides; i++) {
+        const ang = (i * Math.PI * 2) / coreSides - Math.PI / 8;
+        const px = cx + Math.cos(ang) * coreR;
+        const py = cy + Math.sin(ang) * coreR;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = appState.opticalColor;
+      ctx.fill();
+
+      // Specular crystal table highlight so even dark gems look dimensional
+      const tableGrad = ctx.createLinearGradient(cx - coreR, cy - coreR, cx + coreR, cy + coreR);
+      tableGrad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+      tableGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.05)');
+      tableGrad.addColorStop(1, 'rgba(0, 0, 0, 0.35)');
+      ctx.fillStyle = tableGrad;
+      ctx.fill();
+
+      // Inner crystal table polygon for solid gems
+      if (appState.state === 'solid') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const ang = (i * Math.PI * 2) / 8 - Math.PI / 8;
+          const px = cx + Math.cos(ang) * (coreR * 0.56);
+          const py = cy + Math.sin(ang) * (coreR * 0.56);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Pointer ray from center crystal to active angle on the color wheel
+      const activeRad = hueToCanvasRad(activeMetrics.hue);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(activeRad) * (haloR + 4), cy + Math.sin(activeRad) * (haloR + 4));
+      ctx.lineTo(cx + Math.cos(activeRad) * (innerWheelR - 4), cy + Math.sin(activeRad) * (innerWheelR - 4));
+      ctx.stroke();
+      ctx.restore();
+
+      // -----------------------------------------------------------------------
+      // D. PLOT ALL LIBRARY MATERIAL PINS ON THE WHEEL RING
+      // -----------------------------------------------------------------------
+      appState.pinHitTargets = [];
+      const pinTrackR = (outerWheelR + innerWheelR) / 2;
+
+      MATERIALS.forEach(mat => {
+        const pm = computeDensityMetrics(mat.density, mat.state);
+        const rad = hueToCanvasRad(pm.hue);
+        const px = cx + Math.cos(rad) * pinTrackR;
+        const py = cy + Math.sin(rad) * pinTrackR;
+        const isSelected = mat.id === appState.selectedId;
+
+        appState.pinHitTargets.push({ x: px, y: py, material: mat });
+
+        // Outer pin ring = density hue, inner dot = optical color
+        const r = isSelected ? 10 : 6.5;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fillStyle = pm.vividHsl;
+        ctx.fill();
+        ctx.lineWidth = isSelected ? 2.5 : 1.5;
+        ctx.strokeStyle = isSelected ? '#ffffff' : '#0b0f17';
+        ctx.stroke();
+
+        // Inner optical dot
+        ctx.beginPath();
+        ctx.arc(px, py, r * 0.48, 0, Math.PI * 2);
+        ctx.fillStyle = mat.opticalColor;
+        ctx.fill();
+      });
+
+      // If custom density is active (not matching a preset), draw custom marker on wheel
+      if (appState.selectedId === 'custom') {
+        const px = cx + Math.cos(activeRad) * pinTrackR;
+        const py = cy + Math.sin(activeRad) * pinTrackR;
+        ctx.beginPath();
+        ctx.arc(px, py, 10, 0, Math.PI * 2);
+        ctx.fillStyle = activeMetrics.vividHsl;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(px, py, 4.8, 0, Math.PI * 2);
+        ctx.fillStyle = appState.opticalColor;
+        ctx.fill();
+      }
+
+      // Bottom Caption inside Canvas
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px "JetBrains Mono"';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `${appState.name} · Score ${activeMetrics.score.toFixed(2)} · Halo ${activeMetrics.hue.toFixed(1)}°`,
+        cx,
+        h - 8
+      );
+
+      ctx.restore();
+      requestAnimationFrame(renderWheel);
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      initUI();
+      selectMaterial(MATERIALS.find(m => m.id === 'ruby'));
+      requestAnimationFrame(renderWheel);
+    });
+  </script>
+<footer style="background:#05070e;color:#cbbf9f;padding:1.2rem;font-family:system-ui,sans-serif;font-size:.85rem;border-top:1px solid rgba(212,175,55,.3)"><p><strong style="color:#d4af37">Working / Symbolic:</strong> Density/optical calculations run in your browser (Working); interpretive framing is symbolic/exploratory.</p><p><a href="/toolkit.html" style="color:#2dd4bf">Free toolkit</a> · <a href="/daily13.html" style="color:#2dd4bf">Daily 13</a> · <a href="/soundlab.html" style="color:#2dd4bf">Sound Lab</a> · <a href="/journey.html" style="color:#2dd4bf">Journey</a> · <a href="/about.html" style="color:#2dd4bf">About</a> · <a href="/terms.html" style="color:#2dd4bf">Terms</a></p><p>Ground first. Map later. No account, on-device.</p></footer><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script></body>
+</html>
