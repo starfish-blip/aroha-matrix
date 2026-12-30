@@ -568,27 +568,111 @@ footer a{color:var(--gold)}
   });
   document.getElementById("stopBtn").addEventListener("click", stopAll);
 
-  /* ---------- Web MIDI (requested only on button press) ---------- */
+  /* ---------- Web MIDI (auto-connect + native pad/CC binding) ---------- */
   var midiStatus = document.getElementById("midiStatus");
   var midiAccess = null;
   var MIDI_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+  var midiNotePadMap = new Map();
+  var midiPadHoldCount = new Array(13).fill(0);
+  var midiPresetIdx = -1;
 
   function midiNoteName(note) {
     return MIDI_NAMES[note % 12] + (Math.floor(note / 12) - 1);
   }
-  function onMidiMessage(e) {
-    var cmd = e.data[0] & 0xf0;
-    var note = e.data[1];
-    var vel = e.data.length > 2 ? e.data[2] : 0;
-    if (cmd === 0x90 && vel > 0) {
-      var freq = 432 * Math.pow(2, (note - 69) / 12);
-      playTone("midi-" + note, midiNoteName(note), freq, 0.3 + 0.7 * (vel / 127));
-    } else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) {
-      stopTone("midi-" + note);
-    } else if (cmd === 0xb0 && (note === 120 || note === 123)) {
-      stopAll();
+  function midiNoteToPadIdx(note) {
+    var baseCSharp = 61 + octaveShift * 12;
+    if (note === baseCSharp + 12) return 12;
+    return ((note - 61) % 12 + 12) % 12;
+  }
+  function clearMidiPads() {
+    midiNotePadMap.clear();
+    for (var i = 0; i < midiPadHoldCount.length; i++) {
+      midiPadHoldCount[i] = 0;
+      if (padEls[i]) {
+        padEls[i].classList.remove("active");
+        padEls[i].setAttribute("aria-pressed", "false");
+      }
     }
   }
+  function ensureAudioUnlockedOnMidi() {
+    if (typeof audioCtx !== "undefined" && audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(function () {});
+      if (audioCtx.state === "suspended") {
+        setStatus("MIDI active — click anywhere on the page once to unlock Chrome audio.");
+      }
+    }
+  }
+  window.addEventListener("pointerdown", function () {
+    if (typeof audioCtx !== "undefined" && audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(function () {});
+    }
+  }, { passive: true });
+
+  function onMidiMessage(e) {
+    var d = e.data;
+    if (!d || d.length < 2) return;
+    var cmd = d[0] & 0xf0;
+    var note = d[1];
+    var vel = d.length > 2 ? d[2] : 0;
+
+    if (cmd === 0x90 && vel > 0) {
+      var freq = 432 * Math.pow(2, (note - 69) / 12);
+      var pIdx = midiNoteToPadIdx(note);
+      if (!midiNotePadMap.has(note)) {
+        midiNotePadMap.set(note, pIdx);
+        midiPadHoldCount[pIdx]++;
+        if (padEls[pIdx]) {
+          padEls[pIdx].classList.add("active");
+          padEls[pIdx].setAttribute("aria-pressed", "true");
+        }
+      }
+      playTone("midi-" + note, midiNoteName(note), freq, 0.3 + 0.7 * (vel / 127));
+      ensureAudioUnlockedOnMidi();
+    } else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) {
+      stopTone("midi-" + note);
+      if (midiNotePadMap.has(note)) {
+        var relIdx = midiNotePadMap.get(note);
+        midiNotePadMap.delete(note);
+        midiPadHoldCount[relIdx] = Math.max(0, midiPadHoldCount[relIdx] - 1);
+        if (midiPadHoldCount[relIdx] === 0 && padEls[relIdx]) {
+          padEls[relIdx].classList.remove("active");
+          padEls[relIdx].setAttribute("aria-pressed", "false");
+        }
+      }
+    } else if (cmd === 0xb0) {
+      if (note === 7) {
+        volInput.value = String(Math.round((vel / 127) * 100));
+        volInput.dispatchEvent(new Event("input"));
+      } else if (note === 114 && vel > 0) {
+        clearMidiPads();
+        document.getElementById("octDown").click();
+      } else if (note === 115 && vel > 0) {
+        clearMidiPads();
+        document.getElementById("octUp").click();
+      } else if ((note === 116 && vel > 0) || note === 120 || note === 123) {
+        clearMidiPads();
+        stopAll();
+      } else if (note === 117 && vel > 0) {
+        var pBtns = presetsWrap.querySelectorAll(".preset");
+        if (pBtns.length) {
+          midiPresetIdx = (midiPresetIdx + 1) % pBtns.length;
+          pBtns[midiPresetIdx].click();
+          ensureAudioUnlockedOnMidi();
+        }
+      } else if (note === 118 && vel > 0) {
+        var snap = document.getElementById("snapshotBtn");
+        if (snap) snap.click();
+      }
+    } else if (cmd === 0xc0) {
+      var progBtns = presetsWrap.querySelectorAll(".preset");
+      if (progBtns.length) {
+        midiPresetIdx = note % progBtns.length;
+        progBtns[midiPresetIdx].click();
+        ensureAudioUnlockedOnMidi();
+      }
+    }
+  }
+
   function refreshMidiInputs() {
     if (!midiAccess) return;
     var names = [];
@@ -596,127 +680,44 @@ footer a{color:var(--gold)}
       input.onmidimessage = onMidiMessage;
       names.push(input.name || "Unnamed MIDI device");
     });
+    console.log("[AROHA MIDI] Native engine active | Inputs:", names);
     if (names.length) {
       midiStatus.innerHTML = '<span class="ok">Connected:</span> ' +
         names.map(function (n) {
           return n.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        }).join(", ") + ". Play a note — it will sound here at A4 = 432 Hz.";
+        }).join(", ") + ". Play a note — A4 = 432 Hz, pads + Chladni + CC controls active.";
     } else {
       midiStatus.textContent = "MIDI access granted, but no MIDI device is connected right now. Plug in a keyboard and it should appear here — the tone board above works either way.";
     }
   }
-  document.getElementById("midiBtn").addEventListener("click", function () {
+
+  function connectMidi(isAuto) {
     if (!navigator.requestMIDIAccess) {
-      midiStatus.textContent = "This browser does not offer Web MIDI, so a MIDI keyboard cannot connect here. Chrome and Edge on desktop or Android usually support it; Safari does not. The tone board and presets above still work fully.";
+      if (!isAuto) {
+        midiStatus.textContent = "This browser does not offer Web MIDI, so a MIDI keyboard cannot connect here. Chrome and Edge on desktop or Android usually support it; Safari does not. The tone board and presets above still work fully.";
+      }
       return;
     }
-    midiStatus.textContent = "Asking the browser for MIDI access…";
+    if (!isAuto) midiStatus.textContent = "Asking the browser for MIDI access…";
     navigator.requestMIDIAccess({ sysex: false }).then(function (access) {
       midiAccess = access;
       access.onstatechange = refreshMidiInputs;
       refreshMidiInputs();
     }).catch(function () {
-      midiStatus.textContent = "MIDI access was denied or unavailable, so no keyboard is connected. You can press the button again to retry, or just play the tone board above.";
+      if (!isAuto) {
+        midiStatus.textContent = "MIDI access was denied or unavailable, so no keyboard is connected. You can press the button again to retry, or just play the tone board above.";
+      }
     });
-  });
+  }
+
+  document.getElementById("midiBtn").addEventListener("click", function () { connectMidi(false); });
+  connectMidi(true);
 })();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
 
-<script id="aroha-oxygen61-patch">
-(() => {
-  let trackedCtx = null;
-  const origOscStart = OscillatorNode.prototype.start;
-  OscillatorNode.prototype.start = function (...args) {
-    trackedCtx = this.context;
-    if (trackedCtx && trackedCtx.state === 'suspended') {
-      trackedCtx.resume().catch(() => {});
-      const st = document.getElementById('nowStatus');
-      if (st && trackedCtx.state === 'suspended') {
-        st.textContent = 'MIDI active — click anywhere on the page once to unlock audio.';
-      }
-    }
-    return origOscStart.apply(this, args);
-  };
-
-  const unlockAudio = () => {
-    if (trackedCtx && trackedCtx.state === 'suspended') {
-      trackedCtx.resume().catch(() => {});
-    }
-  };
-  window.addEventListener('pointerdown', unlockAudio, { passive: true });
-  window.addEventListener('keydown', unlockAudio, { passive: true });
-
-  const getPads = () => {
-    const boardPads = [...document.querySelectorAll('#board .pad')];
-    return boardPads.length ? boardPads : [...document.querySelectorAll('.pad')];
-  };
-
-  const bindMIDI = async () => {
-    if (!navigator.requestMIDIAccess) return;
-    try {
-      const midi = await navigator.requestMIDIAccess();
-      const active = new Map();
-      const baseNote = 60; // Middle C -> Pad 1
-
-      const attach = () => {
-        const pads = getPads();
-        const inputs = [...midi.inputs.values()];
-        console.log('[AROHA MIDI] #board .pad count:', pads.length, '| Inputs:', inputs.map(i => i.name + ' (' + i.state + ')'));
-        inputs.forEach(inp => {
-          inp.onmidimessage = (e) => {
-            const d = e.data;
-            if (!d || d.length < 2) return;
-            const cmd = d[0] & 0xf0;
-            const note = d[1];
-            const vel = d.length > 2 ? d[2] : 0;
-            const currentPads = getPads();
-            if (!currentPads.length) return;
-
-            const idx = ((note - baseNote) % currentPads.length + currentPads.length) % currentPads.length;
-            const pad = currentPads[idx];
-            const ptrId = 100 + note;
-
-            if (cmd === 0x90 && vel > 0) {
-              if (active.has(note)) return;
-              pad.dispatchEvent(new PointerEvent('pointerdown', {
-                bubbles: true, cancelable: true, button: 0, buttons: 1,
-                pointerId: ptrId, pointerType: 'mouse', isPrimary: true
-              }));
-              pad.dispatchEvent(new MouseEvent('mousedown', {
-                bubbles: true, cancelable: true, button: 0, buttons: 1
-              }));
-              active.set(note, { pad, ptrId });
-            } else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) {
-              const entry = active.get(note) || { pad, ptrId };
-              entry.pad.dispatchEvent(new PointerEvent('pointerup', {
-                bubbles: true, cancelable: true, button: 0, buttons: 0,
-                pointerId: entry.ptrId, pointerType: 'mouse', isPrimary: true
-              }));
-              entry.pad.dispatchEvent(new MouseEvent('mouseup', {
-                bubbles: true, cancelable: true, button: 0, buttons: 0
-              }));
-              active.delete(note);
-            }
-          };
-        });
-      };
-
-      attach();
-      midi.onstatechange = attach;
-    } catch (err) {
-      console.error('[AROHA MIDI] Access failed:', err);
-    }
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindMIDI);
-  } else {
-    bindMIDI();
-  }
-})();
-</script>
 </body>
 </html>
+
 
 
