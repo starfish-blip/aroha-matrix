@@ -64,6 +64,26 @@
                      {
                          "source":  "/chladni_live.html",
                          "destination":  "/public/chladni_live.html"
+                     },
+                     {
+                         "source":  "/js/:path*",
+                         "destination":  "/public/js/:path*"
+                     },
+                     {
+                         "source":  "/phonetic_emergent_wheels",
+                         "destination":  "/public/phonetic_emergent_wheels.html"
+                     },
+                     {
+                         "source":  "/phonetic_emergent_wheels.html",
+                         "destination":  "/public/phonetic_emergent_wheels.html"
+                     },
+                     {
+                         "source":  "/chladni_emergent_stage",
+                         "destination":  "/public/chladni_emergent_stage.html"
+                     },
+                     {
+                         "source":  "/chladni_emergent_stage.html",
+                         "destination":  "/public/chladni_emergent_stage.html"
                      }
                  ],
     "functions":  {
