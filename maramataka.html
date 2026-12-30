@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maramataka — StarMaps13</title>
+<meta name="description" content="Tonight's moon, an approximate Maramataka rhythm calendar, and a simple high / steady / rest task sorter. Free, no account, on-device.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:type" content="website"><meta property="og:site_name" content="StarMaps13">
+<meta property="og:title" content="Maramataka — StarMaps13">
+<meta property="og:description" content="Notice tonight's moon. Match the work to the rhythm — high, steady, or rest.">
+<meta property="og:url" content="https://starmaps13.com/maramataka.html">
+<meta property="og:image" content="https://starmaps13.com/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#05070e">
+<link rel="stylesheet" href="/site.css">
+<style>
+:root{--bg:#05070e;--gold:#d6b66a;--teal:#5eead4;--text:#eef2ff;--muted:#a6b0c8;--border:rgba(214,182,106,.28);--card:rgba(16,21,34,.82)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(900px 520px at 20% 0%,rgba(214,182,106,.15),transparent 60%),radial-gradient(800px 520px at 85% 90%,rgba(94,234,212,.12),transparent 60%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 56px}header{text-align:center}
+.kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+h1{margin:8px 0 4px;font-size:clamp(32px,8vw,52px);font-weight:550}.lead{color:var(--muted);max-width:580px;margin:0 auto 10px}
+.tag{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--border);border-radius:999px;padding:3px 10px;color:var(--teal);margin:4px 2px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin:18px 0}.card h2{margin:0 0 8px;color:var(--gold);font-size:20px}
+.note{color:var(--muted);font-size:14px}.note strong{color:var(--text)}
+.tonight{display:grid;gap:16px;align-items:center}@media(min-width:640px){.tonight{grid-template-columns:180px 1fr}}
+#moon{display:block;margin:0 auto;width:170px;height:170px}
+.big{font-size:clamp(26px,6vw,38px);font-weight:650;color:var(--gold);line-height:1.1}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.stat{border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;font-size:14px;color:var(--muted)}.stat b{color:var(--text);display:block;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:12px}
+.night{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px;font-size:12px;color:var(--muted);min-height:86px}
+.night b{color:var(--text);display:block;font-size:13px}.night .d{color:var(--teal)}
+.night.today{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);background:rgba(214,182,106,.08)}
+.night.full{border-color:rgba(94,234,212,.6)}.night.dark{opacity:.75}
+.buckets{display:grid;gap:14px}@media(min-width:760px){.buckets{grid-template-columns:repeat(3,1fr)}}
+.bucket{border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px}.bucket h3{margin:0 0 4px;font-size:16px}
+.bucket.high h3{color:var(--gold)}.bucket.steady h3{color:var(--teal)}.bucket.rest h3{color:#c4b5fd}
+.bucket p{color:var(--muted);font-size:13px;margin:0 0 10px}
+.bucket ul{list-style:none;margin:0 0 10px;padding:0}.bucket li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
+.bucket li span{flex:1}.bucket li.done span{text-decoration:line-through;color:var(--muted)}
+.bucket button.del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 2px}
+.addrow{display:flex;gap:6px}.addrow input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:#0a0f1c;color:var(--text);font:inherit}
+.btn{display:inline-block;padding:12px 18px;border-radius:11px;border:1px solid transparent;font-weight:650;cursor:pointer;text-decoration:none;font:inherit;margin:6px 6px 0 0}
+.btn-primary{background:var(--gold);color:#090b10}.btn-ghost{background:transparent;color:var(--text);border-color:rgba(255,255,255,.22)}
+.addrow .btn{margin:0;padding:10px 14px}
+footer{color:var(--muted);font-size:13px;margin-top:28px;text-align:center}footer a{color:var(--gold)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<nav class="sm-nav" aria-label="StarMaps13">
+<a class="sm-brand" href="/">StarMaps13</a>
+<a href="/">Home</a><a href="/toolkit.html">Toolkit</a><a href="/daily13.html">Daily 13</a><a href="/tonight13.html">Tonight's 13</a><a href="/soundlab.html">Sound Lab</a><a href="/checkin.html">Check-in</a><a href="/journey.html">Journey</a><a href="/starmap.html">Star Map</a><a href="/maramataka.html" class="sm-current" aria-current="page">Maramataka</a>
+</nav>
+<main class="wrap">
+<header><div class="kicker">StarMaps13 · Maramataka</div>
+<h1>Match the work<br>to the rhythm.</h1>
+<p class="lead">Notice tonight's moon, see where you are in the cycle, and sort today's tasks into high, steady, or rest.</p>
+<span class="tag">Free</span><span class="tag">No account</span><span class="tag">On-device only</span><span class="tag">Approximate</span></header>
+
+<section class="card" aria-label="Tonight">
+<div class="tonight">
+<canvas id="moon" width="340" height="340" role="img" aria-label="Tonight's moon phase drawing"></canvas>
+<div>
+<div class="note" id="dateLine"></div>
+<div class="big" id="nightName">—</div>
+<p class="note" id="guidance"></p>
+<div class="stats">
+<div class="stat">Moon age<b id="age">—</b></div>
+<div class="stat">Illumination<b id="illum">—</b></div>
+<div class="stat">Phase<b id="phase">—</b></div>
+<div class="stat">Rhythm bucket<b id="bucket">—</b></div>
+</div>
+<button class="btn btn-primary" id="share" type="button">Share tonight</button>
+<p class="note" id="status" aria-live="polite"></p>
+</div></div>
+<p class="note"><strong>Honest label:</strong> Maramataka is living knowledge. Night names, order, and meanings vary by iwi and rohe, and local knowledge holders are the authority — not this page. The sequence below is a commonly published approximation used only as a rhythm prompt, aligned to a calculated moon age. It is not authoritative, and it is not a horoscope.</p>
+</section>
+
+<section class="card" aria-label="30 night calendar">
+<h2>This cycle — 30 nights</h2>
+<p class="note">Dates are for your device's timezone. <strong>Whiro</strong> marks the dark/new moon end of the cycle, <strong>Rākaunui</strong> the full moon. Today is outlined in gold. Tap a night to preview its rhythm guidance.</p>
+<div class="grid" id="grid"></div>
+<p class="note" id="preview" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-label="Task buckets">
+<h2>Sort today into three buckets</h2>
+<p class="note">Symbolic guidance only: bright/waxing nights suit <strong>high</strong> effort, mid-cycle suits <strong>steady</strong> work, dark/waning-late nights suit <strong>rest</strong> and planning. Your body outranks the calendar — check in honestly. Tasks stay in this browser only.</p>
+<div class="buckets" id="buckets"></div>
+</section>
+
+<footer><a href="/about.html">About</a> · <a href="/terms.html">Terms</a> · <a href="/checkin.html">Check-in</a> · <a href="/toolkit.html">Free toolkit</a><br>StarMaps13 — ground first, map later.</footer>
+</main>
+<script>
+"use strict";
+var SYNODIC=29.530588853, KNOWN_NEW=Date.UTC(2000,0,6,18,14)/86400000;
+var NAMES=["Whiro","Tirea","Hoata","Oue","Ōkoro","Tamatea-ā-hotu","Tamatea-ā-ngana","Tamatea-kai-ariki","Tamatea-whakapau","Huna","Māwharu","Ōhua","Atua-whakahaehae","Ōturu","Rākaunui","Rākaumatohi","Takirau","Oike","Korekore te whiwhia","Korekore te rawea","Korekore piri ki Tangaroa","Tangaroa-ā-mua","Tangaroa-ā-roto","Tangaroa-kiokio","Tangaroa-whakapau","Ōtāne","Ōrongonui","Mauri","Mutuwhenua","Mutuwhenua / Whiro eve"];
+function moonAt(date){var days=date.getTime()/86400000-KNOWN_NEW;var age=((days%SYNODIC)+SYNODIC)%SYNODIC;var illum=(1-Math.cos(2*Math.PI*age/SYNODIC))/2;return{age:age,illum:illum};}
+function phaseName(age){if(age<1.2||age>28.3)return"New moon";if(age<6.4)return"Waxing crescent";if(age<8.4)return"First quarter";if(age<13.6)return"Waxing gibbous";if(age<16.0)return"Full moon";if(age<21.2)return"Waning gibbous";if(age<23.2)return"Last quarter";return"Waning crescent";}
+function bucketFor(age,illum){
+ if(age<2||age>27.5)return{key:"rest",label:"Rest",text:"Dark-moon end of the cycle. Symbolic prompt: rest, review, plan quietly. Protect sleep where you can."};
+ if(illum>=0.85)return{key:"high",label:"High",text:"Bright moon. Symbolic prompt: high-energy work, people, visibility — and watch for overdoing it."};
+ if(age<SYNODIC/2)return{key:"steady",label:"Steady → High",text:"Waxing moon, light building. Symbolic prompt: start things, build momentum steadily."};
+ return{key:"steady",label:"Steady → Rest",text:"Waning moon, light easing. Symbolic prompt: finish, tidy, hand over, wind down gradually."};
+}
+function fmtDate(d){return d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"});}
+var now=new Date(), m=moonAt(now), nightIdx=Math.min(29,Math.floor(m.age)), b=bucketFor(m.age,m.illum);
+document.getElementById("dateLine").textContent=now.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+document.getElementById("nightName").textContent="Night "+(nightIdx+1)+" · "+NAMES[nightIdx]+" (approx.)";
+document.getElementById("guidance").textContent=b.text;
+document.getElementById("age").textContent=m.age.toFixed(1)+" days";
+document.getElementById("illum").textContent=Math.round(m.illum*100)+"% lit";
+document.getElementById("phase").textContent=phaseName(m.age);
+document.getElementById("bucket").textContent=b.label;
+/* moon drawing, southern-hemisphere orientation approximation */
+(function(){var c=document.getElementById("moon"),x=c.getContext("2d"),cx=170,cy=170,r=140;
+x.clearRect(0,0,340,340);
+x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle="#141b2e";x.fill();x.strokeStyle="rgba(214,182,106,.5)";x.stroke();
+var k=Math.cos(2*Math.PI*m.age/SYNODIC), waxing=m.age<SYNODIC/2;
+x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.clip();
+x.fillStyle="#f3e5bb";
+/* lit limb: southern hemisphere waxing lit on left */
+x.beginPath();
+if(waxing){x.arc(cx,cy,r,Math.PI/2,Math.PI*1.5);}else{x.arc(cx,cy,r,-Math.PI/2,Math.PI/2);}
+x.ellipse(cx,cy,Math.abs(k)*r,r,0,waxing?Math.PI*1.5:Math.PI/2,waxing?Math.PI/2:Math.PI*1.5,k>0);
+x.closePath();x.fill();x.restore();
+x.beginPath();x.arc(cx,cy,r,0,7);x.strokeStyle="rgba(214,182,106,.65)";x.lineWidth=2;x.stroke();
+})();
+/* calendar grid */
+var start=new Date(now.getFullYear(),now.getMonth(),now.getDate()-nightIdx);
+var grid=document.getElementById("grid"), preview=document.getElementById("preview");
+NAMES.forEach(function(name,i){
+ var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
+ var mm=moonAt(new Date(d.getFullYear(),d.getMonth(),d.getDate(),21));
+ var bb=bucketFor(mm.age,mm.illum);
+ var el=document.createElement("button");el.type="button";
+ el.className="night"+(i===nightIdx?" today":"")+(mm.illum>=0.92?" full":"")+(mm.illum<=0.08?" dark":"");
+ el.style.textAlign="left";el.style.font="inherit";el.style.background="transparent";el.style.cursor="pointer";
+ var marker=i===0?" · Whiro":(name==="Rākaunui"?" · full":"");
+ el.innerHTML="<span class='d'>Night "+(i+1)+marker+"</span><b></b>"+fmtDate(d)+"<br>"+Math.round(mm.illum*100)+"% lit · "+bb.label;
+ el.querySelector("b").textContent=name;
+ el.addEventListener("click",function(){preview.textContent="Night "+(i+1)+" · "+name+" ("+fmtDate(d)+", approx.) — "+bb.text;});
+ grid.appendChild(el);
+});
+/* 3-bucket tasks */
+var KEY="starmaps13-maramataka-tasks-v1", tasks={high:[],steady:[],rest:[]};
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.high)tasks=saved;}catch(e){}
+var DEFS=[
+ {key:"high",title:"🔆 High",desc:"Big effort, people, visibility, hard conversations."},
+ {key:"steady",title:"🌗 Steady",desc:"Build, maintain, finish, admin, training."},
+ {key:"rest",title:"🌑 Rest",desc:"Recover, plan quietly, say no, early night."}
+];
+var wrap=document.getElementById("buckets");
+function save(){try{localStorage.setItem(KEY,JSON.stringify(tasks));}catch(e){}}
+function render(){
+ wrap.innerHTML="";
+ DEFS.forEach(function(def){
+  var box=document.createElement("div");box.className="bucket "+def.key;
+  var h=document.createElement("h3");h.textContent=def.title+(b.key===def.key?" · tonight":"");box.appendChild(h);
+  var p=document.createElement("p");p.textContent=def.desc;box.appendChild(p);
+  var ul=document.createElement("ul");
+  tasks[def.key].forEach(function(t,idx){
+   var li=document.createElement("li");if(t.done)li.className="done";
+   var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!t.done;cb.setAttribute("aria-label","Mark done");
+   cb.addEventListener("change",function(){t.done=cb.checked;save();render();});
+   var sp=document.createElement("span");sp.textContent=t.text;
+   var del=document.createElement("button");del.type="button";del.className="del";del.textContent="×";del.setAttribute("aria-label","Delete task");
+   del.addEventListener("click",function(){tasks[def.key].splice(idx,1);save();render();});
+   li.appendChild(cb);li.appendChild(sp);li.appendChild(del);ul.appendChild(li);
+  });
+  if(!tasks[def.key].length){var li2=document.createElement("li");li2.innerHTML="<span style='color:var(--muted)'>Nothing here yet.</span>";ul.appendChild(li2);}
+  box.appendChild(ul);
+  var row=document.createElement("div");row.className="addrow";
+  var inp=document.createElement("input");inp.placeholder="Add a task…";inp.maxLength=120;inp.setAttribute("aria-label","Add "+def.key+" task");
+  var btn=document.createElement("button");btn.type="button";btn.className="btn btn-ghost";btn.textContent="Add";
+  function add(){var v=inp.value.trim();if(!v)return;tasks[def.key].push({text:v,done:false});save();render();}
+  btn.addEventListener("click",add);
+  inp.addEventListener("keydown",function(e){if(e.key==="Enter")add();});
+  row.appendChild(inp);row.appendChild(btn);box.appendChild(row);
+  wrap.appendChild(box);
+ });
+}
+render();
+/* share */
+document.getElementById("share").addEventListener("click",function(){
+ var text="Tonight: Night "+(nightIdx+1)+" · "+NAMES[nightIdx]+" (approx. Maramataka), moon "+Math.round(m.illum*100)+"% lit, "+phaseName(m.age)+". Rhythm bucket: "+b.label+". https://starmaps13.com/maramataka.html";
+ var status=document.getElementById("status");
+ if(navigator.share){navigator.share({title:"Maramataka — StarMaps13",text:text}).catch(function(){});}
+ else if(navigator.clipboard){navigator.clipboard.writeText(text).then(function(){status.textContent="Copied — paste it anywhere.";}).catch(function(){status.textContent=text;});}
+ else{status.textContent=text;}
+});
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+</body></html>

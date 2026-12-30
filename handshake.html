@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Point 25 Handshake — StarMaps13</title>
+<meta name="description" content="A working demo of the Unlabeled Core: observations, inferences held at the Point 25 gate, and memory only you confirm. Free, no account, on-device.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/site.css">
+<meta property="og:type" content="website"><meta property="og:site_name" content="StarMaps13">
+<meta property="og:title" content="Point 25 Handshake — StarMaps13">
+<meta property="og:description" content="Nothing becomes memory about you without your yes. Try the handshake gate.">
+<meta property="og:url" content="https://starmaps13.com/handshake.html">
+<meta property="og:image" content="https://starmaps13.com/og.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#05070e">
+<style>
+:root{--bg:#05070e;--gold:#d6b66a;--teal:#5eead4;--text:#eef2ff;--muted:#a6b0c8;--border:rgba(214,182,106,.28);--card:rgba(16,21,34,.85);--gray:#8b93a7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 520px at 20% 0%,rgba(214,182,106,.15),transparent 60%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+.sm-nav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:10px 14px;background:rgba(5,7,14,.92);border-bottom:1px solid var(--border)}
+.sm-nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;padding:6px 8px;border-radius:8px;white-space:nowrap}
+.sm-nav a.sm-current{color:#05070e;background:var(--gold)}
+.sm-nav .sm-brand{color:var(--gold);letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+.wrap{max-width:780px;margin:0 auto;padding:26px 16px 56px}header{text-align:center}
+.kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+h1{margin:8px 0;font-size:clamp(30px,7vw,46px);font-weight:550}
+.lead{color:var(--muted);max-width:560px;margin:0 auto}
+.tag{display:inline-block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--border);border-radius:999px;padding:3px 10px;color:var(--teal);margin:8px 2px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin:18px 0}
+.card h2{margin:0 0 6px;color:var(--gold);font-size:20px}.card p{color:var(--muted)}
+textarea,input{width:100%;background:#070a12;color:var(--text);border:1px solid var(--border);border-radius:11px;padding:12px;font:inherit}
+.btn{padding:12px 18px;border-radius:11px;border:1px solid transparent;font-weight:650;cursor:pointer;font:inherit;margin:6px 6px 0 0}
+.btn-primary{background:var(--gold);color:#090b10}.btn-teal{background:var(--teal);color:#061414}
+.btn-ghost{background:transparent;color:var(--text);border-color:rgba(255,255,255,.25)}
+.btn-danger{background:transparent;color:#fda4af;border-color:rgba(253,164,175,.5)}
+.gate{border:2px dashed var(--gold);border-radius:14px;padding:16px;margin-top:14px;display:none}
+.gate.show{display:block}.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--teal);white-space:pre-wrap;word-break:break-word}
+.tiers{display:grid;gap:12px}@media(min-width:640px){.tiers{grid-template-columns:1fr 1fr 1fr}}
+.tier{border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px}.tier h3{margin:0 0 4px;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.t1 h3{color:var(--teal)}.t2 h3{color:var(--gold)}.t3 h3{color:#c4b5fd}
+.tier p{font-size:13px}.tier ul{margin:8px 0;padding-left:18px;color:var(--muted);font-size:14px}
+.tier li{margin:6px 0}.del{background:none;border:1px solid rgba(253,164,175,.5);color:#fda4af;border-radius:7px;cursor:pointer;padding:2px 8px;margin-left:6px}
+.grayzone{border:1px dashed var(--gray);border-radius:14px;padding:16px;color:var(--muted);background:rgba(139,147,167,.07)}
+.grayzone strong{color:var(--gray);letter-spacing:.14em}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:28px}footer a{color:var(--gold)}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+</style></head><body>
+<nav class="sm-nav" aria-label="StarMaps13">
+<a class="sm-brand" href="/">StarMaps13</a>
+<a href="/">Home</a><a href="/toolkit.html">Toolkit</a><a href="/daily13.html">Daily 13</a><a href="/tonight13.html">Tonight's 13</a><a href="/soundlab.html">Sound Lab</a><a href="/checkin.html">Check-in</a><a href="/journey.html">Journey</a><a href="/starmap.html">Star Map</a><a href="/handshake.html" class="sm-current" aria-current="page">Handshake</a>
+</nav>
+<main class="wrap">
+<header><div class="kicker">StarMaps13 · Point 25</div>
+<h1>Nothing becomes memory<br>without your yes.</h1>
+<p class="lead">The Unlabeled Core, plainly: a system may <strong>observe</strong> what you do and <strong>infer</strong> what it might mean — but an inference is never a fact about you, and it never becomes memory until you confirm it. That checkpoint is the Point 25 Reciprocal Handshake.</p>
+<span class="tag">Working demo</span><span class="tag">Free</span><span class="tag">On-device only</span></header>
+
+<section class="card"><h2>1 · Make an observation</h2>
+<p>Type something you did or noticed. Example: “Checked in after midnight three nights this week.”</p>
+<textarea id="obs" rows="3" maxlength="300" placeholder="Your observation…"></textarea>
+<button class="btn btn-primary" id="inferBtn" type="button">See what the system infers</button>
+<div class="gate" id="gate" aria-live="polite">
+<p><strong style="color:var(--gold)">⏸ Held at Point 25.</strong> The system formed an inference. It is <em>not</em> saved as memory.</p>
+<p id="infText"></p><p class="mono" id="infMeta"></p>
+<button class="btn btn-teal" id="confirmBtn" type="button">Confirm — save to Tier 3</button>
+<button class="btn btn-danger" id="purgeBtn" type="button">Purge — zero-point reset</button>
+</div><p id="status" aria-live="polite"></p></section>
+
+<section class="card"><h2>2 · The three tiers</h2>
+<div class="tiers">
+<div class="tier t1"><h3>Tier 1 · Observed</h3><p>What actually happened. Facts, no meaning attached.</p><ul id="list1"></ul></div>
+<div class="tier t2"><h3>Tier 2 · Inferred</h3><p>Guesses. Labelled, held at the gate, never authoritative.</p><ul id="list2"></ul></div>
+<div class="tier t3"><h3>Tier 3 · Confirmed</h3><p>Only what you said yes to. Stored on this device.</p><ul id="list3"></ul></div>
+</div>
+<button class="btn btn-ghost" id="exportBtn" type="button">Export confirmed memory JSON</button>
+<button class="btn btn-danger" id="clearBtn" type="button">Delete all confirmed</button></section>
+
+<section class="card"><h2>The UNKNOWN gray zone</h2>
+<div class="grayzone"><strong>UNKNOWN / UNRESOLVED</strong>
+<p>Some things stay unlabelled on purpose. Not every pattern needs a name, and “we don't know yet” is a protected answer — not a gap to fill with a guess about who you are.</p></div>
+<p><strong>Working:</strong> this gate, tiers, confirm/purge and on-device storage really work here. <strong>Symbolic:</strong> “Point 25” is AROHA's name for the checkpoint. The demo inference is a simple keyword guess, shown so you can see the labelling — not a diagnosis, not a profile.</p></section>
+
+<footer><a href="/toolkit.html">Toolkit</a> · <a href="/checkin.html">Check-in</a> · <a href="/journey.html">Journey</a> · <a href="/about.html">About</a> · <a href="/terms.html">Terms</a>
+<p>Free is genuinely free. Your confirmed memory stays in this browser; delete it any time.</p></footer>
+</main>
+<script>
+(function(){
+var KEY='starmaps13-handshake-v1';
+var state={observed:[],inferred:[],confirmed:[]};
+try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.confirmed)state.confirmed=s.confirmed;}catch(e){}
+var pending=null;
+var $=function(id){return document.getElementById(id)};
+function save(){try{localStorage.setItem(KEY,JSON.stringify({confirmed:state.confirmed}))}catch(e){}}
+function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
+function render(){
+ $('list1').innerHTML=state.observed.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')||'<li>Nothing yet</li>';
+ $('list2').innerHTML=state.inferred.map(function(x){return '<li>'+esc(x.text)+'</li>'}).join('')||'<li>Nothing held</li>';
+ $('list3').innerHTML=state.confirmed.map(function(x,i){return '<li>'+esc(x.text)+'<button class="del" data-i="'+i+'" type="button">delete</button></li>'}).join('')||'<li>Nothing confirmed</li>';
+ document.querySelectorAll('.del').forEach(function(b){b.onclick=function(){state.confirmed.splice(+b.dataset.i,1);save();render();$('status').textContent='Deleted from Tier 3.';}});
+}
+function infer(obs){
+ var o=obs.toLowerCase();
+ if(/midnight|night|late|sleep|tired/.test(o))return 'Your rhythm may run late at night.';
+ if(/morning|early|sunrise/.test(o))return 'Mornings may be your strong time.';
+ if(/music|tone|sound|song|guitar/.test(o))return 'Sound may be how you settle and focus.';
+ if(/moon|sky|star/.test(o))return 'The night sky may be a regular anchor for you.';
+ if(/work|busy|stress|pressure/.test(o))return 'Work pressure may be shaping your days.';
+ if(/calm|quiet|peace|rest/.test(o))return 'Quiet time may matter more than it looks.';
+ return 'This may be a pattern worth watching — or nothing at all.';
+}
+$('inferBtn').onclick=function(){
+ var obs=$('obs').value.trim();
+ if(!obs){$('status').textContent='Write an observation first.';return;}
+ state.observed.push(obs);
+ pending={text:infer(obs),from:obs,authoritative:false,requiresUserConfirmation:true,tier:2,gate:'Point 25',at:new Date().toISOString()};
+ state.inferred=[pending];
+ $('infText').textContent='Inference: “'+pending.text+'”';
+ $('infMeta').textContent=JSON.stringify({authoritative:false,requiresUserConfirmation:true,tier:2,gate:'Point 25'},null,2);
+ $('gate').classList.add('show');$('status').textContent='';render();
+};
+$('confirmBtn').onclick=function(){
+ if(!pending)return;
+ state.confirmed.push({text:pending.text,from:pending.from,confirmedAt:new Date().toISOString(),authoritative:true,confirmedBy:'you'});
+ state.inferred=[];pending=null;$('gate').classList.remove('show');$('obs').value='';
+ save();render();$('status').textContent='Confirmed. Saved to Tier 3 on this device only.';
+};
+$('purgeBtn').onclick=function(){
+ state.inferred=[];pending=null;$('gate').classList.remove('show');
+ render();$('status').textContent='Purged. Zero-point reset — the inference is gone, nothing was saved.';
+};
+$('clearBtn').onclick=function(){state.confirmed=[];save();render();$('status').textContent='All confirmed memory deleted.';};
+$('exportBtn').onclick=function(){
+ var blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),confirmed:state.confirmed},null,2)],{type:'application/json'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='starmaps13-confirmed-memory.json';a.click();URL.revokeObjectURL(a.href);
+};
+render();
+})();
+</script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+</body></html>
