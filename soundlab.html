@@ -622,5 +622,55 @@ footer a{color:var(--gold)}
 })();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+
+<script id="aroha-oxygen61-patch">
+(() => {
+  const findPads = () => [...document.querySelectorAll('button, [role="button"]')]
+    .filter(el => /\b[A-G][#b\u266f\u266d]?\d\b/.test(el.innerText || ''));
+  const bindMIDI = async () => {
+    if (!navigator.requestMIDIAccess) return;
+    try {
+      const midi = await navigator.requestMIDIAccess();
+      const active = new Map();
+      const baseNote = 60;
+      const attach = () => {
+        const pads = findPads();
+        const inputs = [...midi.inputs.values()];
+        console.log('[AROHA MIDI] Pads found:', pads.length, '| Inputs:', inputs.map(i => i.name + ' (' + i.state + ')'));
+        inputs.forEach(inp => {
+          inp.onmidimessage = (e) => {
+            const d = e.data;
+            const cmd = d[0] & 0xf0;
+            const note = d[1];
+            const vel = d[2] || 0;
+            if (!pads.length) return;
+            const idx = ((note - baseNote) % pads.length + pads.length) % pads.length;
+            const pad = pads[idx];
+            if (cmd === 0x90 && vel > 0) {
+              pad.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+              pad.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+              active.set(note, pad);
+            } else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) {
+              const p = active.get(note) || pad;
+              p.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+              p.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+              active.delete(note);
+            }
+          };
+        });
+      };
+      attach();
+      midi.onstatechange = attach;
+    } catch (err) {
+      console.error('[AROHA MIDI] Access failed:', err);
+    }
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindMIDI);
+  } else {
+    bindMIDI();
+  }
+})();
+</script>
 </body>
 </html>
