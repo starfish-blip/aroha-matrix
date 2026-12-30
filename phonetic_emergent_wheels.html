@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AROHA — Screen 1: Phonetic, Mic FFT, MIDI &amp; Snapshot Capture</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 18px; background: #070b12; color: #e2e8f0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  h1 { margin: 0 0 6px 0; font-size: 20px; letter-spacing: 0.04em; }
+  .sub { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  button {
+    background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+    padding: 9px 14px; border-radius: 6px; cursor: pointer; font-weight: 600;
+  }
+  button:hover { background: #334155; }
+  button.primary { background: #0284c7; border-color: #38bdf8; }
+  button.emergent { background: #b45309; border-color: #fbbf24; }
+  button.activeAudio { background: #15803d; border-color: #4ade80; }
+  button.activeMic { background: #be123c; border-color: #fb7185; }
+  button.activeMidi { background: #6d28d9; border-color: #a78bfa; }
+  button.capture { background: #0f766e; border-color: #2dd4bf; }
+  button.danger { background: #7f1d1d; border-color: #ef4444; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(285px, 1fr)); gap: 14px; }
+  .card {
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 14px;
+  }
+  .card.wide { grid-column: 1 / -1; }
+  .card h2 { margin: 0 0 12px 0; font-size: 14px; text-transform: uppercase; color: #38bdf8; letter-spacing: 0.06em; }
+  label { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; margin: 10px 0 4px 0; }
+  label.chk { justify-content: flex-start; gap: 8px; align-items: center; cursor: pointer; margin: 7px 0; }
+  select, input[type="range"], input[type="text"] { width: 100%; }
+  select, input[type="text"] {
+    background: #1e293b; color: #f8fafc; border: 1px solid #334155;
+    padding: 7px 9px; border-radius: 6px; font-size: 13px;
+  }
+  .readout {
+    margin-top: 12px; padding: 10px 12px; background: #020617; border: 1px solid #1e293b;
+    border-radius: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.55;
+  }
+  .presetRow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .presetRow button { padding: 6px 10px; font-size: 12px; }
+  #micCanvas {
+    width: 100%; height: 74px; background: #020617; border: 1px solid #1e293b;
+    border-radius: 6px; display: block; margin-top: 10px;
+  }
+  .snapBar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .snapBar input[type="text"] { flex: 1 1 220px; width: auto; }
+  .tableWrap { overflow-x: auto; max-height: 280px; border: 1px solid #1e293b; border-radius: 8px; background: #020617; }
+  table { width: 100%; border-collapse: collapse; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid #1e293b; text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: #0f172a; color: #38bdf8; }
+  td button { padding: 3px 7px; font-size: 11px; margin-right: 4px; }
+  .flashSaved { outline: 2px solid #2dd4bf; transition: outline 0.3s ease; }
+</style>
+</head>
+<body>
+  <h1>AROHA — Phonetic, Mic FFT, Oxygen 61 MIDI &amp; Snapshot Capture (Screen 1)</h1>
+  <div class="sub">Log verified vowel/MIDI/emergent locks straight into IndexedDB (<code>arohadb / phoneme_locks</code>) via Spacebar, Oxygen 61 Record (CC 118), or Ch 10 Drum Pads.</div>
+
+  <div class="toolbar">
+    <button id="btnOpenStage" class="primary">Open Screen 2 Stage Window</button>
+    <button id="btnCapture" class="capture">Capture Lock (Space / CC 118)</button>
+    <button id="btnMic">Start Live Mic FFT</button>
+    <button id="btnMidi">Connect Oxygen 61 MIDI</button>
+    <button id="btnViewMode">View: 1+1=2 Composite</button>
+    <button id="btnAudio">Start Hemi-Sync Audio (L/R)</button>
+    <button id="btnStepAroha">Step AROHA Pair (A+R)</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Phonetic Wheels (1 &amp; +1)</h2>
+      <label><span>Wheel 1 (Left Ear / Voice Base)</span><span id="valF1">408.30 Hz</span></label>
+      <select id="selW1"></select>
+      <label><span>Wheel 1 Phase Offset (&phi;1 / CC 91)</span><span id="valP1">0.00 rad</span></label>
+      <input id="rngP1" type="range" min="0" max="6.283" step="0.01" value="0" />
+
+      <label><span>Wheel 2 (Right Ear / MIDI Opposing)</span><span id="valF2">414.30 Hz</span></label>
+      <select id="selW2"></select>
+      <label><span>Wheel 2 Phase Offset (&phi;2 / Mod CC 1)</span><span id="valP2">0.00 rad</span></label>
+      <input id="rngP2" type="range" min="0" max="6.283" step="0.01" value="0" />
+    </div>
+
+    <div class="card">
+      <h2>M-Audio Oxygen 61 Web MIDI</h2>
+      <label><span>Active MIDI Input Port</span><span id="valMidiState">Idle</span></label>
+      <select id="selMidiPort"><option value="">-- Click Connect Oxygen 61 MIDI --</option></select>
+
+      <label class="chk"><input id="chkMidiW2" type="checkbox" checked /> Keys + Pitch Bend Drive Wheel 2</label>
+      <label class="chk"><input id="chkMidiFold" type="checkbox" checked /> Octave-Fold MIDI Keys into 408.3 Hz Datum Band</label>
+
+      <div class="presetRow">
+        <button id="btnReleaseMidi">Release MIDI Pitch Lock</button>
+      </div>
+
+      <div class="readout" id="midiTelemetry">
+        MIDI: Not connected<br/>
+        CC1:&phi;2 | CC73:Damp | CC75:Bound | CC72:Gain<br/>
+        CC118/Ch10 Pad:Capture | CC64:1+1=3 | CC116:Panic
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Live Mic FFT &amp; Vocal Lock</h2>
+      <label class="chk"><input id="chkMicBreath" type="checkbox" checked /> Drive Breath Intensity (RMS &rarr; Scale)</label>
+      <label class="chk"><input id="chkMicPitch" type="checkbox" checked /> Drive Wheel 1 Carrier &amp; Vocal Drift</label>
+      <label class="chk"><input id="chkOctaveFold" type="checkbox" checked /> Octave-Fold Voice into 408.3 Hz Datum Band</label>
+
+      <label><span>Mic Breath Sensitivity</span><span id="valMicSens">1.00</span></label>
+      <input id="rngMicSens" type="range" min="0.2" max="3.0" step="0.05" value="1.0" />
+
+      <label><span>Noise Gate Threshold</span><span id="valMicGate">0.015</span></label>
+      <input id="rngMicGate" type="range" min="0.003" max="0.080" step="0.001" value="0.015" />
+
+      <canvas id="micCanvas" width="320" height="74"></canvas>
+      <div class="readout" id="micTelemetry">Mic: Idle (click Start Live Mic FFT)</div>
+    </div>
+
+    <div class="card">
+      <h2>Medium Physics &amp; States of Matter</h2>
+      <div class="presetRow">
+        <button data-preset="solid">Solid Only</button>
+        <button data-preset="liquid">Liquid Only</button>
+        <button data-preset="gas">Gas Only</button>
+        <button data-preset="trinity">All 3 (RGB Lock)</button>
+      </div>
+
+      <label><span>Red — Solid Weight</span><span id="valR">1.00</span></label>
+      <input id="rngR" type="range" min="0" max="1" step="0.01" value="1" />
+
+      <label><span>Green — Liquid Weight</span><span id="valG">1.00</span></label>
+      <input id="rngG" type="range" min="0" max="1" step="0.01" value="1" />
+
+      <label><span>Blue — Gas Weight</span><span id="valB">0.65</span></label>
+      <input id="rngB" type="range" min="0" max="1" step="0.01" value="0.65" />
+
+      <label><span>Medium Damping (CC 73)</span><span id="valDamp">0.15</span></label>
+      <input id="rngDamp" type="range" min="0.02" max="0.90" step="0.01" value="0.15" />
+
+      <label><span>Boundary (0=Reflective | 1=Open | CC 75)</span><span id="valBound">0.10</span></label>
+      <input id="rngBound" type="range" min="0" max="1" step="0.01" value="0.10" />
+    </div>
+
+    <div class="card">
+      <h2>Breath Intensity &amp; Emergent Telemetry (= 3)</h2>
+      <label><span>Breath / Voice Intensity</span><span id="valBreath">1.00</span></label>
+      <input id="rngBreath" type="range" min="0.2" max="2.0" step="0.02" value="1.0" />
+
+      <label><span>Emergent Cross-Term Gain (CC 72)</span><span id="valEmGain">1.00</span></label>
+      <input id="rngEmGain" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
+
+      <div class="readout" id="telemetryBox">Initializing...</div>
+    </div>
+
+    <div class="card wide" id="snapCard">
+      <h2>Snapshot &amp; Phoneme Lock Log (IndexedDB: arohadb / phoneme_locks) — <span id="snapCount">0</span> Saved</h2>
+      <div class="snapBar">
+        <input id="txtSnapTag" type="text" placeholder="Optional tag (e.g. AROHA-A-Theta, Maori-O-Lock, English-a-drift)" />
+        <button id="btnCaptureInline" class="capture">Save Current Lock</button>
+        <button id="btnExportJson">Export JSON</button>
+        <button id="btnExportCsv">Export CSV</button>
+        <button id="btnClearLocks" class="danger">Clear All</button>
+      </div>
+      <div class="tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Time</th>
+              <th>Tag</th>
+              <th>Wheels (W1 / W2)</th>
+              <th>Raw F0</th>
+              <th>f1 / f2 (Hz)</th>
+              <th>f3 Beat</th>
+              <th>&phi;1 / &phi;2</th>
+              <th>R / G / B</th>
+              <th>Mode</th>
+              <th>Trigger</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="snapTableBody">
+            <tr><td colspan="12">No locks captured yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script src="/js/aroha-emergent-engine.js"></script>
+<script src="/js/aroha-mic-fft.js"></script>
+<script src="/js/aroha-midi-oxygen61.js"></script>
+<script src="/js/aroha-snapshot-store.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var AE = window.ArohaEmergent;
+  var STORE = window.ArohaSnapshotStore;
+  var bcEmergent = new BroadcastChannel('aroha_emergent_v1');
+  var bcLegacy = new BroadcastChannel('aroha_chord_chladni_v1');
+
+  var selW1 = document.getElementById('selW1');
+  var selW2 = document.getElementById('selW2');
+  Object.keys(AE.PHONEMES).forEach(function (k) {
+    selW1.add(new Option(k + ' — ' + AE.PHONEMES[k].label + ' (' + AE.PHONEMES[k].hz + ' Hz)', k));
+    selW2.add(new Option(k + ' — ' + AE.PHONEMES[k].label + ' (' + AE.PHONEMES[k].hz + ' Hz)', k));
+  });
+  selW1.value = 'A';
+  selW2.value = 'E';
+
+  var viewMode = 0.0;
+  var arohaPairs = [['A','R'], ['R','O'], ['O','H'], ['H','A'], ['A','E']];
+  var arohaIdx = 0;
+
+  var micLive = { active: false, rawF0: 0, carrierHz: 0, driftHz: 0, breathGain: 1.0, gated: false };
+  var midiLive = { locked: false, noteName: '', carrierHz: 0, bendHz: 0, m: null, n: null, lastRaw: 'Ready' };
+  var loadedOverride = null; // Allows recalling a saved lock accurately
+  var lastState = null;
+  var cachedRows = [];
+  var lastPersistMs = 0;
+
+  // Web Audio Hemi-Sync Dichotic Synth
+  var audioCtx = null, oscL = null, oscR = null, masterGain = null, audioOn = false;
+  var targetMasterVol = 0.14;
+
+  function stopAudio() {
+    if (!audioOn) return;
+    try { oscL.stop(); oscR.stop(); audioCtx.close(); } catch (e) {}
+    audioCtx = null; oscL = null; oscR = null; masterGain = null; audioOn = false;
+    document.getElementById('btnAudio').textContent = 'Start Hemi-Sync Audio (L/R)';
+    document.getElementById('btnAudio').className = '';
+  }
+
+  function toggleAudio(st) {
+    if (!audioOn) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = targetMasterVol;
+      masterGain.connect(audioCtx.destination);
+
+      var panL = audioCtx.createStereoPanner(); panL.pan.value = -1; panL.connect(masterGain);
+      var panR = audioCtx.createStereoPanner(); panR.pan.value = 1;  panR.connect(masterGain);
+
+      oscL = audioCtx.createOscillator(); oscL.type = 'sine'; oscL.frequency.value = st.carrierL; oscL.connect(panL);
+      oscR = audioCtx.createOscillator(); oscR.type = 'sine'; oscR.frequency.value = st.carrierR; oscR.connect(panR);
+      oscL.start(); oscR.start();
+      audioOn = true;
+      document.getElementById('btnAudio').textContent = 'Stop Hemi-Sync Audio';
+      document.getElementById('btnAudio').className = 'activeAudio';
+    } else {
+      stopAudio();
+    }
+  }
+
+  function setViewMode(nextMode) {
+    viewMode = nextMode;
+    var btn = document.getElementById('btnViewMode');
+    btn.textContent = viewMode >= 0.5 ? 'View: 1+1=3 Emergent Lock' : 'View: 1+1=2 Composite';
+    btn.className = viewMode >= 0.5 ? 'emergent' : '';
+  }
+
+  function gatherAndBroadcast(highRate) {
+    var driveBreath = micLive.active && document.getElementById('chkMicBreath').checked;
+    var drivePitch1 = micLive.active && document.getElementById('chkMicPitch').checked && micLive.carrierHz > 0;
+    var driveMidi2  = midiLive.locked && document.getElementById('chkMidiW2').checked && midiLive.carrierHz > 0;
+
+    var breathVal = driveBreath ? micLive.breathGain : parseFloat(document.getElementById('rngBreath').value);
+    if (driveBreath) {
+      document.getElementById('rngBreath').value = breathVal.toFixed(2);
+    }
+
+    var presetF2 = (AE.PHONEMES[selW2.value] || AE.PHONEMES.E).hz;
+    var f1Override = drivePitch1 ? micLive.carrierHz : (loadedOverride ? loadedOverride.carrierL : undefined);
+    var f2Override = driveMidi2
+      ? midiLive.carrierHz
+      : (midiLive.bendHz !== 0 ? Math.max(20.0, presetF2 + midiLive.bendHz) : (loadedOverride ? loadedOverride.carrierR : undefined));
+
+    var st = AE.computeState({
+      wheel1: selW1.value,
+      wheel2: selW2.value,
+      freq1Override: f1Override,
+      drift1Override: drivePitch1 ? micLive.driftHz : (loadedOverride ? loadedOverride.drift1 : undefined),
+      wheel1LabelOverride: drivePitch1 ? ('VOICE (' + selW1.value + ')') : undefined,
+      freq2Override: f2Override,
+      m2Override: driveMidi2 ? midiLive.m : (loadedOverride ? loadedOverride.m2 : undefined),
+      n2Override: driveMidi2 ? midiLive.n : (loadedOverride ? loadedOverride.n2 : undefined),
+      wheel2LabelOverride: driveMidi2 ? ('MIDI ' + midiLive.noteName) : undefined,
+      phase1: parseFloat(document.getElementById('rngP1').value),
+      phase2: parseFloat(document.getElementById('rngP2').value),
+      damping: parseFloat(document.getElementById('rngDamp').value),
+      boundaryMode: parseFloat(document.getElementById('rngBound').value),
+      viewMode: viewMode,
+      breathGain: breathVal,
+      emergentGain: parseFloat(document.getElementById('rngEmGain').value),
+      solidW: parseFloat(document.getElementById('rngR').value),
+      liquidW: parseFloat(document.getElementById('rngG').value),
+      gasW: parseFloat(document.getElementById('rngB').value)
+    });
+
+    lastState = st;
+
+    document.getElementById('valF1').textContent = st.carrierL.toFixed(2) + ' Hz' + (drivePitch1 ? ' (MIC)' : '');
+    document.getElementById('valF2').textContent = st.carrierR.toFixed(2) + ' Hz' + (driveMidi2 ? (' (MIDI ' + midiLive.noteName + ')') : '');
+    document.getElementById('valP1').textContent = st.phase1.toFixed(2) + ' rad';
+    document.getElementById('valP2').textContent = st.phase2.toFixed(2) + ' rad';
+    document.getElementById('valR').textContent = st.stateWeights[0].toFixed(2);
+    document.getElementById('valG').textContent = st.stateWeights[1].toFixed(2);
+    document.getElementById('valB').textContent = st.stateWeights[2].toFixed(2);
+    document.getElementById('valDamp').textContent = st.damping1.toFixed(2);
+    document.getElementById('valBound').textContent = st.boundaryMode.toFixed(2);
+    document.getElementById('valBreath').textContent = st.breathGain.toFixed(2);
+    document.getElementById('valEmGain').textContent = st.emergentGain.toFixed(2);
+
+    document.getElementById('telemetryBox').innerHTML =
+      '<strong>Emergent f3 = |f1 - f2|:</strong> ' + st.beatHz.toFixed(3) + ' Hz<br/>' +
+      '<strong>Entrainment Band:</strong> ' + st.band + ' (' + st.focus + ')<br/>' +
+      '<strong>Mode:</strong> ' + (st.viewMode >= 0.5 ? '1+1=3 Emergent Isolation' : '1+1=2 Composite Overlay') + '<br/>' +
+      '<strong>W1 Drift:</strong> ' + st.drift1.toFixed(2) + ' Hz | <strong>W2 Mode:</strong> (' + st.phoneme2.m + ',' + st.phoneme2.n + ')';
+
+    if (audioOn && audioCtx && oscL && oscR) {
+      oscL.frequency.setTargetAtTime(st.carrierL, audioCtx.currentTime, 0.03);
+      oscR.frequency.setTargetAtTime(st.carrierR, audioCtx.currentTime, 0.03);
+      if (masterGain) {
+        masterGain.gain.setTargetAtTime(targetMasterVol, audioCtx.currentTime, 0.03);
+      }
+    }
+
+    bcEmergent.postMessage(st);
+    bcLegacy.postMessage({
+      type: 'EMERGENT_LOCK',
+      freqHz: st.carrierR,
+      carrierL: st.carrierL,
+      carrierR: st.carrierR,
+      beatHz: st.beatHz,
+      lockThreshold: st.band,
+      m: st.phoneme2.m,
+      n: st.phoneme2.n
+    });
+
+    var now = performance.now();
+    if (!highRate || (now - lastPersistMs > 500)) {
+      lastPersistMs = now;
+      try { localStorage.setItem('aroha_emergent_state_v1', JSON.stringify(st)); } catch (e) {}
+    }
+    return st;
+  }
+
+  // --- Snapshot & Phoneme Lock Capture (arohadb) ---
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function renderLockTable(rows) {
+    cachedRows = rows || [];
+    document.getElementById('snapCount').textContent = String(cachedRows.length);
+    var tbody = document.getElementById('snapTableBody');
+    if (!cachedRows.length) {
+      tbody.innerHTML = '<tr><td colspan="12">No locks captured yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = cachedRows.map(function (r) {
+      var shortTime = r.isoTime ? r.isoTime.slice(11, 19) : '--';
+      var modeTxt = r.viewMode >= 0.5 ? '1+1=3' : '1+1=2';
+      var rgbTxt = Number(r.solidW).toFixed(2) + '/' + Number(r.liquidW).toFixed(2) + '/' + Number(r.gasW).toFixed(2);
+      return '<tr>' +
+        '<td>' + r.id + '</td>' +
+        '<td>' + escHtml(shortTime) + '</td>' +
+        '<td>' + escHtml(r.tag) + '</td>' +
+        '<td>' + escHtml(r.wheel1 + ' + ' + r.wheel2) + '</td>' +
+        '<td>' + (r.rawF0 > 0 ? Number(r.rawF0).toFixed(1) : '--') + '</td>' +
+        '<td>' + Number(r.carrierL).toFixed(2) + ' / ' + Number(r.carrierR).toFixed(2) + '</td>' +
+        '<td><strong>' + Number(r.beatHz).toFixed(2) + '</strong> (' + escHtml(r.band) + ')</td>' +
+        '<td>' + Number(r.phase1).toFixed(2) + ' / ' + Number(r.phase2).toFixed(2) + '</td>' +
+        '<td>' + rgbTxt + '</td>' +
+        '<td>' + modeTxt + '</td>' +
+        '<td>' + escHtml(r.trigger) + '</td>' +
+        '<td>' +
+          '<button data-load-id="' + r.id + '">Load</button>' +
+          '<button data-del-id="' + r.id + '" class="danger">Del</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function refreshLocks() {
+    STORE.listLocks().then(renderLockTable).catch(function (err) {
+      console.error('arohadb list error:', err);
+    });
+  }
+
+  function captureSnapshot(triggerSource) {
+    var st = lastState || gatherAndBroadcast(false);
+    var tagInput = document.getElementById('txtSnapTag').value.trim();
+    var autoTag = st.wheel1 + '+' + st.wheel2 + '_' + st.band;
+    var rec = {
+      ts: Date.now(),
+      isoTime: new Date().toISOString(),
+      trigger: triggerSource || 'UI_BTN',
+      tag: tagInput || autoTag,
+      wheel1: st.wheel1,
+      wheel1Label: st.phoneme1.label,
+      wheel2: st.wheel2,
+      wheel2Label: st.phoneme2.label,
+      rawF0: micLive.active ? micLive.rawF0 : 0,
+      carrierL: Number(st.carrierL.toFixed(3)),
+      carrierR: Number(st.carrierR.toFixed(3)),
+      beatHz: st.beatHz,
+      band: st.band,
+      focus: st.focus,
+      phase1: Number(st.phase1.toFixed(3)),
+      phase2: Number(st.phase2.toFixed(3)),
+      drift1: Number(st.drift1.toFixed(3)),
+      damping1: Number(st.damping1.toFixed(3)),
+      boundaryMode: Number(st.boundaryMode.toFixed(3)),
+      breathGain: Number(st.breathGain.toFixed(3)),
+      emergentGain: Number(st.emergentGain.toFixed(3)),
+      viewMode: st.viewMode,
+      solidW: st.stateWeights[0],
+      liquidW: st.stateWeights[1],
+      gasW: st.stateWeights[2],
+      m1: st.phoneme1.m,
+      n1: st.phoneme1.n,
+      m2: st.phoneme2.m,
+      n2: st.phoneme2.n,
+      midiNote: midiLive.locked ? midiLive.noteName : ''
+    };
+
+    STORE.saveLock(rec).then(function (saved) {
+      var card = document.getElementById('snapCard');
+      card.classList.add('flashSaved');
+      setTimeout(function () { card.classList.remove('flashSaved'); }, 450);
+
+      bcEmergent.postMessage({
+        type: 'AROHA_SNAPSHOT_FLASH',
+        id: saved.id,
+        tag: saved.tag,
+        beatHz: saved.beatHz
+      });
+      refreshLocks();
+    }).catch(function (err) {
+      alert('Failed to save lock to arohadb: ' + err.message);
+    });
+  }
+
+  function loadLockRecord(id) {
+    var rec = cachedRows.find(function (r) { return r.id === id; });
+    if (!rec) return;
+    if (AE.PHONEMES[rec.wheel1]) selW1.value = rec.wheel1;
+    if (AE.PHONEMES[rec.wheel2]) selW2.value = rec.wheel2;
+    document.getElementById('rngP1').value = rec.phase1;
+    document.getElementById('rngP2').value = rec.phase2;
+    document.getElementById('rngDamp').value = rec.damping1;
+    document.getElementById('rngBound').value = rec.boundaryMode;
+    document.getElementById('rngBreath').value = rec.breathGain;
+    document.getElementById('rngEmGain').value = rec.emergentGain;
+    document.getElementById('rngR').value = rec.solidW;
+    document.getElementById('rngG').value = rec.liquidW;
+    document.getElementById('rngB').value = rec.gasW;
+    setViewMode(rec.viewMode);
+
+    loadedOverride = {
+      carrierL: rec.carrierL,
+      carrierR: rec.carrierR,
+      drift1: rec.drift1,
+      m2: rec.m2,
+      n2: rec.n2
+    };
+    gatherAndBroadcast(false);
+  }
+
+  document.getElementById('btnCapture').addEventListener('click', function () { captureSnapshot('TOOLBAR_BTN'); });
+  document.getElementById('btnCaptureInline').addEventListener('click', function () { captureSnapshot('LOG_BTN'); });
+  document.getElementById('btnExportJson').addEventListener('click', function () { STORE.exportJSON(cachedRows); });
+  document.getElementById('btnExportCsv').addEventListener('click', function () { STORE.exportCSV(cachedRows); });
+  document.getElementById('btnClearLocks').addEventListener('click', function () {
+    if (!cachedRows.length) return;
+    if (!confirm('Clear all ' + cachedRows.length + ' saved phoneme locks from arohadb?')) return;
+    STORE.clearLocks().then(refreshLocks);
+  });
+
+  document.getElementById('snapTableBody').addEventListener('click', function (ev) {
+    var loadId = ev.target.getAttribute('data-load-id');
+    var delId = ev.target.getAttribute('data-del-id');
+    if (loadId) loadLockRecord(parseInt(loadId, 10));
+    if (delId) STORE.deleteLock(parseInt(delId, 10)).then(refreshLocks);
+  });
+
+  window.addEventListener('keydown', function (ev) {
+    if (ev.code !== 'Space') return;
+    var tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+    ev.preventDefault();
+    captureSnapshot('SPACEBAR');
+  });
+
+  // --- M-Audio Oxygen 61 MIDI Setup ---
+  function renderMidiTelemetry() {
+    var noteStr = midiLive.locked
+      ? (midiLive.noteName + ' (' + midiLive.carrierHz.toFixed(2) + ' Hz, m=' + midiLive.m + ' n=' + midiLive.n + ')')
+      : 'Preset Vowel (' + selW2.value + ')';
+    document.getElementById('midiTelemetry').innerHTML =
+      '<strong>Wheel 2 Target:</strong> ' + noteStr + '<br/>' +
+      '<strong>Pitch Bend:</strong> ' + (midiLive.bendHz >= 0 ? '+' : '') + midiLive.bendHz.toFixed(2) + ' Hz | <strong>Last:</strong> ' + midiLive.lastRaw;
+  }
+
+  var midiEngine = new window.ArohaOxygen61MIDI({
+    datumHz: AE.DATUM_HZ,
+    slewMs: 45.0,
+    octaveFold: document.getElementById('chkMidiFold').checked,
+    onPortsChange: function (ports, activeId) {
+      var sel = document.getElementById('selMidiPort');
+      sel.innerHTML = '';
+      if (!ports.length) {
+        sel.add(new Option('-- No MIDI device detected (plug in Oxygen 61) --', ''));
+        document.getElementById('valMidiState').textContent = 'Waiting';
+        return;
+      }
+      ports.forEach(function (p) {
+        var opt = new Option(p.name + ' [' + p.state + ']', p.id);
+        if (p.id === activeId) opt.selected = true;
+        sel.add(opt);
+      });
+      document.getElementById('valMidiState').textContent = 'Connected (45ms slew)';
+      document.getElementById('btnMidi').className = 'activeMidi';
+      document.getElementById('btnMidi').textContent = 'Oxygen 61 Connected';
+      renderMidiTelemetry();
+    },
+    onNote: function (info) {
+      loadedOverride = null;
+      midiLive.locked = true;
+      midiLive.noteName = info.name;
+      midiLive.carrierHz = info.carrierHz;
+      midiLive.bendHz = info.bendHz;
+      midiLive.m = info.m;
+      midiLive.n = info.n;
+      renderMidiTelemetry();
+      gatherAndBroadcast(true);
+    },
+    onSlewTick: function (changed) {
+      if (typeof changed.phase2 === 'number') document.getElementById('rngP2').value = changed.phase2.toFixed(3);
+      if (typeof changed.phase1 === 'number') document.getElementById('rngP1').value = changed.phase1.toFixed(3);
+      if (typeof changed.damping === 'number') document.getElementById('rngDamp').value = changed.damping.toFixed(3);
+      if (typeof changed.boundaryMode === 'number') document.getElementById('rngBound').value = changed.boundaryMode.toFixed(3);
+      if (typeof changed.emergentGain === 'number') document.getElementById('rngEmGain').value = changed.emergentGain.toFixed(3);
+      if (typeof changed.masterGain === 'number') targetMasterVol = changed.masterGain;
+      if (typeof changed.pitchBendHz === 'number') {
+        midiLive.bendHz = changed.pitchBendHz;
+        renderMidiTelemetry();
+      }
+      gatherAndBroadcast(true);
+    },
+    onToggleView: function () {
+      setViewMode(viewMode < 0.5 ? 1.0 : 0.0);
+      gatherAndBroadcast(false);
+    },
+    onCaptureSnapshot: function (src) {
+      captureSnapshot(src);
+    },
+    onPanic: function () {
+      stopAudio();
+      loadedOverride = null;
+      midiLive.locked = false;
+      midiLive.carrierHz = 0;
+      midiLive.bendHz = 0;
+      midiLive.lastRaw = 'PANIC MUTE (CC 116)';
+      renderMidiTelemetry();
+      gatherAndBroadcast(false);
+    },
+    onRawEvent: function (txt) {
+      midiLive.lastRaw = txt;
+      renderMidiTelemetry();
+    }
+  });
+
+  document.getElementById('btnMidi').addEventListener('click', function () {
+    midiEngine.connect().catch(function (err) {
+      document.getElementById('midiTelemetry').textContent = 'MIDI Error: ' + err.message;
+    });
+  });
+
+  document.getElementById('selMidiPort').addEventListener('change', function () {
+    if (this.value) midiEngine.selectInput(this.value);
+  });
+
+  document.getElementById('chkMidiFold').addEventListener('change', function () {
+    midiEngine.setConfig({ octaveFold: this.checked });
+  });
+
+  document.getElementById('btnReleaseMidi').addEventListener('click', function () {
+    midiEngine.releasePitchLock();
+    loadedOverride = null;
+    midiLive.locked = false;
+    midiLive.carrierHz = 0;
+    midiLive.bendHz = 0;
+    midiLive.lastRaw = 'Released to Preset';
+    renderMidiTelemetry();
+    gatherAndBroadcast(false);
+  });
+
+  // --- Live Mic FFT Setup ---
+  var micCanvas = document.getElementById('micCanvas');
+  var micCtx2d = micCanvas.getContext('2d');
+
+  function drawMicFFT(frame) {
+    var w = micCanvas.width, h = micCanvas.height;
+    micCtx2d.fillStyle = '#020617';
+    micCtx2d.fillRect(0, 0, w, h);
+
+    var bins = Math.min(96, frame.freqBuf.length);
+    var barW = w / bins;
+    for (var i = 0; i < bins; i++) {
+      var v = frame.freqBuf[i] / 255.0;
+      var bh = v * h;
+      micCtx2d.fillStyle = frame.gated ? '#38bdf8' : '#334155';
+      micCtx2d.fillRect(i * barW, h - bh, Math.max(1, barW - 1), bh);
+    }
+  }
+
+  var micEngine = new window.ArohaMicFFT({
+    datumHz: AE.DATUM_HZ,
+    noiseGate: parseFloat(document.getElementById('rngMicGate').value),
+    sensitivity: parseFloat(document.getElementById('rngMicSens').value),
+    octaveFold: document.getElementById('chkOctaveFold').checked,
+    onFrame: function (frame) {
+      micLive.active = true;
+      micLive.gated = frame.gated;
+      micLive.rawF0 = frame.rawF0;
+      micLive.breathGain = frame.breathGain;
+      micLive.carrierHz = frame.carrierHz;
+      micLive.driftHz = frame.driftHz;
+
+      drawMicFFT(frame);
+      document.getElementById('micTelemetry').innerHTML =
+        '<strong>Raw F0:</strong> ' + (frame.rawF0 > 0 ? frame.rawF0.toFixed(1) + ' Hz' : '--') +
+        ' &rarr; <strong>Carrier:</strong> ' + (frame.carrierHz > 0 ? frame.carrierHz.toFixed(2) + ' Hz' : 'Hold') + '<br/>' +
+        '<strong>RMS:</strong> ' + frame.rms.toFixed(4) +
+        ' | <strong>Drift:</strong> ' + frame.driftHz.toFixed(2) + ' Hz' +
+        ' | <strong>Centroid:</strong> ' + frame.centroidHz + ' Hz';
+
+      gatherAndBroadcast(true);
+    }
+  });
+
+  document.getElementById('btnMic').addEventListener('click', function () {
+    var btn = this;
+    if (!micEngine.active) {
+      micEngine.start().then(function () {
+        loadedOverride = null;
+        micLive.active = true;
+        btn.textContent = 'Stop Live Mic FFT';
+        btn.className = 'activeMic';
+      }).catch(function (err) {
+        document.getElementById('micTelemetry').textContent = 'Mic error: ' + err.message;
+      });
+    } else {
+      micEngine.stop();
+      micLive.active = false;
+      micLive.rawF0 = 0;
+      micLive.carrierHz = 0;
+      btn.textContent = 'Start Live Mic FFT';
+      btn.className = '';
+      document.getElementById('micTelemetry').textContent = 'Mic: Stopped';
+      gatherAndBroadcast(false);
+    }
+  });
+
+  function syncMicConfig() {
+    var sens = parseFloat(document.getElementById('rngMicSens').value);
+    var gate = parseFloat(document.getElementById('rngMicGate').value);
+    var fold = document.getElementById('chkOctaveFold').checked;
+    document.getElementById('valMicSens').textContent = sens.toFixed(2);
+    document.getElementById('valMicGate').textContent = gate.toFixed(3);
+    micEngine.setConfig({ sensitivity: sens, noiseGate: gate, octaveFold: fold });
+  }
+  ['rngMicSens', 'rngMicGate', 'chkOctaveFold'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', syncMicConfig);
+    document.getElementById(id).addEventListener('change', syncMicConfig);
+  });
+
+  ['selW1','selW2','rngP1','rngP2','rngR','rngG','rngB','rngDamp','rngBound','rngBreath','rngEmGain','chkMicBreath','chkMicPitch','chkMidiW2'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () {
+      if (id === 'selW1' || id === 'selW2') loadedOverride = null;
+      gatherAndBroadcast(false);
+    });
+  });
+
+  document.getElementById('btnViewMode').addEventListener('click', function () {
+    setViewMode(viewMode < 0.5 ? 1.0 : 0.0);
+    gatherAndBroadcast(false);
+  });
+
+  document.getElementById('btnAudio').addEventListener('click', function () {
+    toggleAudio(gatherAndBroadcast(false));
+  });
+
+  document.getElementById('btnOpenStage').addEventListener('click', function () {
+    window.open('/chladni_emergent_stage.html', 'aroha_stage_screen2', 'width=1280,height=720');
+  });
+
+  document.getElementById('btnStepAroha').addEventListener('click', function () {
+    var pair = arohaPairs[arohaIdx];
+    selW1.value = pair[0];
+    selW2.value = pair[1];
+    loadedOverride = null;
+    midiEngine.releasePitchLock();
+    midiLive.locked = false;
+    midiLive.carrierHz = 0;
+    arohaIdx = (arohaIdx + 1) % arohaPairs.length;
+    var nextPair = arohaPairs[arohaIdx];
+    this.textContent = 'Step AROHA Pair (' + nextPair[0] + '+' + nextPair[1] + ')';
+    renderMidiTelemetry();
+    gatherAndBroadcast(false);
+  });
+
+  document.querySelectorAll('[data-preset]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var p = AE.MEDIUM_PRESETS[btn.getAttribute('data-preset')];
+      if (!p) return;
+      document.getElementById('rngDamp').value = p.damping;
+      document.getElementById('rngBound').value = p.boundaryMode;
+      document.getElementById('rngR').value = p.weights[0];
+      document.getElementById('rngG').value = p.weights[1];
+      document.getElementById('rngB').value = p.weights[2];
+      gatherAndBroadcast(false);
+    });
+  });
+
+  refreshLocks();
+  gatherAndBroadcast(false);
+})();
+</script>
+</body>
+</html>
