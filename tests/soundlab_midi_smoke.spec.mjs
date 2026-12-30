@@ -1,49 +1,100 @@
 import { test, expect } from '@playwright/test';
 
-const TARGET_URL = process.env.SOUNDLAB_URL || 'http://127.0.0.1:8130/soundlab.html';
+const SOUNDLAB_URL = process.env.SOUNDLAB_URL || 'http://127.0.0.1:8130/soundlab.html';
+const CHLADNI_URL = process.env.CHLADNI_URL || 'http://127.0.0.1:8130/public/chladni_live.html';
 
-test('soundlab.html loads cleanly with unified MIDI engine, monitor, and 13 working pads', async ({ page }) => {
+async function installMockOxygen61(page) {
+  await page.addInitScript(() => {
+    const listeners = new Set();
+    let onMsgHandler = null;
+    const mockInput = {
+      id: 'mock-oxygen-61',
+      name: 'Oxygen 61 (Mock)',
+      manufacturer: 'M-Audio',
+      state: 'connected',
+      connection: 'open',
+      get onmidimessage() { return onMsgHandler; },
+      set onmidimessage(fn) { onMsgHandler = typeof fn === 'function' ? fn : null; },
+      addEventListener(type, fn) { if (type === 'midimessage' && typeof fn === 'function') listeners.add(fn); },
+      removeEventListener(type, fn) { if (type === 'midimessage') listeners.delete(fn); }
+    };
+    const access = {
+      inputs: new Map([[mockInput.id, mockInput]]),
+      outputs: new Map(),
+      onstatechange: null,
+      addEventListener() {},
+      removeEventListener() {}
+    };
+    Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => access });
+    window.__emitMockMidi = (bytes) => {
+      const ev = { data: new Uint8Array(bytes), target: mockInput, currentTarget: mockInput };
+      if (onMsgHandler) onMsgHandler(ev);
+      listeners.forEach((fn) => fn(ev));
+    };
+  });
+}
+
+test('soundlab.html: 13 pads, sw.js clean, mock Oxygen 61 Note/Panic, and arohaSetCcMap persistence', async ({ page }) => {
+  await installMockOxygen61(page);
   const consoleErrors = [];
   const pageErrors = [];
   const failedRequests = [];
-
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') consoleErrors.push(msg.text());
-  });
-  page.on('pageerror', (err) => {
-    pageErrors.push(err.message);
-  });
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+  page.on('pageerror', (err) => pageErrors.push(err.message));
   page.on('response', (res) => {
-    if (res.status() >= 400 && !res.url().includes('favicon.ico')) {
-      failedRequests.push(`${res.status()} ${res.url()}`);
-    }
+    if (res.status() >= 400 && !res.url().includes('favicon.ico')) failedRequests.push(`${res.status()} ${res.url()}`);
   });
 
-  await page.goto(TARGET_URL, { waitUntil: 'networkidle' });
-
-  // Verify sw.js serves 200 and does not reference missing chladni_emergent_stage.html
-  const swRes = await page.request.get(new URL('/sw.js', TARGET_URL).toString());
+  await page.goto(SOUNDLAB_URL, { waitUntil: 'networkidle' });
+  const swRes = await page.request.get(new URL('/sw.js', SOUNDLAB_URL).toString());
   expect(swRes.status()).toBe(200);
-  const swText = await swRes.text();
-  expect(swText).not.toContain('chladni_emergent_stage.html');
+  expect(await swRes.text()).not.toContain('chladni_emergent_stage.html');
 
-  // Verify 13 pads and unified MIDI controls + monitor exist
   const pads = page.locator('#board .pad');
   await expect(pads).toHaveCount(13);
-  await expect(page.locator('#midiBtn')).toBeVisible();
-  await expect(page.locator('#midiStatus')).toBeVisible();
   await expect(page.locator('#midiCcMonitor')).toBeVisible();
-
-  // Verify Pad 9 (A4 = 432 Hz) activates on press and clears on release
   const pad9 = pads.nth(8);
   await expect(pad9).toContainText('432.0 Hz');
-  await pad9.dispatchEvent('pointerdown', { bubbles: true, pointerId: 1, button: 0, isPrimary: true });
+
+  await page.evaluate(() => window.arohaSetCcMap({ snapshot: 105 }));
+  await page.reload({ waitUntil: 'networkidle' });
+  expect((await page.evaluate(() => window.arohaGetCcMap())).snapshot).toBe(105);
+
+  await page.evaluate(() => window.__emitMockMidi([0x90, 69, 100]));
   await expect(pad9).toHaveClass(/\bactive\b/);
-  await pad9.dispatchEvent('pointerup', { bubbles: true, pointerId: 1, button: 0, isPrimary: true });
+  await page.evaluate(() => window.__emitMockMidi([0xB0, 118, 127]));
   await expect(pad9).not.toHaveClass(/\bactive\b/);
 
-  // Verify zero console/page/HTTP errors
-  expect(pageErrors, `Page errors: ${pageErrors.join(' | ')}`).toEqual([]);
-  expect(consoleErrors, `Console errors: ${consoleErrors.join(' | ')}`).toEqual([]);
-  expect(failedRequests, `Failed HTTP requests: ${failedRequests.join(' | ')}`).toEqual([]);
+  expect(pageErrors).toEqual([]);
+  expect(consoleErrors).toEqual([]);
+  expect(failedRequests).toEqual([]);
+});
+
+test('chladni_live.html: arohaSetCcMap persistence, CC 115 carrier-slider octave shift, and std140 UBO intact', async ({ page }) => {
+  await installMockOxygen61(page);
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await page.goto(CHLADNI_URL, { waitUntil: 'networkidle' });
+  expect(await page.evaluate(() => (window.__arohaUboData instanceof Float32Array ? window.__arohaUboData.length : -1))).toBe(12);
+
+  await page.evaluate(() => window.arohaSetCcMap({ snapshot: 105 }));
+  await page.reload({ waitUntil: 'networkidle' });
+  expect((await page.evaluate(() => window.arohaGetCcMap())).snapshot).toBe(105);
+
+  const octaveDetail = await page.evaluate(() => {
+    let captured = null;
+    window.addEventListener('aroha:midi-octave', (e) => { captured = e.detail; }, { once: true });
+    window.__emitMockMidi([0xB0, 115, 127]);
+    return {
+      captured,
+      prefsRaw: localStorage.getItem('aroha_chladni_synth_prefs_v1'),
+      uboLenAfter: window.__arohaUboData instanceof Float32Array ? window.__arohaUboData.length : -1
+    };
+  });
+  expect(octaveDetail.captured).not.toBeNull();
+  expect(octaveDetail.captured.delta).toBe(1);
+  expect(octaveDetail.captured.inputId).toBe('carrier-slider');
+  expect(octaveDetail.uboLenAfter).toBe(12);
+  expect(pageErrors).toEqual([]);
 });

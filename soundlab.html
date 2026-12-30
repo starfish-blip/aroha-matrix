@@ -568,7 +568,7 @@ footer a{color:var(--gold)}
   });
   document.getElementById("stopBtn").addEventListener("click", stopAll);
 
-  /* ---------- Web MIDI (auto-connect + native pad/CC binding + live monitor) ---------- */
+  /* ---------- Web MIDI (auto-connect + native pad/CC binding + live monitor + CC remap) ---------- */
   var midiStatus = document.getElementById("midiStatus");
   var midiAccess = null;
   var MIDI_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
@@ -576,23 +576,45 @@ footer a{color:var(--gold)}
   var midiPadHoldCount = new Array(13).fill(0);
   var midiPresetIdx = -1;
 
-  var CC_LABELS = {
-    1: "Mod Wheel",
-    7: "Master Volume (SoundLab + Chladni Slot 10)",
-    64: "Sustain Pedal",
-    72: "Chladni UBO Slot 9 (CC72)",
-    73: "Chladni UBO Slot 8 (CC73)",
-    74: "Filter / Turbulence (CC74)",
-    75: "Chladni UBO Slot 8 (CC75)",
-    91: "Chladni UBO Slot 9 (CC91)",
-    114: "Octave Down (Rewind)",
-    115: "Octave Up (Fast Forward)",
-    116: "Panic / Stop All (Chladni Slot 11)",
-    117: "Cycle Preset (Play)",
-    118: "Snapshot PNG (Record)",
-    120: "All Sound Off",
-    123: "All Notes Off"
+  var CC_STORAGE_KEY = "aroha_oxygen61_cc_overrides_v1";
+  var DEFAULT_CC = {"volume":7,"octaveDown":114,"octaveUp":115,"panic1":116,"presetNext":117,"panic2":118,"snapshot":119};
+  var CC = (function () {
+    try {
+      var saved = JSON.parse(localStorage.getItem(CC_STORAGE_KEY) || "{}");
+      return Object.assign({}, DEFAULT_CC, saved);
+    } catch (_) {
+      return Object.assign({}, DEFAULT_CC);
+    }
+  })();
+
+  window.arohaSetCcMap = function (overrides) {
+    CC = Object.assign({}, CC, overrides || {});
+    try { localStorage.setItem(CC_STORAGE_KEY, JSON.stringify(CC)); } catch (_) {}
+    console.log("[AROHA MIDI] Active CC map saved:", CC);
+    return CC;
   };
+  window.arohaGetCcMap = function () { return Object.assign({}, CC); };
+
+  function labelForCc(cc) {
+    if (cc === CC.volume) return "Master Volume (SoundLab + Chladni Slot 10)";
+    if (cc === CC.octaveDown) return "Octave Down";
+    if (cc === CC.octaveUp) return "Octave Up";
+    if (cc === CC.panic1 || cc === CC.panic2) return "PANIC / Stop All (Chladni Parity)";
+    if (cc === CC.presetNext) return "Cycle Preset";
+    if (cc === CC.snapshot) return "Snapshot PNG";
+    var fixed = {
+      1: "Mod Wheel",
+      64: "Sustain Pedal",
+      72: "Chladni UBO Slot 9 (CC72)",
+      73: "Chladni UBO Slot 8 (CC73)",
+      74: "Filter / Turbulence (CC74)",
+      75: "Chladni UBO Slot 8 (CC75)",
+      91: "Chladni UBO Slot 9 (CC91)",
+      120: "All Sound Off (Panic)",
+      123: "All Notes Off (Panic)"
+    };
+    return fixed[cc] || "Unmapped CC";
+  }
 
   var midiMonitorEl = document.getElementById("midiCcMonitor");
   if (!midiMonitorEl && midiStatus && midiStatus.parentNode) {
@@ -607,9 +629,7 @@ footer a{color:var(--gold)}
     midiStatus.parentNode.insertBefore(midiMonitorEl, midiStatus.nextSibling);
   }
 
-  function hexByte(n) {
-    return (n < 16 ? "0" : "") + n.toString(16).toUpperCase();
-  }
+  function hexByte(n) { return (n < 16 ? "0" : "") + n.toString(16).toUpperCase(); }
 
   function logMidiMonitor(d, summary) {
     var rawHex = [];
@@ -619,9 +639,7 @@ footer a{color:var(--gold)}
     if (midiMonitorEl) midiMonitorEl.textContent = "MIDI Monitor: " + line;
   }
 
-  function midiNoteName(note) {
-    return MIDI_NAMES[note % 12] + (Math.floor(note / 12) - 1);
-  }
+  function midiNoteName(note) { return MIDI_NAMES[note % 12] + (Math.floor(note / 12) - 1); }
   function midiNoteToPadIdx(note) {
     var baseCSharp = 61 + octaveShift * 12;
     if (note === baseCSharp + 12) return 12;
@@ -655,7 +673,7 @@ footer a{color:var(--gold)}
     var d = e.data;
     if (!d || d.length < 2) return;
     var status = d[0];
-    if (status >= 0xf8) return; // ignore MIDI clock / active sensing spam
+    if (status >= 0xf8) return;
     var cmd = status & 0xf0;
     var ch = (status & 0x0f) + 1;
     var note = d[1];
@@ -688,28 +706,27 @@ footer a{color:var(--gold)}
       }
       logMidiMonitor(d, "CH" + ch + " Note OFF " + note + " (" + midiNoteName(note) + ")");
     } else if (cmd === 0xb0) {
-      var label = CC_LABELS[note] || "Unmapped CC";
-      logMidiMonitor(d, "CH" + ch + " CC " + note + " = " + vel + " (" + label + ")");
-      if (note === 7) {
+      logMidiMonitor(d, "CH" + ch + " CC " + note + " = " + vel + " (" + labelForCc(note) + ")");
+      if (note === CC.volume) {
         volInput.value = String(Math.round((vel / 127) * 100));
         volInput.dispatchEvent(new Event("input"));
-      } else if (note === 114 && vel > 0) {
+      } else if (note === CC.octaveDown && vel > 0) {
         clearMidiPads();
         document.getElementById("octDown").click();
-      } else if (note === 115 && vel > 0) {
+      } else if (note === CC.octaveUp && vel > 0) {
         clearMidiPads();
         document.getElementById("octUp").click();
-      } else if ((note === 116 && vel > 0) || note === 120 || note === 123) {
+      } else if (((note === CC.panic1 || note === CC.panic2) && vel > 0) || note === 120 || note === 123) {
         clearMidiPads();
         stopAll();
-      } else if (note === 117 && vel > 0) {
+      } else if (note === CC.presetNext && vel > 0) {
         var pBtns = presetsWrap.querySelectorAll(".preset");
         if (pBtns.length) {
           midiPresetIdx = (midiPresetIdx + 1) % pBtns.length;
           pBtns[midiPresetIdx].click();
           ensureAudioUnlockedOnMidi();
         }
-      } else if (note === 118 && vel > 0) {
+      } else if (note === CC.snapshot && vel > 0) {
         var snap = document.getElementById("snapshotBtn");
         if (snap) snap.click();
       }
@@ -736,12 +753,12 @@ footer a{color:var(--gold)}
       input.onmidimessage = onMidiMessage;
       names.push(input.name || "Unnamed MIDI device");
     });
-    console.log("[AROHA MIDI] Native engine active | Inputs:", names);
+    console.log("[AROHA MIDI] Native engine active | Inputs:", names, "| CC:", CC);
     if (names.length) {
       midiStatus.innerHTML = '<span class="ok">Connected:</span> ' +
         names.map(function (n) {
           return n.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        }).join(", ") + ". Play a note — A4 = 432 Hz, pads + Chladni + CC monitor active.";
+        }).join(", ") + ". Play a note — A4 = 432 Hz, pads + Chladni + CC remap active.";
     } else {
       midiStatus.textContent = "MIDI access granted, but no MIDI device is connected right now. Plug in a keyboard and it should appear here — the tone board above works either way.";
     }
@@ -774,6 +791,8 @@ footer a{color:var(--gold)}
 
 </body>
 </html>
+
+
 
 
 

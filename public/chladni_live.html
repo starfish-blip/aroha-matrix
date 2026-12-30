@@ -4765,5 +4765,180 @@ function arohaUploadTelemetryUbo(gl, targetOrBuffer, arrArg, offsetBytes) {
   };
 })();
 </script>
+<script id="aroha-oxygen61-cc-parity">
+(() => {
+  if (window.__arohaOxygen61ParityLoaded) return;
+  window.__arohaOxygen61ParityLoaded = true;
+
+  const CC_STORAGE_KEY = 'aroha_oxygen61_cc_overrides_v1';
+  const SYNTH_PREFS_KEY = 'aroha_chladni_synth_prefs_v1';
+  const EXACT_CARRIER_ID = 'carrier-slider';
+  const EXACT_PREFS_KEY = 'carrierHz';
+  const DEFAULT_CC = {"volume":7,"octaveDown":114,"octaveUp":115,"panic1":116,"presetNext":117,"panic2":118,"snapshot":119};
+
+  let CC = (() => {
+    try { return Object.assign({}, DEFAULT_CC, JSON.parse(localStorage.getItem(CC_STORAGE_KEY) || '{}')); }
+    catch (_) { return Object.assign({}, DEFAULT_CC); }
+  })();
+
+  window.arohaSetCcMap = (overrides) => {
+    CC = Object.assign({}, CC, overrides || {});
+    try { localStorage.setItem(CC_STORAGE_KEY, JSON.stringify(CC)); } catch (_) {}
+    return CC;
+  };
+  window.arohaGetCcMap = () => Object.assign({}, CC);
+
+  let monitorEl = null;
+  let presetIdx = -1;
+  const attachedInputs = new WeakSet();
+
+  const ensureMonitor = () => {
+    if (monitorEl) return monitorEl;
+    monitorEl = document.getElementById('midiCcMonitor');
+    if (!monitorEl) {
+      monitorEl = document.createElement('div');
+      monitorEl.id = 'midiCcMonitor';
+      monitorEl.setAttribute('aria-live', 'polite');
+      monitorEl.style.cssText =
+        'display:none;position:fixed;left:12px;bottom:12px;z-index:9999;max-width:520px;' +
+        'padding:6px 10px;border-radius:8px;font-family:ui-monospace,Consolas,monospace;' +
+        'font-size:12px;line-height:1.4;color:#5eead4;background:rgba(9,11,16,0.84);' +
+        'border:1px solid rgba(94,234,212,0.35);pointer-events:none;';
+      document.body.appendChild(monitorEl);
+    }
+    return monitorEl;
+  };
+
+  const hex = (n) => (n < 16 ? '0' : '') + n.toString(16).toUpperCase();
+  const logMonitor = (d, summary) => {
+    const line = `[${Array.from(d, hex).join(' ')}] ${summary}`;
+    console.log('[AROHA CHLADNI MIDI]', line);
+    const el = ensureMonitor();
+    el.style.display = 'block';
+    el.textContent = 'Oxygen 61: ' + line;
+  };
+
+  const findCarrierInput = () => {
+    if (EXACT_CARRIER_ID) {
+      const exact = document.getElementById(EXACT_CARRIER_ID);
+      if (exact) return exact;
+    }
+    const selectors = [
+      '#carrier-hz', '#carrierHz', '#carrier-freq', '#carrierFreq',
+      '#carrier-slider', '#carrierSlider', '#carrier', '#base-freq', '#baseFreq',
+      'input[id*="carrier" i]', 'input[name*="carrier" i]'
+    ];
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (el) return el;
+    }
+    return Array.from(document.querySelectorAll('input[type="range"], input[type="number"]'))
+      .find((el) => /carrier|136\.1/i.test((el.id || '') + ' ' + (el.name || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.value || ''))) || null;
+  };
+
+  const persistCarrierHz = (hz) => {
+    if (!Number.isFinite(hz) || hz <= 0) return;
+    try {
+      const raw = localStorage.getItem(SYNTH_PREFS_KEY);
+      const prefs = raw ? JSON.parse(raw) : {};
+      if (prefs && typeof prefs === 'object') {
+        const existingKey = ['carrierHz', 'carrierFreq', 'carrier_hz', 'carrierFrequency', 'carrier']
+          .find((k) => Object.prototype.hasOwnProperty.call(prefs, k));
+        prefs[existingKey || EXACT_PREFS_KEY || 'carrierHz'] = hz;
+        localStorage.setItem(SYNTH_PREFS_KEY, JSON.stringify(prefs));
+      }
+    } catch (_) {}
+  };
+
+  const shiftCarrierOctave = (delta, rawBytes) => {
+    const factor = delta > 0 ? 2 : 0.5;
+    const input = findCarrierInput();
+    let prevHz = null;
+    let nextHz = null;
+    if (input) {
+      prevHz = parseFloat(input.value);
+      if (Number.isFinite(prevHz) && prevHz > 0) {
+        const lo = Number.isFinite(parseFloat(input.min)) ? parseFloat(input.min) : 34.025;
+        const hi = Number.isFinite(parseFloat(input.max)) ? parseFloat(input.max) : 1088.8;
+        nextHz = Math.max(lo, Math.min(hi, +(prevHz * factor).toFixed(2)));
+        input.value = String(nextHz);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        persistCarrierHz(nextHz);
+      }
+    }
+    const octBtn = document.getElementById(delta > 0 ? 'octUp' : 'octDown');
+    if (octBtn) octBtn.click();
+    window.dispatchEvent(new CustomEvent('aroha:midi-octave', {
+      detail: { delta, prevHz, nextHz, inputId: input ? input.id : null, persistedKey: SYNTH_PREFS_KEY }
+    }));
+    if (rawBytes && prevHz !== null && nextHz !== null) {
+      logMonitor(rawBytes, `Carrier Octave ${delta > 0 ? '+1' : '-1'}: ${prevHz} Hz -> ${nextHz} Hz`);
+    }
+  };
+
+  const handleParityMidi = (e) => {
+    const d = e.data;
+    if (!d || d.length < 2 || d[0] >= 0xf8) return;
+    const cmd = d[0] & 0xf0;
+    const ch = (d[0] & 0x0f) + 1;
+    const d1 = d[1];
+    const d2 = d.length > 2 ? d[2] : 0;
+
+    if (cmd === 0xb0) {
+      logMonitor(d, `CH${ch} CC ${d1} = ${d2}`);
+      if (d1 === CC.octaveDown && d2 > 0) shiftCarrierOctave(-1, d);
+      else if (d1 === CC.octaveUp && d2 > 0) shiftCarrierOctave(1, d);
+      else if (d1 === 120 || d1 === 123 || ((d1 === CC.panic1 || d1 === CC.panic2) && d1 !== 116 && d1 !== 118 && d2 > 0)) {
+        try { window.__arohaSetDroneMute?.(true); } catch (_) {}
+        const pBtn = document.getElementById('panic-btn');
+        if (pBtn) try { pBtn.click(); } catch (_) {}
+        window.dispatchEvent(new CustomEvent('aroha:midi-panic', { detail: { cc: d1 } }));
+      } else if (d1 === CC.presetNext && d2 > 0) {
+        const btns = document.querySelectorAll('.preset, [data-preset]');
+        if (btns.length) { presetIdx = (presetIdx + 1) % btns.length; btns[presetIdx].click(); }
+        window.dispatchEvent(new CustomEvent('aroha:midi-preset', { detail: { index: presetIdx } }));
+      } else if (d1 === CC.snapshot && d2 > 0) {
+        const snap = document.getElementById('snapshotBtn');
+        if (snap) snap.click();
+        else {
+          const canvas = document.querySelector('canvas');
+          if (canvas) try {
+            const a = document.createElement('a');
+            a.download = 'aroha_chladni_' + Date.now() + '.png';
+            a.href = canvas.toDataURL('image/png');
+            a.click();
+          } catch (_) {}
+        }
+      }
+    } else if (cmd === 0x90 && d2 > 0) {
+      logMonitor(d, `CH${ch} Note ON ${d1} vel=${d2}`);
+    } else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
+      logMonitor(d, `CH${ch} Note OFF ${d1}`);
+    }
+  };
+
+  const attachAll = (access) => {
+    access.inputs.forEach((inp) => {
+      if (!attachedInputs.has(inp)) {
+        inp.addEventListener('midimessage', handleParityMidi);
+        attachedInputs.add(inp);
+      }
+    });
+  };
+
+  const init = () => {
+    if (!navigator.requestMIDIAccess) return;
+    navigator.requestMIDIAccess({ sysex: false }).then((access) => {
+      attachAll(access);
+      access.addEventListener('statechange', () => attachAll(access));
+    }).catch(() => {});
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
 </body>
 </html>
+
