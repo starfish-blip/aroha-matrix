@@ -4,6 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>StarMaps13 &mdash; AROHA Matrix &amp; The Journey</title>
+  <meta name="description" content="Ground first. Map later. A free, no-account grounding toolkit and daily check-in, plus an opt-in guided journey that starts from what you choose to share.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://starmaps13.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="StarMaps13">
+  <meta property="og:title" content="StarMaps13 &mdash; Ground first. Map later.">
+  <meta property="og:description" content="Free grounding toolkit, daily check-in and tonight's moon. No account, on-device. Door 2: a guided journey from what you choose to share.">
+  <meta property="og:url" content="https://starmaps13.com/">
+  <meta property="og:image" content="https://starmaps13.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="StarMaps13 &mdash; Ground first. Map later. Gold cymatic pattern and 13-node ring on a dark aurora sky.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="StarMaps13 &mdash; Ground first. Map later.">
+  <meta name="twitter:description" content="Free grounding toolkit, daily check-in and tonight's moon. No account, on-device.">
+  <meta name="twitter:image" content="https://starmaps13.com/og.png">
+  <meta name="theme-color" content="#05070e">
+  <link rel="stylesheet" href="/site.css">
   <style>
     :root {
       --bg: #07090f;
@@ -125,29 +143,70 @@
     }
     footer p { margin: 0 0 8px; }
     footer strong { color: var(--text); }
+
+    /* --- New hero start --- */
+    html,body{overflow-x:hidden}
+    .hero{position:relative;text-align:center;margin:0 calc(50% - 50vw) 44px;padding:64px 20px 52px;overflow:hidden;background:linear-gradient(180deg,#05070e 0%,#0a1020 55%,rgba(7,9,15,0) 100%)}
+    #aurora{position:absolute;inset:0;width:100%;height:100%;opacity:.85;pointer-events:none}
+    .hero-inner{position:relative;z-index:1;max-width:760px;margin:0 auto}
+    #ring{width:min(220px,58vw);height:auto;display:block;margin:0 auto 10px}
+    .ring-spin{transform-origin:110px 110px;animation:spin 90s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.ring-spin{animation:none}}
+    .hero h1{font-size:clamp(34px,7vw,58px)}
+    .subline{font-size:clamp(18px,3.4vw,24px);color:var(--gold);font-weight:600;margin:0 0 14px;letter-spacing:.02em}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 6px}
+    .chip{border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--text);background:rgba(16,21,34,.72)}
+    .chip b{color:var(--gold)}
+    .hero-cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:22px 0 18px}
+    .hero-cta .btn{padding:13px 22px;font-size:15px}
+    .trust{font-size:13px;color:var(--muted);letter-spacing:.04em}
+    .trust span{white-space:nowrap}
   </style>
-  <!-- aroha-goatcounter -->
-<script>
-(function () {
-  var h = location.hostname;
-  if ((h === 'starmaps13.com' || h === 'www.starmaps13.com') && !navigator.webdriver) {
-    var s = document.createElement('script');
-    s.async = true;
-    s.setAttribute('data-goatcounter', 'https://starmaps13.goatcounter.com/count');
-    s.src = 'https://gc.zgo.at/count.js';
-    document.head.appendChild(s);
-  }
-})();
-</script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#05070e">
 </head>
 <body>
+<!-- StarMaps13 shared nav (glue) -->
+<style>
+.sm-nav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:10px 14px;background:rgba(5,7,14,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(214,182,106,.28);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.sm-nav a{color:#a6b0c8;text-decoration:none;font-size:14px;font-weight:600;padding:6px 8px;border-radius:8px;white-space:nowrap}
+.sm-nav a:hover{color:#eef2ff}
+.sm-nav a.sm-current{color:#05070e;background:#d6b66a}
+.sm-nav .sm-brand{color:#d6b66a;letter-spacing:.14em;text-transform:uppercase;font-size:12px;margin-right:6px}
+@media(max-width:560px){.sm-nav{gap:2px 8px;padding:8px}.sm-nav a{font-size:13px;padding:5px 6px}}
+</style>
+<nav class="sm-nav" aria-label="StarMaps13">
+<a class="sm-brand" href="/">StarMaps13</a>
+<a href="/">Home</a><a href="/toolkit.html">Toolkit</a><a href="/daily13.html">Daily 13</a><a href="/tonight13.html">Tonight's 13</a><a href="/soundlab.html">Sound Lab</a><a href="/checkin.html">Check-in</a><a href="/journey.html">Journey</a>
+<a href="/starmap.html">Star Map</a><a href="/maramataka.html">Maramataka</a><a href="/mineral.html">Mineral</a><a href="/handshake.html">Handshake</a>  <a href="/phonetic_emergent_wheels.html" data-aroha-nav="emergent-wheels">Emergent Wheels</a>
+</nav>
+<script>(function(){var p=location.pathname;if(p===''||p==='/index.html')p='/';document.querySelectorAll('.sm-nav a').forEach(function(a){if(a.getAttribute('href')===p){a.classList.add('sm-current');a.setAttribute('aria-current','page');}});})();</script>
+
   <main class="wrap">
-    <header>
-      <div class="kicker">AROHA &times; STARMAPS13.COM</div>
-      <h1>Your body already knows where you are.</h1>
-      <p class="lead">
-        Most apps pull you away from it. AROHA does the opposite: a 30-second grounding check-in built around your biological baseline (36.6&deg;C), not your engagement metrics.
-      </p>
+    <header class="hero">
+      <canvas id="aurora" aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <svg id="ring" viewBox="0 0 220 220" role="img" aria-label="Thirteen-node gold ring">
+          <g class="ring-spin"><circle cx="110" cy="110" r="88" fill="none" stroke="rgba(214,182,106,.35)"/><circle cx="110.0" cy="22.0" r="5" fill="#d6b66a"/><line x1="110.0" y1="22.0" x2="150.9" y2="32.1" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="150.9" cy="32.1" r="5" fill="#d6b66a"/><line x1="150.9" y1="32.1" x2="182.4" y2="60.0" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="182.4" cy="60.0" r="5" fill="#d6b66a"/><line x1="182.4" y1="60.0" x2="197.4" y2="99.4" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="197.4" cy="99.4" r="5" fill="#d6b66a"/><line x1="197.4" y1="99.4" x2="192.3" y2="141.2" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="192.3" cy="141.2" r="5" fill="#d6b66a"/><line x1="192.3" y1="141.2" x2="168.4" y2="175.9" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="168.4" cy="175.9" r="5" fill="#d6b66a"/><line x1="168.4" y1="175.9" x2="131.1" y2="195.4" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="131.1" cy="195.4" r="5" fill="#d6b66a"/><line x1="131.1" y1="195.4" x2="88.9" y2="195.4" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="88.9" cy="195.4" r="5" fill="#d6b66a"/><line x1="88.9" y1="195.4" x2="51.6" y2="175.9" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="51.6" cy="175.9" r="5" fill="#d6b66a"/><line x1="51.6" y1="175.9" x2="27.7" y2="141.2" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="27.7" cy="141.2" r="5" fill="#d6b66a"/><line x1="27.7" y1="141.2" x2="22.6" y2="99.4" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="22.6" cy="99.4" r="5" fill="#d6b66a"/><line x1="22.6" y1="99.4" x2="37.6" y2="60.0" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="37.6" cy="60.0" r="5" fill="#d6b66a"/><line x1="37.6" y1="60.0" x2="69.1" y2="32.1" stroke="rgba(94,234,212,.45)" stroke-width="1"/><circle cx="69.1" cy="32.1" r="5" fill="#d6b66a"/><line x1="69.1" y1="32.1" x2="110.0" y2="22.0" stroke="rgba(94,234,212,.45)" stroke-width="1"/></g>
+          <circle cx="110" cy="110" r="7" fill="#5eead4"/>
+        </svg>
+        <div class="kicker">AROHA &times; STARMAPS13</div>
+        <h1>Your body already knows where you are.</h1>
+        <p class="subline">Ground first. Map later.</p>
+        <p class="lead">
+          Most apps pull you away from it. AROHA does the opposite: a 30-second grounding check-in built around your biological baseline (36.6&deg;C), not your engagement metrics.
+        </p>
+        <div class="chips">
+          <span class="chip">Baseline <b>36.6&deg;C</b></span>
+          <span class="chip" id="moonChip">Tonight's moon &mdash; computing&hellip;</span>
+        </div>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="/checkin.html">Start 30-second check-in</a>
+          <a class="btn btn-ghost" href="/toolkit.html">Open Free Toolkit</a>
+        </div>
+        <p class="trust"><span>Free genuinely free</span> &middot; <span>No account</span> &middot; <span>On-device</span> &middot; <span>Private data never sold</span></p>
+      </div>
     </header>
 
     <section class="doors" aria-label="Choose your entry point">
@@ -163,7 +222,7 @@
         </div>
         <div class="actions">
           <a class="btn btn-primary" href="/checkin.html">Start 30-second check-in</a>
-      <a class="btn" href="/phonetic_emergent_wheels.html">Emergent Wheels</a>
+          <a class="btn btn-ghost" href="/toolkit.html">Open Free Toolkit</a>
           <a class="btn btn-ghost" href="/workstation.html">Open Matrix Workstation</a>
         </div>
       </article>
@@ -185,6 +244,7 @@
         </div>
         <div class="actions">
           <a class="btn btn-journey" href="/onboarding.html">Open the journey</a>
+          <a class="btn btn-ghost" href="/journey.html">Start with a hand-made chapter</a>
         </div>
       </article>
     </section>
@@ -193,7 +253,7 @@
       <h2 id="privacy-heading">Privacy and Trust</h2>
       <p><strong>StarMaps13 has two layers with different promises.</strong></p>
       <p>
-        <strong>The Matrix (free, no account):</strong> runs in your browser. Check-ins are stored on your device only. No account, no analytics beyond cookie-free page counts, nothing sent to a server.
+        <strong>The Matrix (free, no account):</strong> runs in your browser. Check-ins are stored on your device only. No account, no analytics, nothing sent to a server.
       </p>
       <p>
         <strong>The Journey (account):</strong> we store your Signature, progress and settings so you can pick up on any device. You choose which sources to connect, we show exactly what each card was built from, and you can edit, disconnect, download or delete at any time.
@@ -204,7 +264,7 @@
         <li>We keep the latest data snapshot and your current Signature, not a running history.</li>
         <li>Tokens are encrypted at rest.</li>
         <li>We never sell your data and never use it for advertising.</li>
-        <li>Service providers: to run the product, limited data is processed by Supabase (database and auth), Stripe (payments), Resend (email), Vercel (hosting) and Anthropic (to write your Signature and chapters). Each acts only as a processor for us.</li>
+        <li>Service providers: GitHub Pages (hosting). The Journey currently runs by email — no account system yet; this list will be updated before that changes.</li>
         <li>Anthropic receives a summarised signal object (genres, patterns, titles), not your tokens, name or email.</li>
         <!-- REMINDER: Confirm Anthropic's current API data-retention and training terms for your account before publishing "no data is used to train any AI model." -->
       </ul>
@@ -213,19 +273,43 @@
     <footer>
       <p><strong>Built on presence, not prediction.</strong> On the journey, it asks before it remembers anything.</p>
       <p>We start from what you choose to share. You can change it anytime.</p>
+      <p><a href="/about.html">About &amp; contact</a> &middot; <a href="/terms.html">Terms &amp; cancellation</a> &middot; <a href="/journey.html">Journey</a> &middot; <a href="/toolkit.html">Free toolkit</a></p>
     </footer>
   </main>
-  <!-- aroha-buttondown -->
-  <section id="aroha-newsletter" style="max-width:420px;margin:2rem auto;padding:1rem;border:1px solid rgba(255,255,255,0.18);border-radius:10px;text-align:center;font-family:system-ui,sans-serif;">
-    <form action="https://buttondown.com/api/emails/embed-subscribe/starmaps13" method="post" target="popupwindow" onsubmit="window.open('https://buttondown.com/starmaps13', 'popupwindow')">
-      <label for="bd-email" style="display:block;margin-bottom:0.5rem;font-weight:600;">Daily Maramataka &amp; Star Maps 13 Updates</label>
-      <input type="email" name="email" id="bd-email" placeholder="you@example.com" required style="padding:0.5rem 0.75rem;border-radius:6px;border:1px solid #555;width:65%;margin-right:0.25rem;" />
-      <input type="submit" value="Subscribe" style="padding:0.5rem 0.9rem;border-radius:6px;border:none;background:#e0b84c;color:#111;font-weight:600;cursor:pointer;" />
-    </form>
-  </section>
-  <!-- aroha-stripe -->
-  <section id="aroha-support" style="max-width:420px;margin:1.25rem auto 2rem;text-align:center;font-family:system-ui,sans-serif;">
-    <a href="https://buy.stripe.com/YOUR_PAYMENT_LINK" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:0.65rem 1.25rem;border-radius:8px;background:#635bff;color:#fff;text-decoration:none;font-weight:600;">Support Star Maps 13</a>
-  </section>
+
+  <script>
+  (function(){
+    // Tonight's moon: synodic approximation, computed on-device.
+    var synodic=29.53058867, knownNew=Date.UTC(2000,0,6,18,14);
+    var age=((Date.now()-knownNew)/86400000)%synodic; if(age<0)age+=synodic;
+    var illum=Math.round((1-Math.cos(2*Math.PI*age/synodic))/2*100);
+    var names=["New moon","Waxing crescent","First quarter","Waxing gibbous","Full moon","Waning gibbous","Last quarter","Waning crescent"];
+    var name=names[Math.floor(((age/synodic)*8+0.5))%8];
+    var mara=illum>92?"Rakaunui (near full)":illum<8?"Whiro (near new)":(age<synodic/2?"waxing":"waning");
+    document.getElementById("moonChip").innerHTML="Tonight: <b>"+name+" \u00b7 "+illum+"% lit</b> \u00b7 Maramataka: "+mara+" (symbolic, approximate)";
+    // Aurora thin-film sky.
+    var c=document.getElementById("aurora"),x=c.getContext("2d");
+    var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function size(){c.width=c.offsetWidth;c.height=c.offsetHeight;}
+    size();window.addEventListener("resize",function(){size();if(reduced)draw(0);});
+    function draw(t){
+      x.clearRect(0,0,c.width,c.height);
+      for(var i=0;i<5;i++){
+        var g=x.createLinearGradient(0,0,c.width,c.height);
+        g.addColorStop(0,"rgba(94,234,212,0)");
+        g.addColorStop(.5,i%2?"rgba(214,182,106,.13)":"rgba(94,234,212,.16)");
+        g.addColorStop(1,"rgba(167,139,250,0)");
+        x.fillStyle=g;x.beginPath();
+        for(var px=0;px<=c.width;px+=16){
+          var py=c.height*(.18+.13*i)+Math.sin(px/180+t/2400+i*1.4)*36;
+          px===0?x.moveTo(px,py):x.lineTo(px,py);
+        }
+        x.lineTo(c.width,c.height);x.lineTo(0,c.height);x.closePath();x.fill();
+      }
+    }
+    if(reduced){draw(0);}else{(function loop(t){draw(t||0);requestAnimationFrame(loop);})();}
+  })();
+  </script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
 </body>
 </html>
