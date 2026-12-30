@@ -95,7 +95,8 @@ button,.btn{display:inline-block;border:0;cursor:pointer;text-decoration:none;fo
 <div id="reviewBody"></div>
 <p class="small">Nothing has been saved yet. Confirm to store it on this device only.</p>
 <div class="row sm-btn-row"><button class="sm-btn sm-btn--primary" id="confirmBtn" type="button">Confirm and save</button>
-<button id="backBtn" type="button" class="ghost sm-btn sm-btn--ghost">Go back and edit</button></div>
+<button id="backBtn" type="button" class="ghost sm-btn sm-btn--ghost">Go back and edit</button>
+<button id="rejectBtn" type="button" class="ghost sm-btn sm-btn--ghost">Reject — don't save</button></div>
 </section>
 
 <section class="card sm-card"><span class="tag working">Working · On-device history</span>
@@ -225,10 +226,18 @@ $('reviewBtn').addEventListener('click',function(){
   $('reviewCard').scrollIntoView({behavior:'smooth'});
 });
 $('backBtn').addEventListener('click',function(){
+  pending=null;
   $('reviewCard').hidden=true;$('formCard').hidden=false;
+  $('formStatus').textContent='Not saved yet — edit, then review again to confirm.';
+});
+$('rejectBtn').addEventListener('click',function(){
+  pending=null;
+  $('reviewCard').hidden=true;$('formCard').hidden=false;
+  $('formStatus').textContent='Rejected. Nothing was saved.';
 });
 $('confirmBtn').addEventListener('click',function(){
   if(!pending)return;
+  pending.savedAt=new Date().toISOString();
   var list=load();list.push(pending);save(list);pending=null;
   $('reviewCard').hidden=true;$('formCard').hidden=false;
   $('intention').value='';$('reflection').value='';
