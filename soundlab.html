@@ -625,46 +625,90 @@ footer a{color:var(--gold)}
 
 <script id="aroha-oxygen61-patch">
 (() => {
-  const findPads = () => [...document.querySelectorAll('button, [role="button"]')]
-    .filter(el => /\b[A-G][#b\u266f\u266d]?\d\b/.test(el.innerText || ''));
+  let trackedCtx = null;
+  const origOscStart = OscillatorNode.prototype.start;
+  OscillatorNode.prototype.start = function (...args) {
+    trackedCtx = this.context;
+    if (trackedCtx && trackedCtx.state === 'suspended') {
+      trackedCtx.resume().catch(() => {});
+      const st = document.getElementById('nowStatus');
+      if (st && trackedCtx.state === 'suspended') {
+        st.textContent = 'MIDI active — click anywhere on the page once to unlock audio.';
+      }
+    }
+    return origOscStart.apply(this, args);
+  };
+
+  const unlockAudio = () => {
+    if (trackedCtx && trackedCtx.state === 'suspended') {
+      trackedCtx.resume().catch(() => {});
+    }
+  };
+  window.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('keydown', unlockAudio, { passive: true });
+
+  const getPads = () => {
+    const boardPads = [...document.querySelectorAll('#board .pad')];
+    return boardPads.length ? boardPads : [...document.querySelectorAll('.pad')];
+  };
+
   const bindMIDI = async () => {
     if (!navigator.requestMIDIAccess) return;
     try {
       const midi = await navigator.requestMIDIAccess();
       const active = new Map();
-      const baseNote = 60;
+      const baseNote = 60; // Middle C -> Pad 1
+
       const attach = () => {
-        const pads = findPads();
+        const pads = getPads();
         const inputs = [...midi.inputs.values()];
-        console.log('[AROHA MIDI] Pads found:', pads.length, '| Inputs:', inputs.map(i => i.name + ' (' + i.state + ')'));
+        console.log('[AROHA MIDI] #board .pad count:', pads.length, '| Inputs:', inputs.map(i => i.name + ' (' + i.state + ')'));
         inputs.forEach(inp => {
           inp.onmidimessage = (e) => {
             const d = e.data;
+            if (!d || d.length < 2) return;
             const cmd = d[0] & 0xf0;
             const note = d[1];
-            const vel = d[2] || 0;
-            if (!pads.length) return;
-            const idx = ((note - baseNote) % pads.length + pads.length) % pads.length;
-            const pad = pads[idx];
+            const vel = d.length > 2 ? d[2] : 0;
+            const currentPads = getPads();
+            if (!currentPads.length) return;
+
+            const idx = ((note - baseNote) % currentPads.length + currentPads.length) % currentPads.length;
+            const pad = currentPads[idx];
+            const ptrId = 100 + note;
+
             if (cmd === 0x90 && vel > 0) {
-              pad.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-              pad.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-              active.set(note, pad);
+              if (active.has(note)) return;
+              pad.dispatchEvent(new PointerEvent('pointerdown', {
+                bubbles: true, cancelable: true, button: 0, buttons: 1,
+                pointerId: ptrId, pointerType: 'mouse', isPrimary: true
+              }));
+              pad.dispatchEvent(new MouseEvent('mousedown', {
+                bubbles: true, cancelable: true, button: 0, buttons: 1
+              }));
+              active.set(note, { pad, ptrId });
             } else if (cmd === 0x80 || (cmd === 0x90 && vel === 0)) {
-              const p = active.get(note) || pad;
-              p.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
-              p.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+              const entry = active.get(note) || { pad, ptrId };
+              entry.pad.dispatchEvent(new PointerEvent('pointerup', {
+                bubbles: true, cancelable: true, button: 0, buttons: 0,
+                pointerId: entry.ptrId, pointerType: 'mouse', isPrimary: true
+              }));
+              entry.pad.dispatchEvent(new MouseEvent('mouseup', {
+                bubbles: true, cancelable: true, button: 0, buttons: 0
+              }));
               active.delete(note);
             }
           };
         });
       };
+
       attach();
       midi.onstatechange = attach;
     } catch (err) {
       console.error('[AROHA MIDI] Access failed:', err);
     }
   };
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', bindMIDI);
   } else {
@@ -674,3 +718,4 @@ footer a{color:var(--gold)}
 </script>
 </body>
 </html>
+
