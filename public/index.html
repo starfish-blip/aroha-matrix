@@ -127,7 +127,18 @@
     footer strong { color: var(--text); }
   </style>
   <!-- aroha-goatcounter -->
-  <script data-goatcounter="https://starmaps13.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var h = location.hostname;
+  if ((h === 'starmaps13.com' || h === 'www.starmaps13.com') && !navigator.webdriver) {
+    var s = document.createElement('script');
+    s.async = true;
+    s.setAttribute('data-goatcounter', 'https://starmaps13.goatcounter.com/count');
+    s.src = 'https://gc.zgo.at/count.js';
+    document.head.appendChild(s);
+  }
+})();
+</script>
 </head>
 <body>
   <main class="wrap">
