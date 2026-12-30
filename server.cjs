@@ -1,62 +1,73 @@
 const express = require('express');
-const { createProxyMiddleware } = require('http-proxy-middleware');
 const http = require('http');
 const path = require('path');
 
+const isVercel = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
 const app = express();
 
-// AROHA v35 Priorities 4-8 Live Runtime Routes
-const { registerLivingStateRoutes } = require('./dist/v35-cjs/living_state/LivingStateRuntime.js');
-const { registerArohaV35UnifiedRoutes } = require('./dist/v35-cjs/v35/ArohaV35RuntimeRouter.js');
-app.use('/api/living-state', require('express').json());
-app.use('/api/v35', require('express').json());
-registerLivingStateRoutes(app);
-registerArohaV35UnifiedRoutes(app);
-
-
-
+// AROHA v35 Priorities 4-8 Live Runtime Routes (local PM2 / bundled dist only)
+if (!isVercel) {
+  try {
+    const { registerLivingStateRoutes } = require('./dist/v35-cjs/living_state/LivingStateRuntime.js');
+    const { registerArohaV35UnifiedRoutes } = require('./dist/v35-cjs/v35/ArohaV35RuntimeRouter.js');
+    app.use('/api/living-state', express.json());
+    app.use('/api/v35', express.json());
+    registerLivingStateRoutes(app);
+    registerArohaV35UnifiedRoutes(app);
+  } catch (err) {
+    console.warn('[AROHA] Optional v35-cjs runtime routes skipped:', err && err.message ? err.message : err);
+  }
+}
 
 const server = http.createServer(app);
 const HOST = process.env.HOST || '0.0.0.0';
 const PORT = process.env.PORT || 3013;
 const FASTAPI_URL = process.env.FASTAPI_URL || 'http://127.0.0.1:8000';
 
-// 1. Proxy /api/* requests without stripping the /api prefix (HPM v3 pathFilter)
-app.use(createProxyMiddleware({
-    target: FASTAPI_URL,
-    changeOrigin: true,
-    secure: false,
-    pathFilter: '/api',
-    on: {
+// Local FastAPI HTTP + WebSocket proxies (skipped on Vercel serverless)
+if (!isVercel) {
+  let createProxyMiddleware = null;
+  try {
+    ({ createProxyMiddleware } = require('http-proxy-middleware'));
+  } catch (err) {
+    console.warn('[AROHA] http-proxy-middleware skipped:', err && err.message ? err.message : err);
+  }
+
+  if (typeof createProxyMiddleware === 'function') {
+    app.use(createProxyMiddleware({
+      target: FASTAPI_URL,
+      changeOrigin: true,
+      secure: false,
+      pathFilter: '/api',
+      on: {
         error(err, req, res) {
-            console.error('[Proxy Error /api]', err && err.message ? err.message : err);
-            if (res && !res.headersSent) {
-                res.status(502).json({ error: 'proxy_error', detail: err && err.message ? err.message : 'Bad Gateway' });
-            }
+          console.error('[Proxy Error /api]', err && err.message ? err.message : err);
+          if (res && !res.headersSent) {
+            res.status(502).json({ error: 'proxy_error', detail: err && err.message ? err.message : 'Bad Gateway' });
+          }
         }
-    }
-}));
+      }
+    }));
 
-// 2. Configure WebSocket proxy middleware for real-time telemetry
-const wsProxy = createProxyMiddleware({
-    target: FASTAPI_URL,
-    changeOrigin: true,
-    ws: true,
-    secure: false
-});
+    const wsProxy = createProxyMiddleware({
+      target: FASTAPI_URL,
+      changeOrigin: true,
+      ws: true,
+      secure: false
+    });
 
-app.use('/ws', wsProxy);
+    app.use('/ws', wsProxy);
 
-// 3. Handle WebSocket upgrade events explicitly on the HTTP server for /ws paths
-server.on('upgrade', (req, socket, head) => {
-    const reqPath = (req.url || '').split('?')[0];
-    if (reqPath.startsWith('/ws')) {
+    server.on('upgrade', (req, socket, head) => {
+      const reqPath = (req.url || '').split('?')[0];
+      if (reqPath.startsWith('/ws')) {
         wsProxy.upgrade(req, socket, head);
-    } else {
+      } else {
         socket.destroy();
-    }
-});
-
+      }
+    });
+  }
+}
 // 4. Serve static frontend assets
 app.get('/favicon.ico', (req, res) => res.status(204).end());
 app.get('/_vercel/insights/script.js', (_req, res) => {
@@ -78,13 +89,15 @@ app.use((req, res, next) => {
   }
   next();
 });
-// AROHA_VERCEL_ROOT_GUARD: serve public/index.html or public/chladni_live.html cleanly on Vercel serverless
-app.get('/', (req, res, next) => {
-  if (process.env.VERCEL || process.env.VERCEL_ENV) {
+// AROHA_VERCEL_ROOT_GUARD: serve index.html cleanly on Vercel serverless (both / and rewritten /index.html)
+app.get(['/', '/index.html'], (req, res, next) => {
+  if (isVercel) {
     const fsMod = require('fs');
-    const pathMod = require('path');
-    for (const candidate of ['index.html', 'chladni_live.html']) {
-      const full = pathMod.join(__dirname, 'public', candidate);
+    for (const full of [
+      path.join(__dirname, 'public', 'index.html'),
+      path.join(__dirname, 'index.html'),
+      path.join(__dirname, 'public', 'chladni_live.html')
+    ]) {
       if (fsMod.existsSync(full)) {
         return res.status(200).type('text/html; charset=utf-8').sendFile(full);
       }
@@ -251,6 +264,10 @@ app.get('/health', (req, res) => {
   });
 })(server);
 
-server.listen(PORT, HOST, () => {
+if (!isVercel) {
+  server.listen(PORT, HOST, () => {
     console.log(`[Express] Gateway running on http://${HOST}:${PORT} -> Proxying API & WebSockets to ${FASTAPI_URL}`);
-});
+  });
+}
+
+module.exports = app;
