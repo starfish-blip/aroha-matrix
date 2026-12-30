@@ -1,74 +1,9 @@
 {
-    "$schema":  "https://openapi.vercel.sh/vercel.json",
-    "rewrites":  [
-                     {
-                         "source":  "/",
-                         "destination":  "/index.html"
-                     },
-                     {
-                         "source":  "/workstation",
-                         "destination":  "/workstation.html"
-                     },
-                     {
-                         "source":  "/workstation.html",
-                         "destination":  "/workstation.html"
-                     },
-                     {
-                         "source":  "/onboarding",
-                         "destination":  "/onboarding.html"
-                     },
-                     {
-                         "source":  "/onboarding.html",
-                         "destination":  "/onboarding.html"
-                     },
-                     {
-                         "source":  "/journey",
-                         "destination":  "/onboarding.html"
-                     },
-                     {
-                         "source":  "/checkin",
-                         "destination":  "/checkin.html"
-                     },
-                     {
-                         "source":  "/checkin.html",
-                         "destination":  "/checkin.html"
-                     },
-                     {
-                         "source":  "/tab1-checkin",
-                         "destination":  "/tab1-checkin.html"
-                     },
-                     {
-                         "source":  "/tab1-checkin.html",
-                         "destination":  "/tab1-checkin.html"
-                     },
-                     {
-                         "source":  "/harmonic_genesis_engine",
-                         "destination":  "/public/harmonic_genesis_engine.html"
-                     },
-                     {
-                         "source":  "/harmonic_genesis_engine.html",
-                         "destination":  "/public/harmonic_genesis_engine.html"
-                     },
-                     {
-                         "source":  "/toolkit",
-                         "destination":  "/public/toolkit.html"
-                     },
-                     {
-                         "source":  "/toolkit.html",
-                         "destination":  "/public/toolkit.html"
-                     },
-                     {
-                         "source":  "/chladni_live",
-                         "destination":  "/public/chladni_live.html"
-                     },
-                     {
-                         "source":  "/chladni_live.html",
-                         "destination":  "/public/chladni_live.html"
-                     }
-                 ],
-    "functions":  {
-                      "server.cjs":  {
-                                         "includeFiles":  "public/**"
-                                     }
-                  }
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/js/(.*)", "destination": "/public/js/$1" },
+    { "source": "/sw.js", "destination": "/public/sw.js" },
+    { "source": "/(.*\\.html)", "destination": "/public/$1" },
+    { "source": "/", "destination": "/public/index.html" }
+  ]
 }
