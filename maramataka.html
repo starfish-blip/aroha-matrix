@@ -14,6 +14,10 @@
 <link rel="stylesheet" href="/site.css">
 <style>
 :root{--bg:#05070e;--gold:#d6b66a;--teal:#5eead4;--text:#eef2ff;--muted:#a6b0c8;--border:rgba(214,182,106,.28);--card:rgba(16,21,34,.82)}
+.sm-nav{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;padding:10px 14px;background:rgba(5,7,14,.92);border-bottom:1px solid var(--border)}
+.sm-nav a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:600;padding:6px 8px;border-radius:8px;white-space:nowrap}
+.sm-nav a.sm-current{color:#05070e;background:var(--gold)}
+.sm-nav .sm-brand{color:var(--gold);letter-spacing:.14em;text-transform:uppercase;font-size:12px}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(900px 520px at 20% 0%,rgba(214,182,106,.15),transparent 60%),radial-gradient(800px 520px at 85% 90%,rgba(94,234,212,.12),transparent 60%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
 .wrap{max-width:900px;margin:0 auto;padding:20px 16px 56px}header{text-align:center}
 .kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
@@ -129,7 +133,7 @@ var start=new Date(now.getFullYear(),now.getMonth(),now.getDate()-nightIdx);
 var grid=document.getElementById("grid"), preview=document.getElementById("preview");
 NAMES.forEach(function(name,i){
  var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
- var mm=moonAt(new Date(d.getFullYear(),d.getMonth(),d.getDate(),21));
+ var mm=(i===nightIdx)?m:moonAt(new Date(d.getFullYear(),d.getMonth(),d.getDate(),21)); /* today reuses Tonight calc so % matches */
  var bb=bucketFor(mm.age,mm.illum);
  var el=document.createElement("button");el.type="button";
  el.className="night"+(i===nightIdx?" today":"")+(mm.illum>=0.92?" full":"")+(mm.illum<=0.08?" dark":"");
