@@ -34,14 +34,6 @@
                          "destination":  "/checkin.html"
                      },
                      {
-                         "source":  "/tab1-checkin",
-                         "destination":  "/tab1-checkin.html"
-                     },
-                     {
-                         "source":  "/tab1-checkin.html",
-                         "destination":  "/tab1-checkin.html"
-                     },
-                     {
                          "source":  "/harmonic_genesis_engine",
                          "destination":  "/public/harmonic_genesis_engine.html"
                      },
@@ -90,5 +82,17 @@
                       "server.cjs":  {
                                          "includeFiles":  "public/**"
                                      }
-                  }
+                  },
+    "redirects":  [
+                      {
+                          "source":  "/tab1-checkin",
+                          "destination":  "/checkin.html",
+                          "permanent":  true
+                      },
+                      {
+                          "source":  "/tab1-checkin.html",
+                          "destination":  "/checkin.html",
+                          "permanent":  true
+                      }
+                  ]
 }

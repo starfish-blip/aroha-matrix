@@ -109,7 +109,7 @@ function sendArohaHtml(res, filename) {
 app.get(['/journey', '/journey.html', '/onboarding', '/onboarding.html'], (req, res) => sendArohaHtml(res, 'onboarding.html'));
 app.get(['/workstation', '/workstation.html'], (req, res) => sendArohaHtml(res, 'workstation.html'));
 app.get(['/checkin', '/checkin.html'], (req, res) => sendArohaHtml(res, 'checkin.html'));
-app.get(['/tab1-checkin', '/tab1-checkin.html'], (req, res) => sendArohaHtml(res, 'tab1-checkin.html'));
+app.get(['/tab1-checkin', '/tab1-checkin.html'], (_req, res) => res.redirect(301, '/checkin.html'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/_vercel/insights/script.js', (_req, res) => {
