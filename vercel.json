@@ -56,6 +56,14 @@
                      {
                          "source":  "/toolkit.html",
                          "destination":  "/public/toolkit.html"
+                     },
+                     {
+                         "source":  "/chladni_live",
+                         "destination":  "/public/chladni_live.html"
+                     },
+                     {
+                         "source":  "/chladni_live.html",
+                         "destination":  "/public/chladni_live.html"
                      }
                  ],
     "functions":  {
