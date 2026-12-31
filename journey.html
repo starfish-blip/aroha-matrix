@@ -156,4 +156,20 @@ nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:24px 0}
   });
 })();
 </script><script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<!-- aroha-bridge -->
+<script>
+(function () {
+  try {
+    var saved = JSON.parse(localStorage.getItem("aroha_state_v1") || "{}");
+    var share = document.getElementById("share");
+    if (!share || share.value.trim() || !saved.checkin || !saved.at) return;
+    if (Date.now() - saved.at > 36 * 3600000) return;
+    var last = saved.history && saved.history.length ? saved.history[saved.history.length - 1] : null;
+    var moon = last && last.moon ? last.moon : "tonight's moon";
+    var illum = last && typeof last.illum === "number" ? " (" + last.illum + "% lit)" : "";
+    var point = last && last.point ? ", point " + last.point + " of 13" : "";
+    share.value = "Starting point from tonight: " + moon + illum + point + ". I checked in " + saved.checkin.toLowerCase() + " on the homepage ring.";
+  } catch (e) {}
+})();
+</script>
 </body></html>

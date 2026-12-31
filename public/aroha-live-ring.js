@@ -34,6 +34,12 @@
     "Let the last things fall away.",
     "The moon has expired. Empty out before Whiro."
   ];
+  var STATE_MAP = { Low: "Low", Steady: "Calm", Bright: "Energised" };
+  function nzDay(date) {
+    try {
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Auckland", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+    } catch (e) { return date.toISOString().slice(0, 10); }
+  }
   function moonFromPhase(phase, illum) {
     var age = phase * SYNODIC;
     var night = Math.min(29, Math.floor(age));
@@ -90,7 +96,7 @@
     var checkin = "";
     var hemisphere = "south";
     var history = [];
-    var legacyCount = 0;
+    var logCount = 0;
     var lastAt = 0;
     var audio = null;
     try {
@@ -101,8 +107,8 @@
       lastAt = saved.at || 0;
     } catch (e) {}
     try {
-      var legacy = JSON.parse(localStorage.getItem("aroha_checkins") || "[]");
-      if (Array.isArray(legacy)) legacyCount = legacy.length;
+      var log = JSON.parse(localStorage.getItem("aroha-checkins-v1") || "[]");
+      if (Array.isArray(log)) logCount = log.length;
     } catch (e) {}
     function publish() {
       window.ArohaState = { checkin: checkin, hemisphere: hemisphere, history: history, moon: tonight, point: tonightPoint + 1 };
@@ -117,11 +123,45 @@
     }
     function placeAfterHero() {
       var chip = document.getElementById("moonChip");
-      if (!chip || !chip.closest) return;
-      var host = chip.closest("section");
+      if (!chip) return;
+      var host = null;
+      if (chip.closest) host = chip.closest("section, .hero, header");
+      if (!host) {
+        host = chip;
+        while (host.parentNode && host.parentNode.tagName !== "MAIN" && host.parentNode.tagName !== "BODY") {
+          host = host.parentNode;
+        }
+      }
       if (host && host.parentNode && host !== root) {
         host.parentNode.insertBefore(root, host.nextSibling);
       }
+    }
+    function writeCheckinLog(label) {
+      try {
+        var list = JSON.parse(localStorage.getItem("aroha-checkins-v1") || "[]");
+        if (!Array.isArray(list)) list = [];
+        var day = nzDay(new Date());
+        var entry = null;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].day === day && list[i].source === "homepage-ring") entry = list[i];
+        }
+        var data = {
+          day: day,
+          savedAt: new Date().toISOString(),
+          state: STATE_MAP[label] || label,
+          intention: PRACTICES[tonight.night],
+          reflection: "30-second check-in from the homepage ring.",
+          moon: tonight.name + " " + Math.round(tonight.illum * 100) + "% lit",
+          source: "homepage-ring"
+        };
+        if (entry) {
+          for (var k in data) entry[k] = data[k];
+        } else {
+          list.push(data);
+        }
+        localStorage.setItem("aroha-checkins-v1", JSON.stringify(list));
+        logCount = list.length;
+      } catch (e) {}
     }
     placeAfterHero();
     root.classList.add("alr");
@@ -175,7 +215,7 @@
       checkWrap.appendChild(cb);
       checkWrap.appendChild(document.createTextNode(" "));
     });
-    var note = el("p", "alr-note", "Maramataka names vary by rohe. This list follows one adapted Ng\u0101ti Kahungunu list. Check-ins stay on this device.");
+    var note = el("p", "alr-note", "Maramataka names vary by rohe. This list follows one adapted Ng\u0101ti Kahungunu list. Check-ins stay on this device and count in your check-in log.");
     info.appendChild(eyebrow); info.appendChild(title); info.appendChild(sub);
     info.appendChild(stats); info.appendChild(because); info.appendChild(actions);
     info.appendChild(checkWrap); info.appendChild(note);
@@ -290,8 +330,7 @@
       else if (checkin === "Bright") line += " and you checked in bright, tonight's tone opens up. Spend the light on one real thing.";
       else if (checkin === "Steady") line += " and you checked in steady, tonight's tone holds the middle. Keep the rhythm.";
       else line += ", tap a point to hear it, or check in and watch the pattern answer.";
-      if (history.length > 1) line += " This is check-in " + history.length + " in your on-device log.";
-      else if (!history.length && legacyCount > 0) line += " Your earlier log holds " + legacyCount + " check-ins.";
+      if (logCount > 0) line += " Your check-in log holds " + logCount + (logCount === 1 ? " entry." : " entries.");
       if (lastAt && Date.now() - lastAt > 36 * 3600000 && checkin) {
         line += " Last check-in was " + checkin.toLowerCase() + ", " + Math.round((Date.now() - lastAt) / 86400000) + " days ago.";
       }
@@ -317,6 +356,7 @@
         if (history.length > 60) history = history.slice(-60);
       }
       checkin = label; lastAt = nowMs; save();
+      writeCheckinLog(label);
       Object.keys(checkBtns).forEach(function (k) { checkBtns[k].setAttribute("aria-pressed", k === label ? "true" : "false"); });
       render(); playTone(selected);
       try {
@@ -342,7 +382,7 @@
     var mounts = document.querySelectorAll("[data-aroha-live-ring]");
     for (var i = 0; i < mounts.length; i++) init(mounts[i]);
   }
-  window.ArohaLiveRing = { moonAt: moonAt, names: NAMES, tonight: function () { return moonAt(new Date()); } };
+  window.ArohaLiveRing = { moonAt: moonAt, names: NAMES, practices: PRACTICES, tonight: function () { return moonAt(new Date()); } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();

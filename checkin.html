@@ -253,4 +253,19 @@ $('exportBtn').addEventListener('click',function(){
 renderMoon();renderStats();renderHistory();
 })();
 </script><script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
+<!-- aroha-bridge -->
+<script src="public/aroha-live-ring.js" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  if (!window.ArohaLiveRing) return;
+  var m = window.ArohaLiveRing.tonight();
+  var point = Math.floor(m.phase * 13) % 13 + 1;
+  var line = document.getElementById("moonLine");
+  var detail = document.getElementById("moonDetail");
+  var note = document.getElementById("maramataka");
+  if (line) line.textContent = m.name + " \u00b7 " + Math.round(m.illum * 100) + "% lit";
+  if (detail) detail.textContent = "Moon age " + m.age.toFixed(1) + " days \u00b7 Point " + point + " of 13 \u00b7 Same moon as the homepage ring.";
+  if (note && window.ArohaLiveRing.practices) note.textContent = window.ArohaLiveRing.practices[m.night] + " Maramataka names vary by rohe.";
+});
+</script>
 </body></html>
