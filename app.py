@@ -19,13 +19,24 @@ AROHA_ALLOWED_ORIGINS = [
     "http://100.64.150.117:8085",
 ]
 
+# AROHA_MIDI_CORS_START
+AROHA_ALLOWED_ORIGINS = [
+    "http://127.0.0.1:8080",
+    "http://localhost:8080",
+    "http://127.0.0.1:3013",
+    "http://localhost:3013",
+    "https://starmaps13.com",
+    "https://www.starmaps13.com",
+]
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=AROHA_ALLOWED_ORIGINS,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
+# AROHA_MIDI_CORS_END
 
 
 portal_router = APIRouter(prefix="/api/v1/portal", tags=["portal"])

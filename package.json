@@ -8,7 +8,16 @@
         "build:frontend": "node esbuild.config.js",
         "watch:frontend": "node esbuild.config.js --watch",
         "test:portal": "playwright test tests/portal_e2e.spec.mjs --reporter=list",
-        "deploy:starmaps": "npm run test:portal && vercel --prod --yes"
+        "deploy:starmaps": "npm run test:portal && vercel --prod --yes",
+        "audit:all-three": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Invoke-ArohaAllThreeAudit.ps1",
+        "audit:parity": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Audit-PortParity8080vs3013.ps1",
+        "debug:gate3": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Debug-Gate3WebGL2.ps1",
+        "test:cors": "playwright test tests/api_midi_note_cors.spec.mjs --reporter=list",
+        "audit:root-public": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Audit-RootPublicParity.ps1",
+        "repair:fastapi": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Repair-FastApiPm2.ps1",
+        "verify:ubo48": "node scripts/verify-std140-ubo48.mjs",
+        "vercel:check-rewrites": "node scripts/Patch-VercelPublicRewrites.mjs",
+        "release:check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/Invoke-ReleaseAndRollback.ps1"
     },
     "dependencies": {
         "express": "^4.19.2",

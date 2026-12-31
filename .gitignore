@@ -56,3 +56,5 @@ exports/
 *.bak_*
 src/**/*.js
 *.v2bak
+# Local audit logs, backups, and Playwright traces
+archive/backups/
