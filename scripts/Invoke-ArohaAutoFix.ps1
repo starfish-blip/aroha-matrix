@@ -7,12 +7,23 @@ $restartFastApi = $false
 
 Write-Host "=== [1] CHECK & CONDITIONALLY FIX LIVINGSTATERUNTIME.JS ESM ===" -ForegroundColor Cyan
 if (Test-Path .\scripts\Patch-LivingStateRuntimeEsm.ps1) {
-  $lsrDry = & .\scripts\Patch-LivingStateRuntimeEsm.ps1 2>&1 | Out-String
-  Write-Host $lsrDry.TrimEnd()
-  if ($lsrDry -notmatch "ALREADY_CLEAN" -and $lsrDry -match "\[DRY RUN\]") {
-    Write-Host "-> Applying LivingStateRuntime.js ESM patch..." -ForegroundColor Yellow
-    & .\scripts\Patch-LivingStateRuntimeEsm.ps1 -Apply
-    $patchedAnything = $true
+  $lsrFound = Get-ChildItem -Path . -Recurse -Filter "LivingStateRuntime.js" -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -notmatch "\\node_modules\\|\\\.git\\|\\archive\\|\\_backups\\" } |
+    Select-Object -First 1
+  if (-not $lsrFound) {
+    Write-Host "[SKIP] LivingStateRuntime.js not found anywhere in repo; continuing remaining gates." -ForegroundColor Yellow
+  } else {
+    try {
+      $lsrDry = & .\scripts\Patch-LivingStateRuntimeEsm.ps1 -TargetFile $lsrFound.FullName 2>&1 | Out-String
+      Write-Host $lsrDry.TrimEnd()
+      if ($lsrDry -notmatch "ALREADY_CLEAN" -and $lsrDry -match "\[DRY RUN\]") {
+        Write-Host "-> Applying LivingStateRuntime.js ESM patch..." -ForegroundColor Yellow
+        & .\scripts\Patch-LivingStateRuntimeEsm.ps1 -TargetFile $lsrFound.FullName -Apply
+        $patchedAnything = $true
+      }
+    } catch {
+      Write-Host "[WARN] LivingStateRuntime.js check failed: $($_.Exception.Message)" -ForegroundColor Red
+    }
   }
 }
 
