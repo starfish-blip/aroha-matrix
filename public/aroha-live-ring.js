@@ -89,13 +89,41 @@
     var selected = tonightPoint;
     var checkin = "";
     var hemisphere = "south";
+    var history = [];
+    var legacyCount = 0;
+    var lastAt = 0;
     var audio = null;
     try {
       var saved = JSON.parse(localStorage.getItem("aroha_state_v1") || "{}");
       if (saved.checkin) checkin = saved.checkin;
       if (saved.hemisphere) hemisphere = saved.hemisphere;
-      var lastAt = saved.at || 0;
-    } catch (e) { var lastAt = 0; }
+      if (Array.isArray(saved.history)) history = saved.history;
+      lastAt = saved.at || 0;
+    } catch (e) {}
+    try {
+      var legacy = JSON.parse(localStorage.getItem("aroha_checkins") || "[]");
+      if (Array.isArray(legacy)) legacyCount = legacy.length;
+    } catch (e) {}
+    function publish() {
+      window.ArohaState = { checkin: checkin, hemisphere: hemisphere, history: history, moon: tonight, point: tonightPoint + 1 };
+    }
+    function updateChip() {
+      var chip = document.getElementById("moonChip");
+      if (!chip) return;
+      var toFull = (SYNODIC / 2 - tonight.age + SYNODIC) % SYNODIC;
+      var toNew = (SYNODIC - tonight.age) % SYNODIC;
+      var next = toNew <= toFull ? fmt(toNew, 1) + " days to Whiro" : fmt(toFull, 1) + " days to R\u0101kaunui";
+      chip.textContent = "Tonight: " + tonight.name + " \u00b7 " + phaseWords(tonight) + " \u00b7 " + fmt(tonight.illum * 100, 0) + "% lit \u00b7 " + next;
+    }
+    function placeAfterHero() {
+      var chip = document.getElementById("moonChip");
+      if (!chip || !chip.closest) return;
+      var host = chip.closest("section");
+      if (host && host.parentNode && host !== root) {
+        host.parentNode.insertBefore(root, host.nextSibling);
+      }
+    }
+    placeAfterHero();
     root.classList.add("alr");
     root.innerHTML = "";
     var card = el("section", "alr-card");
@@ -155,7 +183,8 @@
     card.appendChild(canvas); card.appendChild(inner);
     root.appendChild(card);
     function save() {
-      try { localStorage.setItem("aroha_state_v1", JSON.stringify({ checkin: checkin, hemisphere: hemisphere, at: Date.now() })); } catch (e) {}
+      try { localStorage.setItem("aroha_state_v1", JSON.stringify({ checkin: checkin, hemisphere: hemisphere, at: Date.now(), history: history })); } catch (e) {}
+      publish();
     }
     function drawMoon(m) {
       var ctx = moonCanvas.getContext("2d");
@@ -235,6 +264,8 @@
       });
     }
     function render() {
+      publish();
+      updateChip();
       var isTonight = selected === tonightPoint;
       var m = tonight;
       if (!isTonight) m = moonFromPhase((selected + 0.5) / 13);
@@ -243,9 +274,11 @@
       sub.textContent = phaseWords(m) + ", " + (m.waxing ? "energy rising" : "energy falling") + ". " + PRACTICES[m.night];
       var toFull = (SYNODIC / 2 - tonight.age + SYNODIC) % SYNODIC;
       var toNew = (SYNODIC - tonight.age) % SYNODIC;
+      var near = toNew <= toFull ? [fmt(toNew, 1), "days to Whiro"] : [fmt(toFull, 1), "days to R\u0101kaunui"];
+      var far = toNew <= toFull ? [fmt(toFull, 1), "days to R\u0101kaunui"] : [fmt(toNew, 1), "days to Whiro"];
       stats.innerHTML = "";
       [[fmt(m.illum * 100, 0) + "%", "lit"], [fmt(m.age, 1), "days into cycle"],
-       [fmt(toFull, 1), "days to R\u0101kaunui"], [fmt(toNew, 1), "days to Whiro"],
+       near, far,
        [String(Math.round(196 * Math.pow(2, selected / 12))), "Hz tone"]].forEach(function (pair) {
         var s = el("span", "alr-stat");
         var b = el("b", "", pair[0] + " ");
@@ -257,6 +290,8 @@
       else if (checkin === "Bright") line += " and you checked in bright, tonight's tone opens up. Spend the light on one real thing.";
       else if (checkin === "Steady") line += " and you checked in steady, tonight's tone holds the middle. Keep the rhythm.";
       else line += ", tap a point to hear it, or check in and watch the pattern answer.";
+      if (history.length > 1) line += " This is check-in " + history.length + " in your on-device log.";
+      else if (!history.length && legacyCount > 0) line += " Your earlier log holds " + legacyCount + " check-ins.";
       if (lastAt && Date.now() - lastAt > 36 * 3600000 && checkin) {
         line += " Last check-in was " + checkin.toLowerCase() + ", " + Math.round((Date.now() - lastAt) / 86400000) + " days ago.";
       }
@@ -273,9 +308,20 @@
     }
     function select(idx, sound) { selected = idx; render(); if (sound) playTone(idx); }
     function setCheckin(label) {
-      checkin = label; lastAt = Date.now(); save();
+      var nowMs = Date.now();
+      var lastEntry = history.length ? history[history.length - 1] : null;
+      if (lastEntry && lastEntry.label === label && nowMs - lastEntry.at < 1800000) {
+        lastEntry.at = nowMs;
+      } else {
+        history.push({ label: label, at: nowMs, moon: tonight.name, point: tonightPoint + 1, illum: Math.round(tonight.illum * 100) });
+        if (history.length > 60) history = history.slice(-60);
+      }
+      checkin = label; lastAt = nowMs; save();
       Object.keys(checkBtns).forEach(function (k) { checkBtns[k].setAttribute("aria-pressed", k === label ? "true" : "false"); });
       render(); playTone(selected);
+      try {
+        window.dispatchEvent(new CustomEvent("aroha:checkin", { detail: { checkin: label, moon: tonight.name, point: tonightPoint + 1, at: nowMs } }));
+      } catch (e) {}
     }
     toneBtn.addEventListener("click", function () { playTone(selected); });
     tonightBtn.addEventListener("click", function () { select(tonightPoint, true); });
@@ -289,13 +335,14 @@
     });
     window.addEventListener("resize", drawChladni);
     render();
+    setTimeout(updateChip, 900);
     animate();
   }
   function boot() {
     var mounts = document.querySelectorAll("[data-aroha-live-ring]");
     for (var i = 0; i < mounts.length; i++) init(mounts[i]);
   }
-  window.ArohaLiveRing = { moonAt: moonAt, names: NAMES };
+  window.ArohaLiveRing = { moonAt: moonAt, names: NAMES, tonight: function () { return moonAt(new Date()); } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
