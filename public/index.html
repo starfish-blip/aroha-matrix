@@ -165,6 +165,7 @@
   </style>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#05070e">
+<link rel="stylesheet" href="aroha-live-ring.css">
 </head>
 <body>
 <!-- StarMaps13 shared nav (glue) -->
@@ -184,6 +185,9 @@
 <script>(function(){var p=location.pathname;if(p===''||p==='/index.html')p='/';document.querySelectorAll('.sm-nav a').forEach(function(a){if(a.getAttribute('href')===p){a.classList.add('sm-current');a.setAttribute('aria-current','page');}});})();</script>
 
   <main class="wrap">
+<div data-aroha-live-ring></div>
+<script src="aroha-live-ring.js" defer></script>
+
     <header class="hero">
       <canvas id="aurora" aria-hidden="true"></canvas>
       <div class="hero-inner">
