@@ -59,3 +59,4 @@ src/**/*.js
 # Local audit logs, backups, and Playwright traces
 archive/backups/
 _backups/
+_backups/
