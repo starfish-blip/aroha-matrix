@@ -90,7 +90,6 @@ try {
   await page.waitForTimeout(150);
   const afterOrbit = await probeCanvas();
 
-  // Release keys
   await page.keyboard.up('a');
   await page.keyboard.up('d');
   await page.keyboard.up('g');
@@ -103,26 +102,108 @@ try {
     return { bytes: txt.length, vCount, fCount };
   });
 
-  // Verify TinyLev Web Serial 3-byte packet framing using mock sink
-  const serialCheck = await page.evaluate(async () => {
+  // Verify TinyLev TX framing + fragmented noisy 0x04 ping ACK + timeout handling
+  const serialProbe = await page.evaluate(async () => {
     const bridge = window.__arohaTinyLevBridge;
     const packets = [];
-    bridge.attachMockTransport((pkt) => packets.push(Array.from(pkt)));
+    let respondPing = true;
+
+    bridge.attachMockTransport((pkt) => {
+      packets.push(Array.from(pkt));
+      if (respondPing && pkt[0] === 0xAA && pkt[1] === 0x04) {
+        const nonce = pkt[2];
+        // Fragmented RX with leading stray 0x55 0x99 noise to test resync
+        setTimeout(() => bridge.feedMockRxBytes(new Uint8Array([0x55, 0x99, 0x55, 0x04])), 10);
+        setTimeout(() => bridge.feedMockRxBytes(new Uint8Array([nonce, 0x01, 0x80])), 25);
+      }
+    });
+
     await bridge.setEnabled(true);
     await bridge.setPhaseDeg(180, true);
     await bridge.stepPhase(2);
+    const pingAck = await bridge.ping(0x5A, 500);
     await bridge.setEnabled(false);
-    bridge.detachMockTransport();
-    return packets;
+
+    // Verify clean timeout when Nano does not reply
+    respondPing = false;
+    let timeoutMsg = '';
+    try {
+      await bridge.ping(0xEE, 120);
+    } catch (err) {
+      timeoutMsg = String(err.message || err);
+    }
+
+    return { packets, pingAck, timeoutMsg };
   });
 
-  const expectedSerialOk =
-    serialCheck.length === 4 &&
-    serialCheck[0][0] === 0xAA && serialCheck[0][1] === 0x02 && serialCheck[0][2] === 1 &&
-    serialCheck[1][0] === 0xAA && serialCheck[1][1] === 0x01 && serialCheck[1][2] === 128 &&
-    serialCheck[2][0] === 0xAA && serialCheck[2][1] === 0x03 && serialCheck[2][2] === 130 &&
-    serialCheck[3][0] === 0xAA && serialCheck[3][1] === 0x02 && serialCheck[3][2] === 0;
+  // Test the real Ping Nano UI button with a simulated Standby + 0x81 ACK
+  await page.evaluate(() => {
+    const bridge = window.__arohaTinyLevBridge;
+    bridge.attachMockTransport((pkt) => {
+      if (pkt[0] === 0xAA && pkt[1] === 0x04) {
+        setTimeout(() => {
+          bridge.feedMockRxBytes(new Uint8Array([0x55, 0x04, pkt[2], 0x00, 0x81]));
+        }, 15);
+      }
+    });
+  });
 
+  await page.locator('#btnPing').click();
+  await page.waitForTimeout(120);
+  const ackUiText = ((await page.locator('#ackStatus').textContent()) || '').trim();
+  await page.evaluate(() => window.__arohaTinyLevBridge.detachMockTransport());
+
+  const pkts = serialProbe.packets;
+  const expectedSerialOk =
+    pkts.length >= 5 &&
+    pkts[0][0] === 0xAA && pkts[0][1] === 0x02 && pkts[0][2] === 1 &&
+    pkts[1][0] === 0xAA && pkts[1][1] === 0x01 && pkts[1][2] === 128 &&
+    pkts[2][0] === 0xAA && pkts[2][1] === 0x03 && pkts[2][2] === 130 &&
+    pkts[3][0] === 0xAA && pkts[3][1] === 0x04 && pkts[3][2] === 0x5A &&
+    pkts[4][0] === 0xAA && pkts[4][1] === 0x02 && pkts[4][2] === 0;
+
+  const pingAckOk =
+    serialProbe.pingAck &&
+    serialProbe.pingAck.nonce === 0x5A &&
+    serialProbe.pingAck.enabled === 1 &&
+    serialProbe.pingAck.phaseByte === 0x80 &&
+    serialProbe.pingAck.phaseDeg === 180;
+
+  const pingUiOk =
+    ackUiText.startsWith('ACK: 0x') &&
+    ackUiText.includes('Standby') &&
+    ackUiText.includes('0x81');
+
+  const pingTimeoutOk = /timeout/i.test(serialProbe.timeoutMsg);
+
+    // Verify Oxygen 61 CC116 hardware panic + bead-safe TinyLev phase slew ramp
+  const hwGate = await page.evaluate(async () => {
+    const eng = window.__arohaSoundObj;
+    const bridge = window.__arohaTinyLevBridge;
+    const slewPkts = [];
+    bridge.attachMockTransport((pkt) => slewPkts.push(Array.from(pkt)));
+
+    // 1. Slew ramp test: 0 -> 120 deg at 360 deg/s should emit intermediate steps
+    bridge.slewEnabled = true;
+    bridge.maxPhaseRateDegPerSec = 360;
+    await bridge.setPhaseDeg(0, true);
+    bridge.setTargetPhaseDeg(120);
+    await new Promise((r) => setTimeout(r, 140));
+    const midPhase = bridge.phaseDeg;
+    bridge.stopSlew();
+
+    // 2. CC116 Hardware Panic test: unfreeze + clear modes + force TinyLev Standby
+    await bridge.setEnabled(true);
+    eng.noteOn(60, 0.9);
+    eng.frozen = true;
+    eng.handleMidiMessage([0xB0, 116, 127]);
+    const panicOk = (eng.frozen === false && eng.activeModeCount === 0 && bridge.driveEnabled === false);
+    const lastPkt = slewPkts[slewPkts.length - 1] || [];
+    const standbySent = (lastPkt[0] === 0xAA && lastPkt[1] === 0x02 && lastPkt[2] === 0);
+
+    bridge.detachMockTransport();
+    return { midPhase, slewCount: slewPkts.length, panicOk, standbySent };
+  });
   const result = {
     url,
     httpStatus,
@@ -138,10 +219,16 @@ try {
       colorToggled: colorMode === 'natural',
       orbitMoved: Math.abs(afterOrbit.yaw - yawStart) > 0.05,
       objExportValid: objCheck.vCount > 500 && objCheck.fCount > 1000,
-      tinyLevSerialPacketsValid: expectedSerialOk
+      tinyLevSerialPacketsValid: expectedSerialOk,
+      tinyLevPingAckValid: Boolean(pingAckOk),
+      tinyLevPingButtonUiValid: pingUiOk,
+      tinyLevPingTimeoutValid: pingTimeoutOk,
+      tinyLevSlewRampValid: (hwGate.midPhase > 5 && hwGate.midPhase < 115 && hwGate.slewCount >= 3),
+      oxygen61PanicCcValid: (hwGate.panicOk && hwGate.standbySent)
     },
     objCheck,
-    serialPackets: serialCheck,
+    serialProbe,
+    ackUiText,
     consoleErrors,
     pageErrors,
     failedRequests

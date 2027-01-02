@@ -4,17 +4,21 @@
 //   Bottom array -> IN3 = A2 (PC2), IN4 = A3 (PC3)
 //   ENA / ENB    -> 5V, Common GND with 9V-12V transducer supply
 //
-// Serial Protocol: 115200 baud, 3-byte frames [0xAA, cmd, val]
+// Serial Protocol: 115200 baud, 3-byte RX frames [0xAA, cmd, val]
 //   cmd 0x01: Set absolute phase (val 0..255 -> 0..399 ticks = 0..360 deg)
 //   cmd 0x02: Output enable (val 0 = standby/off, 1 = active 40 kHz)
 //   cmd 0x03: Relative phase step (val = signed delta + 128)
+//   cmd 0x04: Non-blocking ping-echo (val = nonce)
+//             TX ACK (5 bytes): [0x55, 0x04, nonce, outputEnabled, phaseByte]
 
 #include <avr/io.h>
 #include <avr/interrupt.h>
 
 static const uint8_t SYNC_BYTE = 0xAA;
+static const uint8_t ACK_SYNC_BYTE = 0x55;
 static const uint16_t FULL_CYCLE_TICKS = 400; // 16 MHz / 40 kHz = 400 cycles
 static const uint16_t HALF_CYCLE_TICKS = 200; // ICR1 = 199 -> 80 kHz half-period
+static const uint8_t TX_RING_MASK = 0x0F;     // 16-byte TX ring buffer
 
 volatile uint8_t outputEnabled = 0; // Start in safe standby until enabled
 volatile uint8_t halfCycle = 0;
@@ -24,6 +28,36 @@ uint16_t currentPhaseTicks = 0;
 
 uint8_t rxState = 0;
 uint8_t rxCmd = 0;
+
+uint8_t txRing[16];
+uint8_t txHead = 0;
+uint8_t txTail = 0;
+
+static inline void queueTxByte(uint8_t b) {
+  uint8_t next = (uint8_t)((txHead + 1) & TX_RING_MASK);
+  if (next != txTail) {
+    txRing[txHead] = b;
+    txHead = next;
+  }
+}
+
+// Polls hardware UDRE0 flag directly; never blocks and avoids USART_UDRE_vect ISR jitter
+static inline void pumpTxNonBlocking() {
+  if (txHead != txTail && (UCSR0A & (1 << UDRE0))) {
+    UDR0 = txRing[txTail];
+    txTail = (uint8_t)((txTail + 1) & TX_RING_MASK);
+  }
+}
+
+static void queuePingAck(uint8_t nonce) {
+  uint8_t phaseByte = (uint8_t)(((uint32_t)currentPhaseTicks * 256UL) / FULL_CYCLE_TICKS);
+  uint8_t enabledByte = outputEnabled ? 1 : 0;
+  queueTxByte(ACK_SYNC_BYTE);
+  queueTxByte(0x04);
+  queueTxByte(nonce);
+  queueTxByte(enabledByte);
+  queueTxByte(phaseByte);
+}
 
 static void applyPhaseTicks(uint16_t ticks) {
   ticks %= FULL_CYCLE_TICKS;
@@ -93,6 +127,8 @@ void setup() {
 }
 
 void loop() {
+  pumpTxNonBlocking();
+
   while (Serial.available() > 0) {
     uint8_t b = (uint8_t)Serial.read();
     if (rxState == 0) {
@@ -116,7 +152,10 @@ void loop() {
         int32_t nextTicks = (int32_t)currentPhaseTicks + delta;
         while (nextTicks < 0) nextTicks += FULL_CYCLE_TICKS;
         applyPhaseTicks((uint16_t)(nextTicks % FULL_CYCLE_TICKS));
+      } else if (rxCmd == 0x04) {
+        queuePingAck(val);
       }
     }
+    pumpTxNonBlocking();
   }
 }

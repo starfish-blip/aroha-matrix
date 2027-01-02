@@ -397,5 +397,67 @@
     };
     requestAnimationFrame(loop);
   </script>
+  <!-- aroha-live-bus-sub:start -->
+  <script type="module">
+    import { ArohaLiveBus } from './js/aroha-live-bus.js';
+    const bus = new ArohaLiveBus('aroha_live_bus');
+    bus.subscribe((msg) => {
+      const eng = window.__arohaJourneyEngine;
+      if (!eng) return;
+      if (msg.type === 'sculpt_state' && msg.payload) {
+        eng.cancelPresetMorph();
+        if (typeof msg.payload.twist === 'number') eng.twist = Math.max(0.2, Math.min(3.0, msg.payload.twist));
+        if (typeof msg.payload.solidify === 'number') eng.crest = Math.max(0, Math.min(1, msg.payload.solidify));
+        if (typeof msg.payload.sharpness === 'number') eng.trough = Math.max(0, Math.min(1, msg.payload.sharpness));
+        if (typeof msg.payload.activeModes === 'number' && msg.payload.activeModes > 0) {
+          eng.chladniN = Math.max(1, Math.min(8, msg.payload.activeModes + 1));
+          eng.chladniM = Math.max(1, Math.min(8, msg.payload.activeModes + 2));
+        }
+      } else if (msg.type === 'panic') {
+        eng.crest = 0.05;
+        eng.trough = 0.05;
+      }
+    });
+  </script>
+  <!-- aroha-live-bus-sub:end -->
+  <!-- aroha-reel-rec:start -->
+  <script type="module">
+    import { ArohaReelRecorder } from './js/aroha-reel-recorder.js';
+    const canvas = document.getElementById('field');
+    const bar = document.querySelector('.hud .bar');
+    if (canvas && bar) {
+      const btnGuide = document.createElement('button');
+      btnGuide.id = 'btnReelGuide';
+      btnGuide.textContent = '9:16 Guide';
+      const btnRec = document.createElement('button');
+      btnRec.id = 'btnRecReel';
+      btnRec.textContent = 'Rec .WebM';
+      bar.appendChild(btnGuide);
+      bar.appendChild(btnRec);
+
+      const rec = new ArohaReelRecorder(canvas, {
+        filePrefix: 'aroha-journey-reel',
+        getAudioTap: () => {
+          const eng = window.__arohaJourneyEngine;
+          if (!eng) return null;
+          eng.initAudio();
+          return { audioCtx: eng.audioCtx, sourceNode: eng.analyser || eng.masterGain };
+        },
+        onStateChange: ({ recording, elapsedSec }) => {
+          btnRec.classList.toggle('active', recording);
+          btnRec.textContent = recording ? `Stop (${elapsedSec}s)` : 'Rec .WebM';
+        }
+      });
+      window.__arohaJourneyRecorder = rec;
+      btnGuide.onclick = () => {
+        const on = rec.toggleReelGuide();
+        btnGuide.classList.toggle('active', on);
+      };
+      btnRec.onclick = () => {
+        try { rec.toggle(); } catch (e) { btnRec.textContent = 'Rec Unsupported'; }
+      };
+    }
+  </script>
+  <!-- aroha-reel-rec:end -->
 </body>
 </html>

@@ -49,7 +49,6 @@ function Test-VercelPatternMatch {
   param([string]$Pattern, [string]$TestPath)
   if ([string]::IsNullOrWhiteSpace($Pattern)) { return $false }
   if ($Pattern -eq $TestPath) { return $true }
-  # Handle Vercel :param* / :param style patterns and raw regex patterns
   $rx = $Pattern
   if ($rx -notmatch '[\^\$\(\)\[\]\+\?]') {
     $rx = [regex]::Escape($rx)
@@ -77,7 +76,9 @@ function Invoke-LiveProbe {
     @{ Path = '/aroha_sound_object.html';        Expect = 'html' },
     @{ Path = '/js/aroha-hopf-engine.js';        Expect = 'js'   },
     @{ Path = '/js/aroha-sound-object-engine.js';Expect = 'js'   },
-    @{ Path = '/js/aroha-tinylev-serial.js';     Expect = 'js'   }
+    @{ Path = '/js/aroha-tinylev-serial.js';     Expect = 'js'   },
+    @{ Path = '/js/aroha-live-bus.js';           Expect = 'js'   },
+    @{ Path = '/js/aroha-reel-recorder.js';      Expect = 'js'   }
   )
 
   $probeErrors = New-Object System.Collections.Generic.List[string]
@@ -137,7 +138,7 @@ if ($RunLiveSmokeOnly) {
     Add-GateResult 'Live MIME & Route Probe' 'FAIL' ($errs -join '; ')
     $OverallFailed = $true
   } else {
-    Add-GateResult 'Live MIME & Route Probe' 'PASS' "All 5 journey/sound-object routes returned 200 with valid MIME on $LiveUrl"
+    Add-GateResult 'Live MIME & Route Probe' 'PASS' "All 7 journey/sound-object routes returned 200 with valid MIME on $LiveUrl"
   }
 
   Write-Host "`n=== Release Gate Summary ===" -ForegroundColor Cyan
@@ -155,8 +156,12 @@ $requiredFiles = @(
   'vercel.json',
   'public\aroha_journey.html',
   'public\aroha_sound_object.html',
+  'public\js\aroha-live-bus.js',
+  'public\js\aroha-reel-recorder.js',
   'scripts\Verify-ArohaJourney.ps1',
   'scripts\Verify-ArohaSoundObject.ps1',
+  'scripts\Verify-ArohaLiveBus.ps1',
+  'scripts\Verify-ArohaOfflinePwa.ps1',
   'scripts\Release-ArohaPortal.ps1'
 )
 
@@ -231,7 +236,15 @@ if (Test-Path $vercelPath) {
     }
 
     $isPublicOutDir = ($outDir -match '^\.?/?public/?$')
-    $testRoutes = @('/aroha_journey.html', '/aroha_sound_object.html', '/js/aroha-hopf-engine.js', '/js/aroha-sound-object-engine.js', '/js/aroha-tinylev-serial.js')
+    $testRoutes = @(
+      '/aroha_journey.html',
+      '/aroha_sound_object.html',
+      '/js/aroha-hopf-engine.js',
+      '/js/aroha-sound-object-engine.js',
+      '/js/aroha-tinylev-serial.js',
+      '/js/aroha-live-bus.js',
+      '/js/aroha-reel-recorder.js'
+    )
     $rewriteIssues = New-Object System.Collections.Generic.List[string]
 
     foreach ($tr in $testRoutes) {
@@ -256,13 +269,10 @@ if (Test-Path $vercelPath) {
 
     if ($rewriteIssues.Count -gt 0) {
       Add-GateResult 'vercel.json Rewrites' 'FAIL' ($rewriteIssues -join '; ')
-      Write-Host "  Suggested vercel.json rewrites (place BEFORE any catch-all rule):" -ForegroundColor Yellow
-      Write-Host '    { "source": "/aroha_journey.html", "destination": "/public/aroha_journey.html" },' -ForegroundColor Yellow
-      Write-Host '    { "source": "/aroha_sound_object.html", "destination": "/public/aroha_sound_object.html" },' -ForegroundColor Yellow
-      Write-Host '    { "source": "/js/:file*", "destination": "/public/js/:file*" }' -ForegroundColor Yellow
+      Write-Host "  Run .\scripts\Patch-VercelArohaRewrites.ps1 -Apply to insert required rewrites ahead of catch-all." -ForegroundColor Yellow
       $OverallFailed = $true
     } else {
-      Add-GateResult 'vercel.json Rewrites' 'PASS' 'All new HTML and /js/* routes resolve cleanly without catch-all hijack'
+      Add-GateResult 'vercel.json Rewrites' 'PASS' 'All 7 HTML and /js/* routes resolve cleanly without catch-all hijack'
     }
   } catch {
     Add-GateResult 'vercel.json Rewrites' 'FAIL' "JSON parse error: $($_.Exception.Message)"
@@ -271,34 +281,30 @@ if (Test-Path $vercelPath) {
 }
 
 # ==============================================================================
-# GATE 3: Local Verification Suites (Journey, Sound-Object, Portal Tests)
+# GATE 3: All 5 Local Verification Suites
 # ==============================================================================
-Write-Host "`n=== [Gate 3/5] Local Playwright & Portal Test Suites ===" -ForegroundColor Cyan
+Write-Host "`n=== [Gate 3/5] Local Playwright, Offline PWA & Portal Suites ===" -ForegroundColor Cyan
 
-if (-not $OverallFailed) {
-  Write-Host "--- Running Verify-ArohaJourney.ps1 ---" -ForegroundColor Cyan
-  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $RepoRoot 'scripts\Verify-ArohaJourney.ps1') -Port $Port
+$psSuites = @(
+  @{ Name = 'Verify-ArohaJourney.ps1';     Rel = 'scripts\Verify-ArohaJourney.ps1';     PassMsg = 'BOM, HTTP 200, WebGL2 FBO & UI checks passed' },
+  @{ Name = 'Verify-ArohaSoundObject.ps1'; Rel = 'scripts\Verify-ArohaSoundObject.ps1'; PassMsg = 'BOM, HTTP 200, WebGL2 chord, OBJ, slew & ping ACK passed' },
+  @{ Name = 'Verify-ArohaLiveBus.ps1';     Rel = 'scripts\Verify-ArohaLiveBus.ps1';     PassMsg = 'Cross-tab BroadcastChannel sculpt & panic sync passed' },
+  @{ Name = 'Verify-ArohaOfflinePwa.ps1';  Rel = 'scripts\Verify-ArohaOfflinePwa.ps1';  PassMsg = 'Offline SW precache, WebGL2 & reel recorder passed' }
+)
+
+foreach ($suite in $psSuites) {
+  if ($OverallFailed) {
+    Add-GateResult $suite.Name 'SKIP' 'Skipped due to earlier gate failure'
+    continue
+  }
+  Write-Host ("`n--- Running {0} ---" -f $suite.Name) -ForegroundColor Cyan
+  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $RepoRoot $suite.Rel) -Port $Port
   if ($LASTEXITCODE -ne 0) {
-    Add-GateResult 'Verify-ArohaJourney.ps1' 'FAIL' "Exited with code $LASTEXITCODE"
+    Add-GateResult $suite.Name 'FAIL' "Exited with code $LASTEXITCODE"
     $OverallFailed = $true
   } else {
-    Add-GateResult 'Verify-ArohaJourney.ps1' 'PASS' 'BOM, HTTP 200, WebGL2 FBO & UI checks passed'
+    Add-GateResult $suite.Name 'PASS' $suite.PassMsg
   }
-} else {
-  Add-GateResult 'Verify-ArohaJourney.ps1' 'SKIP' 'Skipped due to earlier gate failure'
-}
-
-if (-not $OverallFailed) {
-  Write-Host "`n--- Running Verify-ArohaSoundObject.ps1 ---" -ForegroundColor Cyan
-  & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $RepoRoot 'scripts\Verify-ArohaSoundObject.ps1') -Port $Port
-  if ($LASTEXITCODE -ne 0) {
-    Add-GateResult 'Verify-ArohaSoundObject.ps1' 'FAIL' "Exited with code $LASTEXITCODE"
-    $OverallFailed = $true
-  } else {
-    Add-GateResult 'Verify-ArohaSoundObject.ps1' 'PASS' 'BOM, HTTP 200, WebGL2 chord, OBJ & TinyLev serial checks passed'
-  }
-} else {
-  Add-GateResult 'Verify-ArohaSoundObject.ps1' 'SKIP' 'Skipped due to earlier gate failure'
 }
 
 if (-not $OverallFailed) {
@@ -369,7 +375,7 @@ if ($Deploy) {
           Add-GateResult 'Live MIME & Route Probe' 'FAIL' ($liveErrs -join '; ')
           $OverallFailed = $true
         } else {
-          Add-GateResult 'Live MIME & Route Probe' 'PASS' "All 5 journey/sound-object routes returned 200 with valid MIME on $LiveUrl"
+          Add-GateResult 'Live MIME & Route Probe' 'PASS' "All 7 journey/sound-object routes returned 200 with valid MIME on $LiveUrl"
         }
       }
     }

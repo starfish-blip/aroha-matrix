@@ -2,6 +2,11 @@ import { chromium } from 'playwright';
 
 const BASE = process.env.SMOKE_BASE_URL || 'https://starmaps13.com';
 const PAGES = [
+  '/aroha_journey.html',
+  '/aroha_sound_object.html',
+  '/js/aroha-hopf-engine.js',
+  '/js/aroha-sound-object-engine.js',
+  '/js/aroha-tinylev-serial.js',
   '/',
   '/checkin.html',
   '/phonetic_emergent_wheels.html',

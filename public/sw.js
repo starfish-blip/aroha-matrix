@@ -1,6 +1,14 @@
 /* StarMaps13 service worker — GitHub Pages root scope (/) */
-const CACHE='starmaps13-v6';
-const ASSETS=['/','/index.html','/toolkit.html','/checkin.html','/daily13.html','/tonight13.html','/soundlab.html','/journey.html','/about.html','/terms.html','/site.css','/favicon.svg','/manifest.webmanifest','/matrix.html','/chords.html','/density.html','/mineral.html','/maramataka.html','/handshake.html','/workstation.html','/onboarding.html','/icon-192.png','/icon-512.png',
+const CACHE='starmaps13-v7';
+const ASSETS=[
+  '/aroha_journey.html',
+  '/js/aroha-hopf-engine.js',
+  '/js/aroha-journey-chapters.js',
+  '/js/aroha-journey-store.js',
+  '/js/aroha-trail-buffer.js',
+  '/aroha_sound_object.html',
+  '/js/aroha-sound-object-engine.js',
+  '/js/aroha-tinylev-serial.js','/','/index.html','/toolkit.html','/checkin.html','/daily13.html','/tonight13.html','/soundlab.html','/journey.html','/about.html','/terms.html','/site.css','/favicon.svg','/manifest.webmanifest','/matrix.html','/chords.html','/density.html','/mineral.html','/maramataka.html','/handshake.html','/workstation.html','/onboarding.html','/icon-192.png','/icon-512.png',
   '/phonetic_emergent_wheels.html',
   '/js/aroha-emergent-engine.js',
   '/js/aroha-mic-fft.js',

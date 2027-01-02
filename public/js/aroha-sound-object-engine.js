@@ -16,13 +16,13 @@ uniform float uTime;
 uniform float uYaw;
 uniform float uPitch;
 uniform float uZoom;
-uniform float uSolidify;   // 0..1 presence / scale
-uniform float uTwist;      // 0..3 helical twist
-uniform float uSharpness;  // 0..1 wave displacement depth
-uniform float uAudioEnergy;// 0..1 live FFT drive
-uniform float uShellMode;  // 0 = solid, 1 = hollow nodal shell
-uniform int uColorMode;    // 0 = scientific, 1 = natural
-uniform vec4 uModes[6];    // xyz = wave numbers (kx, ky, kz), w = voice amplitude
+uniform float uSolidify;
+uniform float uTwist;
+uniform float uSharpness;
+uniform float uAudioEnergy;
+uniform float uShellMode;
+uniform int uColorMode;
+uniform vec4 uModes[6];
 
 out vec4 fragColor;
 
@@ -40,7 +40,6 @@ float waveField(vec3 p) {
     if (m.w > 0.002) {
       vec3 k = m.xyz;
       float ph = uTime * (0.45 + 0.08 * float(i));
-      // 3D Chladni-like standing-wave interference eigenmode
       float c1 = cos(k.x * tp.x + ph * 0.35) * cos(k.y * tp.y) * cos(k.z * tp.z - ph * 0.25);
       float c2 = cos(k.y * tp.x) * cos(k.z * tp.y + ph * 0.2) * cos(k.x * tp.z);
       sum += (c1 - c2) * m.w;
@@ -76,7 +75,6 @@ vec3 calcNormal(vec3 p) {
 void main() {
   vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
 
-  // Orbit camera
   float cy = cos(uYaw), sy = sin(uYaw);
   float cp = cos(uPitch), sp = sin(uPitch);
   vec3 ro = vec3(sy * cp, sp, cy * cp) * uZoom;
@@ -85,11 +83,9 @@ void main() {
   vec3 up = cross(fwd, right);
   vec3 rd = normalize(fwd * 1.45 + right * p.x + up * p.y);
 
-  // Background gradient
   vec3 bg = mix(vec3(0.02, 0.03, 0.055), vec3(0.05, 0.08, 0.13), clamp(1.0 - length(p) * 0.75, 0.0, 1.0));
   vec3 col = bg;
 
-  // Raymarch bounded sphere
   float t = 0.0;
   float tMax = 6.0;
   bool hit = false;
@@ -125,7 +121,6 @@ void main() {
     vec3 halfV = normalize(l1 - rd);
     float spec = pow(max(dot(n, halfV), 0.0), 42.0);
 
-    // Standing-wave nodal lines etched onto the 3D surface
     float nodeLine = 1.0 - smoothstep(0.0, 0.08, abs(waveAtHit));
     vec3 baseMat = mix(accentA, accentB, clamp(waveAtHit * 0.55 + 0.5, 0.0, 1.0));
 
@@ -134,24 +129,23 @@ void main() {
         + vec3(0.92, 0.97, 1.0) * (spec * 0.65 + nodeLine * 0.45)
         + mix(accentA, vec3(1.0), 0.5) * fresnel * 0.65;
 
-    // Soft atmospheric blend when presence is near zero
     float presence = smoothstep(0.02, 0.22, uSolidify + uAudioEnergy * 0.5);
     col = mix(bg, col, presence);
   }
 
   col += mix(accentA, accentB, 0.45) * glow;
-  col = col / (vec3(1.0) + col * 0.55); // Filmic tone map
+  col = col / (vec3(1.0) + col * 0.55);
   fragColor = vec4(col, 1.0);
 }`;
 
 const MAX_MODES = 6;
+const CC_SLEW_TAU_SEC = 0.045; // 45 ms exponential smoothing for Oxygen 61 faders
 
 export class ArohaSoundObjectEngine {
   constructor(canvas) {
     this.canvas = canvas;
     this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
 
-    // Camera
     this.yaw = 0.4;
     this.pitch = 0.25;
     this.zoom = 2.75;
@@ -160,19 +154,25 @@ export class ArohaSoundObjectEngine {
     this.targetZoom = 2.75;
     this.isDragging = false;
 
-    // Sculpt parameters
-    this.solidify = 0.25;      // Manual baseline presence
+    this.solidify = 0.25;
     this.twist = 0.65;
     this.sharpness = 0.55;
-    this.binauralHz = 0.0;     // Optional stereo detune (0..12 Hz)
+    this.binauralHz = 0.0;
     this.masterVol = 0.22;
+    this._paramTargets = {
+      solidify: this.solidify,
+      twist: this.twist,
+      sharpness: this.sharpness,
+      binauralHz: this.binauralHz,
+      masterVol: this.masterVol
+    };
+
     this.shellMode = false;
     this.colorMode = 'scientific';
     this.frozen = false;
     this.sustainDown = false;
     this.pitchBendRatio = 1.0;
 
-    // Voice & mode bank (up to 6 simultaneous standing-wave eigenmodes)
     this.modes = Array.from({ length: MAX_MODES }, (_, i) => ({
       note: -1,
       kx: 2 + (i % 3),
@@ -183,23 +183,22 @@ export class ArohaSoundObjectEngine {
       sustained: false
     }));
 
-    // Audio
     this.audioCtx = null;
     this.masterGain = null;
     this.analyser = null;
     this.fftBins = null;
-    this.audioVoices = new Map(); // midiNote -> { oscL, oscR, gain }
+    this.audioVoices = new Map();
     this.micActive = false;
     this.micStream = null;
     this.micSource = null;
     this.audioEnergy = 0;
 
-    // MIDI + MIDI Learn
     this.midiDeviceName = 'None';
-    this.midiLearnTarget = null; // param name waiting for next CC
+    this.midiLearnTarget = null;
     this.ccMap = this._loadCcMap();
     this.onStateChange = null;
     this.onMidiActivity = null;
+    this.onPanic = null;
 
     this._simTime = 0;
     this._lastNow = performance.now();
@@ -212,7 +211,6 @@ export class ArohaSoundObjectEngine {
 
   _loadCcMap() {
     const defaults = {
-      // Oxygen 61 faders + standard CC1-CC5 aliases
       73: 'solidify', 1: 'solidify',
       75: 'twist',    2: 'twist',
       72: 'sharpness',3: 'sharpness',
@@ -304,7 +302,6 @@ export class ArohaSoundObjectEngine {
   midiToWaveNumbers(note) {
     const pc = ((note % 12) + 12) % 12;
     const oct = Math.max(1, Math.min(7, Math.floor(note / 12) - 1));
-    // Map pitch class & octave to distinct 3D standing-wave integers
     const kx = 1.6 + ((pc % 4) + 1) * 0.95;
     const ky = 1.6 + (Math.floor(pc / 3) + 1) * 0.95;
     const kz = 1.4 + oct * 0.65;
@@ -315,7 +312,6 @@ export class ArohaSoundObjectEngine {
     this.initAudio();
     const vel = Math.max(0.15, Math.min(1.0, velocity));
 
-    // Update 3D eigenmode bank (unless frozen)
     if (!this.frozen) {
       let slot = this.modes.find(m => m.note === note);
       if (!slot) slot = this.modes.find(m => m.targetAmp === 0 && m.amp < 0.05);
@@ -329,7 +325,6 @@ export class ArohaSoundObjectEngine {
       slot.sustained = false;
     }
 
-    // Polyphonic stereo Web Audio voice (supports optional binaural detune)
     this._stopAudioVoice(note);
     const now = this.audioCtx.currentTime;
     const baseHz = 440 * Math.pow(2, (note - 69) / 12) * this.pitchBendRatio;
@@ -396,27 +391,31 @@ export class ArohaSoundObjectEngine {
     this.audioVoices.delete(note);
   }
 
-  panicMute() {
+  panicMute(reason = 'Panic Mute') {
     Array.from(this.audioVoices.keys()).forEach(n => this._stopAudioVoice(n));
     this.sustainDown = false;
     this.frozen = false;
-    this.modes.forEach(m => { m.targetAmp = 0; m.sustained = false; m.note = -1; });
+    this.modes.forEach(m => { m.targetAmp = 0; m.amp = 0; m.sustained = false; m.note = -1; });
+    if (this.onMidiActivity) this.onMidiActivity(reason);
+    if (this.onPanic) this.onPanic(reason);
     if (this.onStateChange) this.onStateChange();
   }
 
-  setParam(name, norm) {
+  setParam(name, norm, immediate = true) {
     const v = Math.max(0, Math.min(1, norm));
-    if (name === 'solidify') this.solidify = v;
-    if (name === 'twist') this.twist = v * 3.0;
-    if (name === 'sharpness') this.sharpness = v;
-    if (name === 'binauralHz') {
-      this.binauralHz = v * 12.0;
-      this._refreshVoiceFrequencies();
-    }
-    if (name === 'masterVol') {
-      this.masterVol = v * 0.5;
-      if (this.masterGain && this.audioCtx) {
-        this.masterGain.gain.setTargetAtTime(this.masterVol, this.audioCtx.currentTime, 0.04);
+    let scaled = v;
+    if (name === 'twist') scaled = v * 3.0;
+    if (name === 'binauralHz') scaled = v * 12.0;
+    if (name === 'masterVol') scaled = v * 0.5;
+
+    if (name in this._paramTargets) {
+      this._paramTargets[name] = scaled;
+      if (immediate) {
+        this[name] = scaled;
+        if (name === 'binauralHz') this._refreshVoiceFrequencies();
+        if (name === 'masterVol' && this.masterGain && this.audioCtx) {
+          this.masterGain.gain.setTargetAtTime(this.masterVol, this.audioCtx.currentTime, 0.04);
+        }
       }
     }
     if (this.onStateChange) this.onStateChange();
@@ -445,10 +444,64 @@ export class ArohaSoundObjectEngine {
     }
     this.micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
     this.micSource = this.audioCtx.createMediaStreamSource(this.micStream);
-    // Feed analyser only (no speaker loopback)
     this.micSource.connect(this.analyser);
     this.micActive = true;
     return true;
+  }
+
+  // Public MIDI dispatcher (used by Web MIDI inputs and automated Playwright tests)
+  handleMidiMessage(data) {
+    if (!data || data.length < 3) return;
+    const [status, d1, d2] = data;
+    const cmd = status & 0xf0;
+
+    if (cmd === 0x90 && d2 > 0) {
+      this.noteOn(d1, d2 / 127);
+      if (this.onMidiActivity) this.onMidiActivity(`Note ${d1} vel ${d2}`);
+    } else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
+      this.noteOff(d1);
+    } else if (cmd === 0xb0) {
+      // Oxygen 61 hardware transport Stop/Record panic mute (CC116 / CC118)
+      if ((d1 === 116 || d1 === 118) && d2 >= 64) {
+        this.panicMute(`CC${d1} Hardware Panic`);
+        return;
+      }
+      if (d1 === 64) {
+        const down = d2 >= 64;
+        this.sustainDown = down;
+        if (!down) {
+          this.modes.forEach(m => {
+            if (m.sustained) {
+              m.sustained = false;
+              if (!this.frozen) m.targetAmp = 0;
+              this._stopAudioVoice(m.note);
+            }
+          });
+        }
+        if (this.onStateChange) this.onStateChange();
+        return;
+      }
+      if (this.midiLearnTarget) {
+        this.ccMap[d1] = this.midiLearnTarget;
+        this._saveCcMap();
+        const assigned = this.midiLearnTarget;
+        this.midiLearnTarget = null;
+        if (this.onMidiActivity) this.onMidiActivity(`Learned CC${d1} -> ${assigned}`);
+      }
+      const target = this.ccMap[d1];
+      if (target) {
+        // Apply 45 ms exponential slew smoothing to MIDI CC fader motion
+        this.setParam(target, d2 / 127, false);
+        if (this.onMidiActivity) this.onMidiActivity(`CC${d1} (${target}) = ${d2}`);
+      } else if (this.onMidiActivity) {
+        this.onMidiActivity(`CC${d1} = ${d2} (unmapped)`);
+      }
+    } else if (cmd === 0xe0) {
+      const bend = ((d2 << 7) | d1) - 8192;
+      this.pitchBendRatio = Math.pow(2, (bend / 8192) * (2 / 12));
+      this._refreshVoiceFrequencies();
+      if (this.onStateChange) this.onStateChange();
+    }
   }
 
   async initMidi(onStatus) {
@@ -462,50 +515,7 @@ export class ArohaSoundObjectEngine {
         const inputs = Array.from(access.inputs.values());
         this.midiDeviceName = inputs.length ? inputs.map(i => i.name).join(', ') : 'None detected';
         inputs.forEach(input => {
-          input.onmidimessage = (msg) => {
-            const [status, d1, d2] = msg.data;
-            const cmd = status & 0xf0;
-            if (cmd === 0x90 && d2 > 0) {
-              this.noteOn(d1, d2 / 127);
-              if (this.onMidiActivity) this.onMidiActivity(`Note ${d1} vel ${d2}`);
-            } else if (cmd === 0x80 || (cmd === 0x90 && d2 === 0)) {
-              this.noteOff(d1);
-            } else if (cmd === 0xb0) {
-              if (d1 === 64) {
-                const down = d2 >= 64;
-                this.sustainDown = down;
-                if (!down) {
-                  this.modes.forEach(m => {
-                    if (m.sustained) {
-                      m.sustained = false;
-                      if (!this.frozen) m.targetAmp = 0;
-                      this._stopAudioVoice(m.note);
-                    }
-                  });
-                }
-                if (this.onStateChange) this.onStateChange();
-                return;
-              }
-              if (this.midiLearnTarget) {
-                this.ccMap[d1] = this.midiLearnTarget;
-                this._saveCcMap();
-                const assigned = this.midiLearnTarget;
-                this.midiLearnTarget = null;
-                if (this.onMidiActivity) this.onMidiActivity(`Learned CC${d1} -> ${assigned}`);
-              }
-              const target = this.ccMap[d1];
-              if (target) {
-                this.setParam(target, d2 / 127);
-                if (this.onMidiActivity) this.onMidiActivity(`CC${d1} (${target}) = ${d2}`);
-              } else if (this.onMidiActivity) {
-                this.onMidiActivity(`CC${d1} = ${d2} (unmapped)`);
-              }
-            } else if (cmd === 0xe0) {
-              const bend = ((d2 << 7) | d1) - 8192;
-              this.pitchBendRatio = Math.pow(2, (bend / 8192) * (2 / 12));
-              this._refreshVoiceFrequencies();
-            }
-          };
+          input.onmidimessage = (msg) => this.handleMidiMessage(msg.data);
         });
         if (onStatus) onStatus(this.midiDeviceName);
       };
@@ -547,7 +557,6 @@ export class ArohaSoundObjectEngine {
     return sum;
   }
 
-  // Export current sound-sculpted 3D form as a watertight Wavefront .OBJ mesh
   exportObjMesh(latSteps = 56, lonSteps = 72) {
     const lines = ['# AROHA Sound-to-Object 3D Mesh', '# Generated from active MIDI standing-wave eigenmodes'];
     const baseR = 0.14 + 0.68 * Math.min(1.15, this.solidify + this.audioEnergy * 0.35);
@@ -597,7 +606,21 @@ export class ArohaSoundObjectEngine {
       this._fpsStamp = now;
     }
 
-    // Sample live FFT energy (from MIDI synth and/or Mic line-in)
+    // 45 ms frame-rate-independent exponential smoothing on CC parameters
+    const slewAlpha = 1.0 - Math.exp(-dt / CC_SLEW_TAU_SEC);
+    const prevBin = this.binauralHz;
+    const prevVol = this.masterVol;
+    this.solidify   += (this._paramTargets.solidify   - this.solidify)   * slewAlpha;
+    this.twist      += (this._paramTargets.twist      - this.twist)      * slewAlpha;
+    this.sharpness  += (this._paramTargets.sharpness  - this.sharpness)  * slewAlpha;
+    this.binauralHz += (this._paramTargets.binauralHz - this.binauralHz) * slewAlpha;
+    this.masterVol  += (this._paramTargets.masterVol  - this.masterVol)  * slewAlpha;
+
+    if (Math.abs(this.binauralHz - prevBin) > 0.02) this._refreshVoiceFrequencies();
+    if (Math.abs(this.masterVol - prevVol) > 0.002 && this.masterGain && this.audioCtx) {
+      this.masterGain.gain.setTargetAtTime(this.masterVol, this.audioCtx.currentTime, 0.03);
+    }
+
     if (this.analyser && this.fftBins) {
       this.analyser.getByteFrequencyData(this.fftBins);
       let s = 0;
@@ -611,7 +634,6 @@ export class ArohaSoundObjectEngine {
       const instant = s / (n * 255);
       this.audioEnergy = this.audioEnergy * 0.78 + instant * 0.22;
 
-      // If Mic is active and no MIDI notes held, inject live pitch-bin mode into slot 0
       if (this.micActive && !this.frozen && this.audioVoices.size === 0 && peakVal > 28) {
         const m0 = this.modes[0];
         m0.kx = 1.8 + (peakBin % 6) * 0.85;
@@ -621,7 +643,6 @@ export class ArohaSoundObjectEngine {
       }
     }
 
-    // Smooth voice amplitudes and slow idle orbit
     let activeEnergy = 0;
     for (let i = 0; i < MAX_MODES; i++) {
       const m = this.modes[i];

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>AROHA Sound-to-Object &mdash; MIDI 3D Sculptor + TinyLev Bridge</title>
   <style>
-    :root { --bg:#05080e; --panel:rgba(10,16,26,0.84); --border:rgba(255,255,255,0.14); --text:#e6edf3; --muted:#9ab0c8; --accent:#38bdf8; --warn:#f59e0b; }
+    :root { --bg:#05080e; --panel:rgba(10,16,26,0.84); --border:rgba(255,255,255,0.14); --text:#e6edf3; --muted:#9ab0c8; --accent:#38bdf8; --warn:#f59e0b; --ok:#34d399; }
     * { box-sizing: border-box; }
     html, body { margin:0; width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,sans-serif; }
     canvas#stage { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
@@ -16,6 +16,7 @@
     .bar { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
     button { background:#142033; color:var(--text); border:1px solid #2b3f5e; border-radius:6px; padding:5px 9px; font-size:12px; cursor:pointer; }
     button:hover { border-color:var(--accent); }
+    button:disabled { opacity:0.55; cursor:wait; }
     button.active { background:#1d3b5c; border-color:var(--accent); }
     button.live { background:#4b2b0a; border-color:var(--warn); color:#fde68a; }
     .panel { width:min(700px, 100%); }
@@ -31,6 +32,8 @@
     .key.sharp { background:#0c1320; border-color:#22324a; }
     .key.down { background:#225a82; border-color:#7dd3fc; }
     .meta { font-size:11px; color:var(--muted); margin-top:7px; font-variant-numeric:tabular-nums; }
+    .ack-ok { color:var(--ok); }
+    .ack-err { color:#f87171; }
   </style>
 </head>
 <body>
@@ -55,7 +58,9 @@
         <label class="inline">Phase <input id="rngPhase" type="range" min="0" max="359" step="1" value="0" /><span id="lblPhase">0&deg;</span></label>
         <button id="btnStepDown" title="Nudge node down">Step &minus;</button>
         <button id="btnStepUp" title="Nudge node up">Step +</button>
+        <button id="btnPing" title="Send 0x04 round-trip ping to Arduino Nano">Ping Nano</button>
         <span id="serialStatus" class="meta" style="margin:0;">TinyLev: Disconnected</span>
+        <span id="ackStatus" class="meta" style="margin:0;">ACK: &mdash;</span>
       </div>
     </div>
 
@@ -107,9 +112,11 @@
     const midiLog = document.getElementById('midiLog');
     const telemetry = document.getElementById('telemetry');
     const serialStatus = document.getElementById('serialStatus');
+    const ackStatus = document.getElementById('ackStatus');
     const btnSerial = document.getElementById('btnSerial');
     const btnLevDrive = document.getElementById('btnLevDrive');
     const btnMidiPhase = document.getElementById('btnMidiPhase');
+    const btnPing = document.getElementById('btnPing');
     const rngPhase = document.getElementById('rngPhase');
     const lblPhase = document.getElementById('lblPhase');
 
@@ -120,6 +127,14 @@
     const rngVol = document.getElementById('rngVol');
 
     let lastMidiNote = 60;
+
+    const formatAck = (ack) => {
+      const nHex = '0x' + ack.nonce.toString(16).toUpperCase().padStart(2, '0');
+      const pHex = '0x' + ack.phaseByte.toString(16).toUpperCase().padStart(2, '0');
+      const driveTxt = ack.enabled ? '40kHz' : 'Standby';
+      const latTxt = ack.latencyMs !== null ? `${ack.latencyMs}ms` : 'rx';
+      return `ACK: ${nHex} | ${driveTxt} | ${ack.phaseDeg}\u00b0 (${pHex}) | ${latTxt}`;
+    };
 
     const syncSerialUi = (msg) => {
       const s = tinyLev.getSnapshot();
@@ -133,6 +148,10 @@
     };
 
     tinyLev.onStatus = (msg) => syncSerialUi(msg);
+    tinyLev.onAck = (ack) => {
+      ackStatus.className = 'meta ack-ok';
+      ackStatus.textContent = formatAck(ack);
+    };
     if (!tinyLev.isSupported) {
       serialStatus.textContent = 'TinyLev: Web Serial requires Chrome/Edge on localhost';
     }
@@ -145,7 +164,6 @@
       rngVol.value = String((engine.masterVol / 0.5).toFixed(2));
     };
 
-    // Intercept noteOn so both Web MIDI and on-screen/keyboard chords drive TinyLev phase
     const origNoteOn = engine.noteOn.bind(engine);
     engine.noteOn = (note, velocity = 0.85) => {
       lastMidiNote = note;
@@ -183,6 +201,27 @@
       tinyLev.midiLinked = !tinyLev.midiLinked;
       btnMidiPhase.textContent = `MIDI \u2192 Phase: ${tinyLev.midiLinked ? 'On' : 'Off'}`;
       btnMidiPhase.classList.toggle('active', tinyLev.midiLinked);
+    };
+
+    btnPing.onclick = async () => {
+      if (!tinyLev.connected) {
+        ackStatus.className = 'meta ack-err';
+        ackStatus.textContent = 'ACK: connect TinyLev first';
+        return;
+      }
+      btnPing.disabled = true;
+      ackStatus.className = 'meta';
+      ackStatus.textContent = 'ACK: pinging Nano...';
+      try {
+        const ack = await tinyLev.ping(null, 1000);
+        ackStatus.className = 'meta ack-ok';
+        ackStatus.textContent = formatAck(ack);
+      } catch (err) {
+        ackStatus.className = 'meta ack-err';
+        ackStatus.textContent = `ACK: ${err.message || 'timeout'}`;
+      } finally {
+        btnPing.disabled = false;
+      }
     };
 
     rngPhase.oninput = (e) => {
@@ -255,7 +294,6 @@
       document.getElementById('btnFreeze').textContent = 'Freeze Object (Space)';
     };
 
-    // On-screen & computer keyboard (C4..C5)
     const keyDefs = [
       { label: 'C4 (A)', note: 60, key: 'a' },
       { label: 'C# (W)', note: 61, key: 'w', sharp: true },
@@ -308,7 +346,6 @@
       }
     });
 
-    // Orbit + zoom
     let lastPos = null;
     canvas.addEventListener('pointerdown', (e) => {
       canvas.setPointerCapture(e.pointerId);
@@ -335,5 +372,72 @@
     };
     requestAnimationFrame(loop);
   </script>
+  <!-- aroha-live-bus-pub:start -->
+  <script type="module">
+    import { ArohaLiveBus } from './js/aroha-live-bus.js';
+    const bus = new ArohaLiveBus('aroha_live_bus');
+    const eng = window.__arohaSoundObj;
+    const lev = window.__arohaTinyLevBridge;
+    if (eng) {
+      const prevPanic = eng.onPanic;
+      eng.onPanic = (reason) => {
+        if (prevPanic) prevPanic(reason);
+        if (lev) lev.setEnabled(false).catch(() => {});
+        const fBtn = document.getElementById('btnFreeze');
+        if (fBtn) { fBtn.classList.remove('active'); fBtn.textContent = 'Freeze Object (Space)'; }
+        bus.publish('panic', { reason }, 0);
+      };
+      const prevState = eng.onStateChange;
+      eng.onStateChange = () => {
+        if (prevState) prevState();
+        bus.publish('sculpt_state', {
+          twist: eng.twist,
+          solidify: eng.solidify,
+          sharpness: eng.sharpness,
+          activeModes: eng.activeModeCount
+        }, 50);
+      };
+    }
+  </script>
+  <!-- aroha-live-bus-pub:end -->
+  <!-- aroha-reel-rec:start -->
+  <script type="module">
+    import { ArohaReelRecorder } from './js/aroha-reel-recorder.js';
+    const canvas = document.getElementById('stage');
+    const bar = document.querySelector('.hud .bar');
+    if (canvas && bar) {
+      const btnGuide = document.createElement('button');
+      btnGuide.id = 'btnReelGuide';
+      btnGuide.textContent = '9:16 Guide';
+      const btnRec = document.createElement('button');
+      btnRec.id = 'btnRecReel';
+      btnRec.textContent = 'Rec .WebM';
+      bar.appendChild(btnGuide);
+      bar.appendChild(btnRec);
+
+      const rec = new ArohaReelRecorder(canvas, {
+        filePrefix: 'aroha-sound-object-reel',
+        getAudioTap: () => {
+          const eng = window.__arohaSoundObj;
+          if (!eng) return null;
+          eng.initAudio();
+          return { audioCtx: eng.audioCtx, sourceNode: eng.analyser || eng.masterGain };
+        },
+        onStateChange: ({ recording, elapsedSec }) => {
+          btnRec.classList.toggle('active', recording);
+          btnRec.textContent = recording ? `Stop (${elapsedSec}s)` : 'Rec .WebM';
+        }
+      });
+      window.__arohaSoundRecorder = rec;
+      btnGuide.onclick = () => {
+        const on = rec.toggleReelGuide();
+        btnGuide.classList.toggle('active', on);
+      };
+      btnRec.onclick = () => {
+        try { rec.toggle(); } catch (e) { btnRec.textContent = 'Rec Unsupported'; }
+      };
+    }
+  </script>
+  <!-- aroha-reel-rec:end -->
 </body>
 </html>
