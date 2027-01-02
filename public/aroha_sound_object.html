@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AROHA Sound-to-Object &mdash; MIDI 3D Sculptor + TinyLev Bridge</title>
+  <style>
+    :root { --bg:#05080e; --panel:rgba(10,16,26,0.84); --border:rgba(255,255,255,0.14); --text:#e6edf3; --muted:#9ab0c8; --accent:#38bdf8; --warn:#f59e0b; }
+    * { box-sizing: border-box; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,sans-serif; }
+    canvas#stage { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+    canvas#stage:active { cursor:grabbing; }
+    .hud { position:fixed; inset:14px; pointer-events:none; display:flex; flex-direction:column; justify-content:space-between; gap:10px; }
+    .stack { display:flex; flex-direction:column; gap:8px; }
+    .bar, .panel { pointer-events:auto; background:var(--panel); backdrop-filter:blur(8px); border:1px solid var(--border); border-radius:10px; padding:9px 12px; }
+    .bar { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+    button { background:#142033; color:var(--text); border:1px solid #2b3f5e; border-radius:6px; padding:5px 9px; font-size:12px; cursor:pointer; }
+    button:hover { border-color:var(--accent); }
+    button.active { background:#1d3b5c; border-color:var(--accent); }
+    button.live { background:#4b2b0a; border-color:var(--warn); color:#fde68a; }
+    .panel { width:min(700px, 100%); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px 12px; margin-top:8px; }
+    .ctrl { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--muted); }
+    .ctrl-head { display:flex; justify-content:space-between; align-items:center; }
+    .learn-btn { padding:2px 6px; font-size:10px; }
+    label.inline { font-size:11px; color:var(--muted); display:inline-flex; align-items:center; gap:6px; }
+    input[type="range"] { width:100%; accent-color:var(--accent); cursor:pointer; }
+    input#rngPhase { width:110px; }
+    .keys { display:flex; gap:4px; margin-top:10px; flex-wrap:wrap; }
+    .key { flex:1 1 36px; padding:10px 4px; font-size:11px; text-align:center; background:#162235; border:1px solid #304564; border-radius:5px; user-select:none; }
+    .key.sharp { background:#0c1320; border-color:#22324a; }
+    .key.down { background:#225a82; border-color:#7dd3fc; }
+    .meta { font-size:11px; color:var(--muted); margin-top:7px; font-variant-numeric:tabular-nums; }
+  </style>
+</head>
+<body>
+  <canvas id="stage" aria-label="3D MIDI standing-wave object"></canvas>
+
+  <div class="hud">
+    <div class="stack">
+      <div class="bar">
+        <button id="btnFreeze">Freeze Object (Space)</button>
+        <button id="btnShell">Form: Solid</button>
+        <button id="btnColor">Mode: Scientific</button>
+        <button id="btnMic">Mic / Guitar FFT: Off</button>
+        <button id="btnObj">Export .OBJ 3D Mesh</button>
+        <button id="btnPanic">Panic / Clear</button>
+        <span id="midiStatus" class="meta" style="margin:0;">MIDI: scanning&hellip;</span>
+      </div>
+
+      <div class="bar" aria-label="TinyLev 40kHz Web Serial Bridge">
+        <button id="btnSerial">Connect TinyLev (USB)</button>
+        <button id="btnLevDrive">40kHz Drive: Standby</button>
+        <button id="btnMidiPhase" class="active">MIDI &rarr; Phase: On</button>
+        <label class="inline">Phase <input id="rngPhase" type="range" min="0" max="359" step="1" value="0" /><span id="lblPhase">0&deg;</span></label>
+        <button id="btnStepDown" title="Nudge node down">Step &minus;</button>
+        <button id="btnStepUp" title="Nudge node up">Step +</button>
+        <span id="serialStatus" class="meta" style="margin:0;">TinyLev: Disconnected</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <strong style="font-size:15px;">AROHA Sound-to-Object Sculptor</strong>
+        <span id="midiLog" class="meta" style="margin:0;">Play MIDI keys or A-K keys below</span>
+      </div>
+
+      <div class="grid">
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Presence / Solidify (CC73/1)</span><button class="learn-btn" data-learn="solidify">Learn</button></div>
+          <input id="rngSolidify" type="range" min="0" max="1" step="0.01" value="0.25" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Helical Twist (CC75/2)</span><button class="learn-btn" data-learn="twist">Learn</button></div>
+          <input id="rngTwist" type="range" min="0" max="1" step="0.01" value="0.22" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Wave Depth (CC72/3)</span><button class="learn-btn" data-learn="sharpness">Learn</button></div>
+          <input id="rngSharp" type="range" min="0" max="1" step="0.01" value="0.55" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Stereo Detune 0-12Hz (CC91/4)</span><button class="learn-btn" data-learn="binauralHz">Learn</button></div>
+          <input id="rngBin" type="range" min="0" max="1" step="0.01" value="0.00" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Synth Volume (CC7/5)</span><button class="learn-btn" data-learn="masterVol">Learn</button></div>
+          <input id="rngVol" type="range" min="0" max="1" step="0.01" value="0.44" />
+        </div>
+      </div>
+
+      <div class="keys" id="piano"></div>
+      <div class="meta" id="telemetry"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { ArohaSoundObjectEngine } from './js/aroha-sound-object-engine.js';
+    import { ArohaTinyLevBridge } from './js/aroha-tinylev-serial.js';
+
+    const canvas = document.getElementById('stage');
+    const engine = new ArohaSoundObjectEngine(canvas);
+    const tinyLev = new ArohaTinyLevBridge();
+    window.__arohaSoundObj = engine;
+    window.__arohaTinyLevBridge = tinyLev;
+
+    const midiStatus = document.getElementById('midiStatus');
+    const midiLog = document.getElementById('midiLog');
+    const telemetry = document.getElementById('telemetry');
+    const serialStatus = document.getElementById('serialStatus');
+    const btnSerial = document.getElementById('btnSerial');
+    const btnLevDrive = document.getElementById('btnLevDrive');
+    const btnMidiPhase = document.getElementById('btnMidiPhase');
+    const rngPhase = document.getElementById('rngPhase');
+    const lblPhase = document.getElementById('lblPhase');
+
+    const rngSolidify = document.getElementById('rngSolidify');
+    const rngTwist = document.getElementById('rngTwist');
+    const rngSharp = document.getElementById('rngSharp');
+    const rngBin = document.getElementById('rngBin');
+    const rngVol = document.getElementById('rngVol');
+
+    let lastMidiNote = 60;
+
+    const syncSerialUi = (msg) => {
+      const s = tinyLev.getSnapshot();
+      btnSerial.textContent = s.connected ? 'Disconnect TinyLev' : 'Connect TinyLev (USB)';
+      btnSerial.classList.toggle('active', s.connected);
+      btnLevDrive.textContent = s.driveEnabled ? '40kHz Drive: ACTIVE' : '40kHz Drive: Standby';
+      btnLevDrive.classList.toggle('live', s.driveEnabled);
+      rngPhase.value = String(Math.round(s.phaseDeg));
+      lblPhase.textContent = `${Math.round(s.phaseDeg)}\u00b0`;
+      serialStatus.textContent = `TinyLev: ${msg || (s.connected ? 'Connected' : 'Disconnected')} | TX: ${s.txCount}`;
+    };
+
+    tinyLev.onStatus = (msg) => syncSerialUi(msg);
+    if (!tinyLev.isSupported) {
+      serialStatus.textContent = 'TinyLev: Web Serial requires Chrome/Edge on localhost';
+    }
+
+    const syncSliders = () => {
+      rngSolidify.value = String(engine.solidify.toFixed(2));
+      rngTwist.value = String((engine.twist / 3.0).toFixed(2));
+      rngSharp.value = String(engine.sharpness.toFixed(2));
+      rngBin.value = String((engine.binauralHz / 12.0).toFixed(2));
+      rngVol.value = String((engine.masterVol / 0.5).toFixed(2));
+    };
+
+    // Intercept noteOn so both Web MIDI and on-screen/keyboard chords drive TinyLev phase
+    const origNoteOn = engine.noteOn.bind(engine);
+    engine.noteOn = (note, velocity = 0.85) => {
+      lastMidiNote = note;
+      origNoteOn(note, velocity);
+      tinyLev.syncFromMidi(note, engine.twist, engine.pitchBendRatio);
+    };
+
+    engine.onStateChange = () => {
+      syncSliders();
+      if (tinyLev.midiLinked && tinyLev.connected) {
+        tinyLev.syncFromMidi(lastMidiNote, engine.twist, engine.pitchBendRatio);
+      }
+    };
+    engine.onMidiActivity = (txt) => { midiLog.textContent = txt; };
+    engine.initMidi((name) => { midiStatus.textContent = `MIDI: ${name}`; });
+
+    // TinyLev controls
+    btnSerial.onclick = async () => {
+      try {
+        if (tinyLev.connected) {
+          await tinyLev.disconnect();
+        } else {
+          await tinyLev.connect(115200);
+        }
+      } catch (err) {
+        serialStatus.textContent = `TinyLev: ${err.message || 'Connection cancelled'}`;
+      }
+    };
+
+    btnLevDrive.onclick = async () => {
+      await tinyLev.setEnabled(!tinyLev.driveEnabled);
+    };
+
+    btnMidiPhase.onclick = () => {
+      tinyLev.midiLinked = !tinyLev.midiLinked;
+      btnMidiPhase.textContent = `MIDI \u2192 Phase: ${tinyLev.midiLinked ? 'On' : 'Off'}`;
+      btnMidiPhase.classList.toggle('active', tinyLev.midiLinked);
+    };
+
+    rngPhase.oninput = (e) => {
+      tinyLev.setPhaseDeg(Number(e.target.value), true).catch(() => {});
+    };
+    document.getElementById('btnStepDown').onclick = () => tinyLev.stepPhase(-2).catch(() => {});
+    document.getElementById('btnStepUp').onclick = () => tinyLev.stepPhase(2).catch(() => {});
+
+    // Sculpt sliders + MIDI Learn
+    rngSolidify.oninput = (e) => engine.setParam('solidify', Number(e.target.value));
+    rngTwist.oninput = (e) => engine.setParam('twist', Number(e.target.value));
+    rngSharp.oninput = (e) => engine.setParam('sharpness', Number(e.target.value));
+    rngBin.oninput = (e) => engine.setParam('binauralHz', Number(e.target.value));
+    rngVol.oninput = (e) => engine.setParam('masterVol', Number(e.target.value));
+
+    document.querySelectorAll('[data-learn]').forEach((btn) => {
+      btn.onclick = () => {
+        const param = btn.getAttribute('data-learn');
+        engine.midiLearnTarget = (engine.midiLearnTarget === param) ? null : param;
+        midiLog.textContent = engine.midiLearnTarget
+          ? `Move any MIDI fader/knob to map -> ${param}`
+          : 'MIDI Learn cancelled';
+      };
+    });
+
+    const toggleFreeze = () => {
+      engine.frozen = !engine.frozen;
+      const b = document.getElementById('btnFreeze');
+      b.classList.toggle('active', engine.frozen);
+      b.textContent = engine.frozen ? 'Frozen (Space)' : 'Freeze Object (Space)';
+    };
+    document.getElementById('btnFreeze').onclick = toggleFreeze;
+
+    document.getElementById('btnShell').onclick = (e) => {
+      engine.shellMode = !engine.shellMode;
+      e.target.textContent = `Form: ${engine.shellMode ? 'Nodal Shell' : 'Solid'}`;
+      e.target.classList.toggle('active', engine.shellMode);
+    };
+
+    document.getElementById('btnColor').onclick = (e) => {
+      engine.colorMode = engine.colorMode === 'scientific' ? 'natural' : 'scientific';
+      e.target.textContent = `Mode: ${engine.colorMode === 'scientific' ? 'Scientific' : 'Natural'}`;
+    };
+
+    document.getElementById('btnMic').onclick = async (e) => {
+      try {
+        const on = await engine.toggleMic();
+        e.target.textContent = `Mic / Guitar FFT: ${on ? 'On' : 'Off'}`;
+        e.target.classList.toggle('active', on);
+      } catch {
+        e.target.textContent = 'Mic FFT: Denied';
+      }
+    };
+
+    document.getElementById('btnObj').onclick = () => {
+      const objText = engine.exportObjMesh(56, 72);
+      const blob = new Blob([objText], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `aroha-sound-object-${Date.now()}.obj`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    document.getElementById('btnPanic').onclick = () => {
+      engine.panicMute();
+      tinyLev.setEnabled(false).catch(() => {});
+      document.getElementById('btnFreeze').classList.remove('active');
+      document.getElementById('btnFreeze').textContent = 'Freeze Object (Space)';
+    };
+
+    // On-screen & computer keyboard (C4..C5)
+    const keyDefs = [
+      { label: 'C4 (A)', note: 60, key: 'a' },
+      { label: 'C# (W)', note: 61, key: 'w', sharp: true },
+      { label: 'D4 (S)', note: 62, key: 's' },
+      { label: 'D# (E)', note: 63, key: 'e', sharp: true },
+      { label: 'E4 (D)', note: 64, key: 'd' },
+      { label: 'F4 (F)', note: 65, key: 'f' },
+      { label: 'F# (T)', note: 66, key: 't', sharp: true },
+      { label: 'G4 (G)', note: 67, key: 'g' },
+      { label: 'G# (Y)', note: 68, key: 'y', sharp: true },
+      { label: 'A4 (H)', note: 69, key: 'h' },
+      { label: 'A# (U)', note: 70, key: 'u', sharp: true },
+      { label: 'B4 (J)', note: 71, key: 'j' },
+      { label: 'C5 (K)', note: 72, key: 'k' }
+    ];
+
+    const piano = document.getElementById('piano');
+    const keyEls = new Map();
+    keyDefs.forEach((kd) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'key' + (kd.sharp ? ' sharp' : '');
+      el.textContent = kd.label;
+      el.onpointerdown = () => { el.classList.add('down'); engine.noteOn(kd.note, 0.85); };
+      const up = () => { el.classList.remove('down'); engine.noteOff(kd.note); };
+      el.onpointerup = up;
+      el.onpointerleave = up;
+      piano.appendChild(el);
+      keyEls.set(kd.key, { el, note: kd.note });
+    });
+
+    const heldKeys = new Set();
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+      if (e.key === ' ') { e.preventDefault(); toggleFreeze(); return; }
+      const entry = keyEls.get(e.key.toLowerCase());
+      if (entry && !heldKeys.has(entry.note)) {
+        heldKeys.add(entry.note);
+        entry.el.classList.add('down');
+        engine.noteOn(entry.note, 0.85);
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      const entry = keyEls.get(e.key.toLowerCase());
+      if (entry) {
+        heldKeys.delete(entry.note);
+        entry.el.classList.remove('down');
+        engine.noteOff(entry.note);
+      }
+    });
+
+    // Orbit + zoom
+    let lastPos = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      lastPos = { x: e.clientX, y: e.clientY };
+      engine.isDragging = true;
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!lastPos) return;
+      engine.rotateBy(e.clientX - lastPos.x, e.clientY - lastPos.y);
+      lastPos = { x: e.clientX, y: e.clientY };
+    });
+    const endDrag = () => { lastPos = null; engine.isDragging = false; };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); engine.zoomBy(e.deltaY * 0.002); }, { passive: false });
+
+    let tick = 0;
+    const loop = () => {
+      engine.render();
+      if ((tick++ % 10) === 0) {
+        telemetry.textContent = `Active Eigenmodes: ${engine.activeModeCount}/6 | Twist: ${engine.twist.toFixed(2)} | Detune: ${engine.binauralHz.toFixed(1)} Hz | Phase: ${tinyLev.phaseDeg.toFixed(0)}\u00b0 | ${engine.fps} FPS`;
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

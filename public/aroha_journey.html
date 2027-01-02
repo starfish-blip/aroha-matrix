@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AROHA Journey &mdash; Hopf-Chladni 1+1=3</title>
+  <style>
+    :root {
+      --bg: #05080d;
+      --panel: rgba(10, 15, 24, 0.80);
+      --border: rgba(255, 255, 255, 0.13);
+      --text: #e6edf3;
+      --muted: #9eb0c7;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+    canvas#field { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    canvas#field:active { cursor: grabbing; }
+    .hud { position: fixed; inset: 14px; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; transition: opacity 0.2s ease; }
+    .hud.hidden { opacity: 0; }
+    .hud.hidden * { pointer-events: none !important; }
+    .bar { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; pointer-events: auto; background: var(--panel); backdrop-filter: blur(8px); padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); }
+    button, select { background: #141f31; color: var(--text); border: 1px solid #2b3d59; border-radius: 6px; padding: 5px 9px; font-size: 12px; cursor: pointer; }
+    button:hover, select:hover { border-color: var(--accent); }
+    button.active { background: #1d3557; border-color: var(--accent); }
+    label.ctrl { font-size: 11px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+    input[type="range"] { width: 72px; accent-color: var(--accent); cursor: pointer; }
+    .bottom-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px; }
+    .card { width: min(640px, 100%); background: var(--panel); backdrop-filter: blur(8px); padding: 14px 16px; border-radius: 12px; border: 1px solid var(--border); pointer-events: auto; }
+    .header-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    #chapterTitle { font-size: 19px; font-weight: 600; letter-spacing: 0.01em; }
+    #chapterCounter { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .progress { height: 3px; background: rgba(255,255,255,0.1); border-radius: 2px; margin: 8px 0 10px; overflow: hidden; }
+    .progress > div { height: 100%; background: var(--accent); width: 7%; transition: width 0.25s ease; }
+    #chapterNote { margin: 0; font-size: 14px; line-height: 1.45; }
+    .lens-box { margin-top: 10px; padding: 9px 11px; border-left: 2px solid var(--accent); background: rgba(255,255,255,0.035); border-radius: 0 6px 6px 0; }
+    .lens-head { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 3px; }
+    #lensNote { margin: 0; font-size: 13px; color: #d4e0ee; line-height: 1.4; }
+    .sliders { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 11px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .nav { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; align-items: center; }
+    .meta { font-size: 11px; color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
+    .disclaimer { font-size: 10.5px; color: #7e92ac; margin-top: 6px; line-height: 1.35; }
+    .hud-peek { position: fixed; right: 14px; bottom: 14px; z-index: 20; opacity: 0.65; }
+    .hud-peek:hover { opacity: 1; }
+    .fallback { position: fixed; inset: 0; display: none; place-items: center; background: #070a0f; text-align: center; padding: 24px; }
+  </style>
+</head>
+<body>
+  <canvas id="field" aria-label="Coupled Hopf-Chladni WebGL2 field"></canvas>
+  <div id="fallback" class="fallback">
+    <div>
+      <h2>WebGL2 unavailable in this browser</h2>
+      <p>The 14-chapter narrative and Web Audio harmonic engine still operate without GPU rendering.</p>
+    </div>
+  </div>
+
+  <div id="hud" class="hud">
+    <div class="bar">
+      <button id="btnAudio">Sound: Off (M)</button>
+      <button id="btnMic">Mic FFT: Off</button>
+      <button id="btnAuto">Auto-Flow ~6m (A)</button>
+      <button id="btnPause">Pause (P)</button>
+      <button id="btnMode">Mode: Scientific</button>
+      <select id="selFreq" aria-label="Listener tuning preset">
+        <option value="39.4784">39.48 Hz (4&pi;&sup2; preset)</option>
+        <option value="272.2">272.2 Hz (listener preset)</option>
+        <option value="432">432 Hz (listener preset)</option>
+        <option value="528">528 Hz (listener preset)</option>
+      </select>
+      <select id="selDensity" aria-label="Particle density">
+        <option value="60000">60k pts</option>
+        <option value="160000" selected>160k pts</option>
+        <option value="250000">250k pts</option>
+      </select>
+      <button id="btnExport">Export JSON</button>
+      <button id="btnFull">Fullscreen (F)</button>
+      <span id="midiStatus" class="meta" style="margin:0;">MIDI: scanning&hellip;</span>
+    </div>
+
+    <div class="bottom-row">
+      <div class="card">
+        <div class="header-line">
+          <div id="chapterTitle">01 &middot; Nothing</div>
+          <div id="chapterCounter">01 / 14</div>
+        </div>
+        <div class="progress"><div id="progressFill"></div></div>
+        <p id="chapterNote"></p>
+
+        <div class="lens-box">
+          <div class="lens-head" id="lensHead">Lens: Physics</div>
+          <p id="lensNote"></p>
+        </div>
+
+        <div class="sliders">
+          <label class="ctrl">&#9650; Reach <input id="rngCrest" type="range" min="0" max="1" step="0.01" value="0.20" /></label>
+          <label class="ctrl">&#9660; Resist <input id="rngTrough" type="range" min="0" max="1" step="0.01" value="0.20" /></label>
+          <label class="ctrl">Twist <input id="rngTwist" type="range" min="0.2" max="3.0" step="0.02" value="1.00" /></label>
+          <label class="ctrl">n <input id="rngN" type="range" min="1" max="8" step="1" value="3" /></label>
+          <label class="ctrl">m <input id="rngM" type="range" min="1" max="8" step="1" value="5" /></label>
+          <label class="ctrl">Trail <input id="rngDecay" type="range" min="0.88" max="0.985" step="0.005" value="0.962" /></label>
+        </div>
+
+        <div class="nav">
+          <button id="btnPrev">&larr; Prev</button>
+          <button id="btnNext">Next &rarr;</button>
+          <select id="selLens" aria-label="Interpretive lens"></select>
+          <button id="btnSnapshot">Save Snapshot</button>
+          <button id="btnReset">Reset 0</button>
+        </div>
+
+        <div class="meta" id="telemetry"></div>
+        <div class="disclaimer">
+          Interactive wave-synthesis model. Drag to orbit, scroll/pinch to zoom, press H to hide HUD. Tuning presets and cultural lenses are experiential doorways, not empirical physical or medical claims.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button id="btnHud" class="hud-peek" title="Toggle HUD (H)">HUD (H)</button>
+
+  <script type="module">
+    import { ArohaHopfEngine } from './js/aroha-hopf-engine.js';
+    import { JOURNEY_CHAPTERS, LENS_ORDER, LENS_LABELS } from './js/aroha-journey-chapters.js';
+    import { saveJourneyCheckpoint, loadJourneyCheckpoint, logJourneySnapshot, exportJourneyHistory } from './js/aroha-journey-store.js';
+
+    const canvas = document.getElementById('field');
+    const engine = new ArohaHopfEngine(canvas, 160000);
+    window.__arohaJourneyEngine = engine;
+
+    if (!engine.gl) {
+      document.getElementById('fallback').style.display = 'grid';
+    }
+
+    const hudEl = document.getElementById('hud');
+    const titleEl = document.getElementById('chapterTitle');
+    const counterEl = document.getElementById('chapterCounter');
+    const progressEl = document.getElementById('progressFill');
+    const noteEl = document.getElementById('chapterNote');
+    const lensHeadEl = document.getElementById('lensHead');
+    const lensNoteEl = document.getElementById('lensNote');
+    const metaEl = document.getElementById('telemetry');
+    const midiEl = document.getElementById('midiStatus');
+
+    const selFreq = document.getElementById('selFreq');
+    const selLens = document.getElementById('selLens');
+    const selDensity = document.getElementById('selDensity');
+    const rngCrest = document.getElementById('rngCrest');
+    const rngTrough = document.getElementById('rngTrough');
+    const rngTwist = document.getElementById('rngTwist');
+    const rngN = document.getElementById('rngN');
+    const rngM = document.getElementById('rngM');
+    const rngDecay = document.getElementById('rngDecay');
+
+    LENS_ORDER.forEach((key, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = LENS_LABELS[key];
+      selLens.appendChild(opt);
+    });
+
+    let autoFlowTimer = null;
+    let saveTimer = null;
+
+    const getStateSnapshot = () => ({
+      chapterIndex: engine.chapterIndex,
+      lensIndex: engine.lensIndex,
+      mode: engine.mode,
+      baseFreq: engine.baseFreq,
+      crest: Number(engine.crest.toFixed(3)),
+      trough: Number(engine.trough.toFixed(3)),
+      twist: Number(engine.twist.toFixed(3)),
+      chladniN: engine.chladniN,
+      chladniM: engine.chladniM,
+      trailDecay: Number(engine.trailDecay.toFixed(3)),
+      coupling: engine.couplingIndex
+    });
+
+    const queueSave = () => {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        saveJourneyCheckpoint(getStateSnapshot()).catch(() => {});
+      }, 250);
+    };
+
+    const syncHud = (persist = true) => {
+      const ch = JOURNEY_CHAPTERS[engine.chapterIndex] || JOURNEY_CHAPTERS[0];
+      const lensKey = LENS_ORDER[engine.lensIndex] || LENS_ORDER[0];
+      titleEl.textContent = `${ch.id} \u00b7 ${ch.title}`;
+      counterEl.textContent = `${ch.id} / ${String(JOURNEY_CHAPTERS.length).padStart(2, '0')}`;
+      progressEl.style.width = `${((engine.chapterIndex + 1) / JOURNEY_CHAPTERS.length) * 100}%`;
+      noteEl.textContent = engine.mode === 'scientific' ? ch.scientific : ch.natural;
+      lensHeadEl.textContent = `Lens: ${LENS_LABELS[lensKey]}`;
+      lensNoteEl.textContent = ch.lenses[lensKey] || '';
+      selLens.value = String(engine.lensIndex);
+
+      rngCrest.value = String(engine.crest.toFixed(2));
+      rngTrough.value = String(engine.trough.toFixed(2));
+      rngTwist.value = String(engine.twist.toFixed(2));
+      rngN.value = String(engine.chladniN);
+      rngM.value = String(engine.chladniM);
+      rngDecay.value = String(engine.trailDecay.toFixed(3));
+
+      if (persist) queueSave();
+    };
+
+    const updateTelemetry = () => {
+      const lensKey = LENS_ORDER[engine.lensIndex] || LENS_ORDER[0];
+      metaEl.textContent = `Mode: ${engine.mode} | Lens: ${LENS_LABELS[lensKey]} | 1+1=3 Coupling: ${engine.couplingIndex.toFixed(2)} | FFT: ${(engine.audioEnergy * 100).toFixed(0)}% | Chladni: (${engine.chladniN},${engine.chladniM}) | Base: ${engine.baseFreq.toFixed(2)} Hz | ${engine.fps} FPS`;
+    };
+
+    const goChapter = (idx, morphPreset = true) => {
+      engine.chapterIndex = (idx + JOURNEY_CHAPTERS.length) % JOURNEY_CHAPTERS.length;
+      const ch = JOURNEY_CHAPTERS[engine.chapterIndex];
+      if (morphPreset && ch && ch.preset) engine.applyPreset(ch.preset);
+      syncHud(true);
+    };
+
+    // Restore saved checkpoint
+    const saved = await loadJourneyCheckpoint().catch(() => null);
+    if (saved) {
+      engine.chapterIndex = Math.min(JOURNEY_CHAPTERS.length - 1, Math.max(0, Number(saved.chapterIndex) || 0));
+      engine.lensIndex = Math.min(LENS_ORDER.length - 1, Math.max(0, Number(saved.lensIndex) || 0));
+      engine.mode = saved.mode === 'natural' ? 'natural' : 'scientific';
+      engine.crest = Number(saved.crest ?? 0.2);
+      engine.trough = Number(saved.trough ?? 0.2);
+      engine.twist = Number(saved.twist ?? 1.0);
+      engine.chladniN = Number(saved.chladniN ?? 3);
+      engine.chladniM = Number(saved.chladniM ?? 5);
+      engine.trailDecay = Number(saved.trailDecay ?? 0.962);
+      if (saved.baseFreq) {
+        engine.baseFreq = Number(saved.baseFreq);
+        const match = Array.from(selFreq.options).find(o => Math.abs(Number(o.value) - engine.baseFreq) < 0.5);
+        if (match) selFreq.value = match.value;
+      }
+      document.getElementById('btnMode').textContent = `Mode: ${engine.mode === 'scientific' ? 'Scientific' : 'Natural'}`;
+    } else {
+      engine.applyPreset(JOURNEY_CHAPTERS[0].preset);
+    }
+
+    // Controls
+    document.getElementById('btnAudio').onclick = (e) => {
+      const on = engine.toggleAudio();
+      e.target.textContent = `Sound: ${on ? 'On' : 'Off'} (M)`;
+      e.target.classList.toggle('active', on);
+    };
+
+    document.getElementById('btnMic').onclick = async (e) => {
+      try {
+        const on = await engine.toggleMicInput();
+        e.target.textContent = `Mic FFT: ${on ? 'On' : 'Off'}`;
+        e.target.classList.toggle('active', on);
+      } catch (err) {
+        e.target.textContent = 'Mic FFT: Denied';
+      }
+    };
+
+    const toggleAutoFlow = () => {
+      const btn = document.getElementById('btnAuto');
+      if (autoFlowTimer) {
+        clearInterval(autoFlowTimer);
+        autoFlowTimer = null;
+        btn.classList.remove('active');
+        btn.textContent = 'Auto-Flow ~6m (A)';
+      } else {
+        // 14 chapters x 25.7s ~= 6 minutes
+        autoFlowTimer = setInterval(() => {
+          if (!engine.paused) goChapter(engine.chapterIndex + 1, true);
+        }, 25700);
+        btn.classList.add('active');
+        btn.textContent = 'Auto-Flow: On (A)';
+      }
+    };
+    document.getElementById('btnAuto').onclick = toggleAutoFlow;
+
+    document.getElementById('btnPause').onclick = (e) => {
+      engine.paused = !engine.paused;
+      e.target.textContent = engine.paused ? 'Resume (P)' : 'Pause (P)';
+      e.target.classList.toggle('active', engine.paused);
+    };
+
+    document.getElementById('btnMode').onclick = (e) => {
+      engine.mode = engine.mode === 'scientific' ? 'natural' : 'scientific';
+      e.target.textContent = `Mode: ${engine.mode === 'scientific' ? 'Scientific' : 'Natural'}`;
+      syncHud(true);
+    };
+
+    document.getElementById('btnPrev').onclick = () => goChapter(engine.chapterIndex - 1, true);
+    document.getElementById('btnNext').onclick = () => goChapter(engine.chapterIndex + 1, true);
+    selLens.onchange = (e) => { engine.lensIndex = Number(e.target.value); syncHud(true); };
+    selFreq.onchange = (e) => { engine.setBaseFrequency(Number(e.target.value)); syncHud(true); };
+    selDensity.onchange = (e) => { engine.setParticleCount(Number(e.target.value)); engine.trail?.clear(); };
+
+    document.getElementById('btnSnapshot').onclick = async (e) => {
+      await logJourneySnapshot(getStateSnapshot()).catch(() => {});
+      const prev = e.target.textContent;
+      e.target.textContent = 'Saved';
+      setTimeout(() => { e.target.textContent = prev; }, 900);
+    };
+
+    document.getElementById('btnExport').onclick = async () => {
+      const data = await exportJourneyHistory();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `aroha-journey-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    document.getElementById('btnReset').onclick = () => {
+      engine.cancelPresetMorph();
+      engine.targetYaw = 0; engine.targetPitch = 0.18; engine.targetZoom = 2.35;
+      engine.trail?.clear();
+      goChapter(0, true);
+    };
+
+    document.getElementById('btnFull').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    };
+
+    const toggleHud = () => hudEl.classList.toggle('hidden');
+    document.getElementById('btnHud').onclick = toggleHud;
+
+    // Sliders override preset morph
+    rngCrest.oninput = (e) => { engine.cancelPresetMorph(); engine.crest = Number(e.target.value); syncHud(true); };
+    rngTrough.oninput = (e) => { engine.cancelPresetMorph(); engine.trough = Number(e.target.value); syncHud(true); };
+    rngTwist.oninput = (e) => { engine.cancelPresetMorph(); engine.twist = Number(e.target.value); syncHud(true); };
+    rngN.oninput = (e) => { engine.chladniN = Number(e.target.value); syncHud(true); };
+    rngM.oninput = (e) => { engine.chladniM = Number(e.target.value); syncHud(true); };
+    rngDecay.oninput = (e) => { engine.cancelPresetMorph(); engine.trailDecay = Number(e.target.value); syncHud(true); };
+
+    // Pointer drag orbit + wheel/pinch zoom
+    const activePointers = new Map();
+    let lastPinchDist = null;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      engine.isDragging = true;
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      const prev = activePointers.get(e.pointerId);
+      const curr = { x: e.clientX, y: e.clientY };
+      activePointers.set(e.pointerId, curr);
+
+      if (activePointers.size === 1) {
+        engine.rotateBy(curr.x - prev.x, curr.y - prev.y);
+      } else if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist !== null) {
+          engine.zoomBy((lastPinchDist - dist) * 0.008);
+        }
+        lastPinchDist = dist;
+      }
+    });
+
+    const endPointer = (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = null;
+      if (activePointers.size === 0) engine.isDragging = false;
+    };
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      engine.zoomBy(e.deltaY * 0.0018);
+    }, { passive: false });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goChapter(engine.chapterIndex + 1, true); }
+      if (e.key === 'ArrowLeft') goChapter(engine.chapterIndex - 1, true);
+      if (e.key.toLowerCase() === 'l') { engine.lensIndex = (engine.lensIndex + 1) % LENS_ORDER.length; syncHud(true); }
+      if (e.key.toLowerCase() === 'm') document.getElementById('btnAudio').click();
+      if (e.key.toLowerCase() === 'p') document.getElementById('btnPause').click();
+      if (e.key.toLowerCase() === 'f') document.getElementById('btnFull').click();
+      if (e.key.toLowerCase() === 'a') toggleAutoFlow();
+      if (e.key.toLowerCase() === 'h') toggleHud();
+    });
+
+    engine.onMidiChange = () => syncHud(true);
+    engine.initMidi((name) => { midiEl.textContent = `MIDI: ${name}`; });
+    syncHud(false);
+
+    let hudTick = 0;
+    const loop = () => {
+      engine.render();
+      if ((hudTick++ % 10) === 0) updateTelemetry();
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
