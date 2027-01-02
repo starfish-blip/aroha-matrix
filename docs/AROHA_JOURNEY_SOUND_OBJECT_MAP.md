@@ -7,15 +7,19 @@
 - `public/js/aroha-live-bus.js`: Zero-dependency `BroadcastChannel` (`aroha_live_bus`) synchronizing sculpt parameters and hardware panic state between `aroha_sound_object.html` and `aroha_journey.html`.
 - `public/js/aroha-reel-recorder.js`: Local 60 FPS WebGL2 + Web Audio `.webm` recorder with 9:16 portrait safe-frame guide.
 
-## 2. M-Audio Oxygen 61 MIDI Map
+## 2. M-Audio Oxygen 61 MIDI Map (45 ms CC Slew + Live `H` Overlay)
 - `CC 73` (or `CC 1`): Presence / Solidify (`0..1`)
 - `CC 75` (or `CC 2`): Helical Twist (`0..3.0`)
 - `CC 72` (or `CC 3`): Wave Depth / Sharpness (`0..1`)
 - `CC 91` (or `CC 4`): Stereo Detune (`0..12 Hz`)
 - `CC 7` (or `CC 5`): Synth Volume (`0..0.5`)
+- `CC 114` (`>= 64`, Rewind): Step Maramataka lunar phase `-1` (syncs across tabs)
+- `CC 115` (`>= 64`, Fast-Forward): Step Maramataka lunar phase `+1` (syncs across tabs)
+- `CC 117` (`>= 64`, Play): Resolve **Auto: Tonight's Moon** from synodic epoch
+- `CC 113` (`>= 64`, Loop): Cycle TinyLev motion choreography (`MIDI / Manual` -> `Breathing Sine` -> `FFT Audio Pulse` -> `Node Ladder`)
 - `CC 64`: Sustain Pedal (holds active 3D eigenmodes + audio voices)
-- `CC 116` / `CC 118` (`>= 64`): Hardware Panic Mute (clears audio, unfreezes sculpture, resets Journey tab, sets TinyLev to Standby)
-- Click **Learn** on any parameter to bind and persist custom CCs in `localStorage`.
+- `CC 116` / `CC 118` (`>= 64`, Stop / Record): Hardware Panic Mute (clears audio, unfreezes sculpture, resets lunar phase to Whiro, sets TinyLev to Standby)
+- Press **H** (or click **MIDI Map (H)**) in `aroha_sound_object.html` to view live learned CCs, remap any control, or restore factory defaults.
 
 ## 3. Arduino Nano 40 kHz TinyLev Firmware & Wiring
 - Firmware: `firmware/tinylev_aroha_serial/tinylev_aroha_serial.ino` (ATmega328P @ 16 MHz, Timer1 Mode 12 CTC `ICR1 = 199` -> 80 kHz half-period / 40.000 kHz full wave).
@@ -81,3 +85,27 @@
 6. **Dry Output Check (`9.0V` Supply, Arrays Disconnected):** Set bench PSU to `9.0V` with a `0.5 A` current limit before connecting `L298N +12V`. Briefly toggle `40kHz Drive` on in `aroha_sound_object.html` and check for `~4.0V - 4.5V` AC RMS (`40.0 kHz` on a scope/counter) across `OUT1-OUT2` and `OUT3-OUT4` (the L298N bipolar output stage typically drops `~1.8V - 2.5V` from the rail).
 7. **First Bead Capture (`9V` -> `11V`):** Return to `Standby`, connect the Top and Bottom array leads, activate `40kHz Drive` at `0 deg` phase, and place a `~2 mm` EPS foam bead at `(0, 0, 0)` using the calibration jig. If the bead snaps to an off-center node `~2.1 mm` above or below focus, swap `OUT3` and `OUT4` (or set `180 deg` phase) to align acoustic phase polarity.
 <!-- aroha-tinylev-bom-wiring:end -->
+
+<!-- aroha-maramataka-choreo-doc:start -->
+## 8. Maramataka Synodic Estimator, Node Choreographer & Master CLI
+
+- **Pure-JS Synodic Estimator (`public/js/aroha-journey-chapters.js`):**
+  - `estimateSynodicLunarState(date)` computes synodic age (`0 - 29.53 days`), lunar day (`1 - 30`), phase angle (`0 - 360 deg`), illumination percentage, and waxing/waning state from the `2024-01-11T11:57:00Z` New Moon epoch (`29.530588853`-day mean synodic month).
+  - Selecting **Auto: Tonight's Moon** (`value="auto"`) in either `aroha_journey.html` or `aroha_sound_object.html` resolves the current synodic night onto the closest preset and syncs both tabs over `BroadcastChannel`.
+- **5 Maramataka Presets & TinyLev Motion Modes (`public/js/aroha-tinylev-choreographer.js`):**
+  - **Whiro:** Baseline stillness (`0.00 mm` datum, `midi` mode, `120 deg/s` slew limit).
+  - **Tirea:** First crescent (`breathe` sine `90 deg +- 45 deg` @ `0.25 Hz`, `150 deg/s` slew limit).
+  - **Tangaroa:** Tidal surge (`pulse` FFT audio drive `180 deg + 110 deg`, `210 deg/s` slew limit).
+  - **Rakaunui:** Full-moon mirror symmetry (`breathe` sine `180 deg +- 85 deg` @ `0.32 Hz`, `180 deg/s` slew limit).
+  - **Mutuwhenua:** Dark-moon release (`ladder` 4-step node cycle `180 deg +- 60 deg` @ `0.22 Hz`, `140 deg/s` slew limit).
+  - Axial pressure-node shift is displayed live in millimeters (`Node: +X.XX mm`, where `360 deg = lambda/2 ~= 4.29 mm` at `40.000 kHz`).
+- **Master CLI & Ship Shortcuts (`scripts/`):**
+  - `.\scripts\Invoke-ArohaSuite.ps1 -Action status` — Repo branch, COM ports, OpenSCAD path, and Git status.
+  - `.\scripts\Invoke-ArohaSuite.ps1 -Action verify` — All 5 local Playwright, Offline PWA, and portal suites.
+  - `.\scripts\Invoke-ArohaSuite.ps1 -Action studio` — Localhost dual-tab Chromium launcher (Web MIDI + Web Serial + 9:16 Reel Recorder).
+  - `.\scripts\Invoke-ArohaSuite.ps1 -Action bench -ComPort COM4 -Flash -OldBootloader` — Flash and verify `0x04` round-trip firmware ACKs.
+  - `.\scripts\Invoke-ArohaSuite.ps1 -Action cad -ExportStl` — Acoustic audit and OpenSCAD STL export into `hardware/stl/`.
+  - `.\scripts\Ship-ArohaSuite.ps1 -Port 8080 -Ship` — Allowlist stage, commit, Vercel production deploy, live HTTPS Playwright check, and `git push`.
+  - `.\scripts\Check-ArohaLiveStatus.ps1` — Fast post-deploy DNS, Vercel edge header, MIME, and `/sw.js` precache audit.
+  - `.\scripts\Convert-ArohaReelToMp4.ps1` — Local `ffmpeg` conversion of recorded 9:16 `.webm` reels to `1080x1920` H.264/AAC `.mp4`.
+<!-- aroha-maramataka-choreo-doc:end -->

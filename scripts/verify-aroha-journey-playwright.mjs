@@ -58,7 +58,35 @@ try {
   await page.mouse.up();
   await page.waitForTimeout(150);
 
-  // 5. Synchronous WebGL2 + FBO + non-black pixel probe
+    // 5. Test Maramataka lunar phase selector & step button
+  await page.locator('#btnMoonStep').click(); // Whiro -> Tirea
+  await page.locator('#btnMoonStep').click(); // Tirea -> Tangaroa
+  await page.waitForTimeout(150);
+  const lunarState = await page.evaluate(() => {
+    const eng = window.__arohaJourneyEngine;
+    const sel = document.getElementById('selMaramataka');
+    return {
+      selected: sel ? sel.value : '',
+      lunarPhaseId: eng ? eng.lunarPhaseId : '',
+      n: eng ? eng.chladniN : 0,
+      m: eng ? eng.chladniM : 0
+    };
+  });
+    // Verify 'Auto: Tonight's Moon' synodic estimator option
+  await page.locator('#selMaramataka').selectOption('auto');
+  await page.waitForTimeout(120);
+  const autoMoonJourney = await page.evaluate(() => {
+    const sel = document.getElementById('selMaramataka');
+    const info = document.getElementById('moonAutoInfo');
+    const eng = window.__arohaJourneyEngine;
+    return {
+      selected: sel ? sel.value : '',
+      autoMoon: Boolean(eng && eng.autoMoon),
+      phaseId: eng ? eng.lunarPhaseId : '',
+      infoText: info ? info.textContent : ''
+    };
+  });
+  // 6. Synchronous WebGL2 + FBO + non-black pixel probe
   const probe = await page.evaluate(() => {
     const eng = window.__arohaJourneyEngine;
     return eng ? eng.probeFrame() : { hasWebGL2: false };
@@ -73,7 +101,9 @@ try {
       lensCopyChanged: Boolean(lensBefore && lensAfter && lensBefore !== lensAfter),
       modeCopyChanged: Boolean(noteBefore && noteAfter && noteBefore !== noteAfter),
       orbitMoved: Math.abs((probe.yaw ?? 0) - yawBefore) > 0.01,
-      nonBlackFrame: (probe.maxCenterLuma ?? 0) > 5
+      nonBlackFrame: (probe.maxCenterLuma ?? 0) > 5,
+      maramatakaStepValid: (lunarState.selected === 'tangaroa' && lunarState.lunarPhaseId === 'tangaroa' && lunarState.n === 5 && lunarState.m === 7),
+      autoTonightMoonValid: (autoMoonJourney.selected === 'auto' && autoMoonJourney.autoMoon && autoMoonJourney.infoText.includes('% lit'))
     },
     consoleErrors,
     pageErrors,

@@ -459,5 +459,110 @@
     }
   </script>
   <!-- aroha-reel-rec:end -->
+  <!-- aroha-maramataka-ui:start -->
+  <script type="module">
+    import { MARAMATAKA_PHASES, resolveMaramatakaSelection } from './js/aroha-journey-chapters.js';
+    import { ArohaLiveBus } from './js/aroha-live-bus.js';
+
+    const eng = window.__arohaJourneyEngine;
+    const nav = document.querySelector('.card .nav');
+    const noteEl = document.getElementById('chapterNote');
+    const titleEl = document.getElementById('chapterTitle');
+    const counterEl = document.getElementById('chapterCounter');
+    const progressEl = document.getElementById('progressFill');
+    const bus = new ArohaLiveBus('aroha_live_bus');
+
+    if (eng && nav) {
+      const selMoon = document.createElement('select');
+      selMoon.id = 'selMaramataka';
+      selMoon.setAttribute('aria-label', 'Maramataka lunar phase');
+
+      const autoOpt = document.createElement('option');
+      autoOpt.value = 'auto';
+      autoOpt.textContent = "Auto: Tonight's Moon";
+      selMoon.appendChild(autoOpt);
+
+      MARAMATAKA_PHASES.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = `Moon: ${p.label}`;
+        selMoon.appendChild(opt);
+      });
+
+      const btnMoonStep = document.createElement('button');
+      btnMoonStep.id = 'btnMoonStep';
+      btnMoonStep.type = 'button';
+      btnMoonStep.title = 'Step Maramataka lunar phase (K)';
+      btnMoonStep.textContent = 'Moon +';
+
+      const moonInfo = document.createElement('span');
+      moonInfo.id = 'moonAutoInfo';
+      moonInfo.className = 'meta';
+      moonInfo.style.margin = '0';
+
+      nav.appendChild(selMoon);
+      nav.appendChild(btnMoonStep);
+      nav.appendChild(moonInfo);
+
+      let currentMoonIdx = 0;
+
+      const applyLunar = (selection, broadcast = true, dateInput = new Date()) => {
+        const resolved = resolveMaramatakaSelection(selection, dateInput);
+        const phase = resolved.phase;
+        currentMoonIdx = resolved.index;
+        selMoon.value = resolved.isAuto ? 'auto' : phase.id;
+        eng.lunarPhaseId = phase.id;
+        eng.autoMoon = Boolean(resolved.isAuto);
+        eng.chapterIndex = phase.chapterIndex;
+        eng.applyPreset(phase.preset);
+
+        if (titleEl) titleEl.textContent = `${String(phase.chapterIndex + 1).padStart(2, '0')} \u00b7 ${phase.name}`;
+        if (counterEl) {
+          counterEl.textContent = resolved.isAuto
+            ? `Synodic Day ${resolved.lunarDay} (~${resolved.illuminationPct}% lit)`
+            : `Moon ${resolved.index + 1}/5`;
+        }
+        if (progressEl) progressEl.style.width = `${((resolved.index + 1) / MARAMATAKA_PHASES.length) * 100}%`;
+        if (noteEl) noteEl.textContent = eng.mode === 'scientific' ? phase.scientific : phase.natural;
+
+        moonInfo.textContent = resolved.isAuto
+          ? `Est. ${phase.name} (Day ${resolved.lunarDay}, ~${resolved.illuminationPct}% lit)`
+          : `Preset: ${phase.name}`;
+
+        if (broadcast) {
+          bus.publish('maramataka_phase', {
+            selection: resolved.isAuto ? 'auto' : phase.id,
+            phaseId: phase.id,
+            index: resolved.index,
+            isAuto: resolved.isAuto
+          }, 0);
+        }
+        return resolved;
+      };
+
+      window.__arohaJourneyApplyLunar = (sel, dt) => applyLunar(sel, true, dt || new Date());
+
+      selMoon.onchange = (e) => applyLunar(e.target.value, true);
+      btnMoonStep.onclick = () => applyLunar(currentMoonIdx + 1, true);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+        if (e.key.toLowerCase() === 'k') applyLunar(currentMoonIdx + 1, true);
+      });
+
+      bus.subscribe((msg) => {
+        if (msg.type === 'maramataka_phase' && msg.payload) {
+          const nextSel = msg.payload.selection || msg.payload.phaseId;
+          if (nextSel) applyLunar(nextSel, false);
+        } else if (msg.type === 'panic') {
+          applyLunar('whiro', false);
+        }
+      });
+
+      // Default to Tonight's Moon synodic estimate on load
+      applyLunar('auto', false);
+    }
+  </script>
+  <!-- aroha-maramataka-ui:end -->
 </body>
 </html>

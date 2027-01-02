@@ -20,6 +20,135 @@ export const LENS_LABELS = {
   maramataka_synthesis: 'Maramataka / AROHA'
 };
 
+export const MARAMATAKA_PHASES = [
+  {
+    id: 'whiro',
+    name: 'Whiro',
+    label: 'Whiro (Dark Seed)',
+    chapterIndex: 0,
+    scientific: 'Minimum-illumination conjunction baseline; low-amplitude uncoupled field.',
+    natural: 'Whiro: quiet dark-moon threshold before the first crescent emerges.',
+    preset: { twist: 0.35, n: 1, m: 1, crest: 0.06, trough: 0.06, decay: 0.94 },
+    tinyLev: { mode: 'midi', centerDeg: 0, spanDeg: 30, rateHz: 0.20, maxPhaseRateDegPerSec: 120 }
+  },
+  {
+    id: 'tirea',
+    name: 'Tirea',
+    label: 'Tirea (First Crescent)',
+    chapterIndex: 3,
+    scientific: 'Rising phase gradient organizing closed toroidal containment shells.',
+    natural: 'Tirea: slender crescent appearing; nascent rhythm takes shape.',
+    preset: { twist: 1.15, n: 2, m: 4, crest: 0.35, trough: 0.28, decay: 0.965 },
+    tinyLev: { mode: 'breathe', centerDeg: 90, spanDeg: 45, rateHz: 0.25, maxPhaseRateDegPerSec: 150 }
+  },
+  {
+    id: 'tangaroa',
+    name: 'Tangaroa',
+    label: 'Tangaroa (Tidal Surge)',
+    chapterIndex: 7,
+    scientific: 'High-amplitude driven interference with pronounced crest/trough shear.',
+    natural: 'Tangaroa: strong tidal current; steer wave energy rather than fighting it.',
+    preset: { twist: 1.95, n: 5, m: 7, crest: 0.85, trough: 0.78, decay: 0.978 },
+    tinyLev: { mode: 'pulse', centerDeg: 180, spanDeg: 110, rateHz: 0.45, maxPhaseRateDegPerSec: 210 }
+  },
+  {
+    id: 'rakaunui',
+    name: 'Rakaunui',
+    label: 'Rakaunui (Full Mirror)',
+    chapterIndex: 8,
+    scientific: 'Balanced crest-trough symmetry maximizing 1+1=3 standing-wave coherence.',
+    natural: 'Rakaunui: full illumination and clear mirror symmetry across the field.',
+    preset: { twist: 1.25, n: 4, m: 4, crest: 0.45, trough: 0.45, decay: 0.976 },
+    tinyLev: { mode: 'breathe', centerDeg: 180, spanDeg: 85, rateHz: 0.32, maxPhaseRateDegPerSec: 180 }
+  },
+  {
+    id: 'mutuwhenua',
+    name: 'Mutuwhenua',
+    label: 'Mutuwhenua (Release)',
+    chapterIndex: 13,
+    scientific: 'Damped relaxation returning nodal displacement toward baseline.',
+    natural: 'Mutuwhenua: waning dark-moon release completing the cycle.',
+    preset: { twist: 0.40, n: 1, m: 1, crest: 0.08, trough: 0.08, decay: 0.945 },
+    tinyLev: { mode: 'ladder', centerDeg: 180, spanDeg: 60, rateHz: 0.22, maxPhaseRateDegPerSec: 140 }
+  }
+];
+
+export const SYNODIC_MONTH_DAYS = 29.530588853;
+// Reference astronomical New Moon epoch: 2024-01-11T11:57:00Z
+const REF_NEW_MOON_MS = Date.UTC(2024, 0, 11, 11, 57, 0);
+const MS_PER_DAY = 86400000;
+
+export function getMaramatakaPhase(idOrIndex) {
+  if (typeof idOrIndex === 'number' && Number.isFinite(idOrIndex)) {
+    const idx = ((Math.trunc(idOrIndex) % MARAMATAKA_PHASES.length) + MARAMATAKA_PHASES.length) % MARAMATAKA_PHASES.length;
+    return { phase: MARAMATAKA_PHASES[idx], index: idx };
+  }
+  const key = String(idOrIndex || '').trim().toLowerCase();
+  const foundIdx = MARAMATAKA_PHASES.findIndex((p) => p.id === key || p.name.toLowerCase() === key);
+  const idx = foundIdx >= 0 ? foundIdx : 0;
+  return { phase: MARAMATAKA_PHASES[idx], index: idx };
+}
+
+export function estimateSynodicLunarState(dateInput = new Date()) {
+  const dt = (dateInput instanceof Date) ? dateInput : new Date(dateInput);
+  const ms = Number.isFinite(dt.getTime()) ? dt.getTime() : Date.now();
+  const elapsedDays = (ms - REF_NEW_MOON_MS) / MS_PER_DAY;
+  const ageDays = ((elapsedDays % SYNODIC_MONTH_DAYS) + SYNODIC_MONTH_DAYS) % SYNODIC_MONTH_DAYS;
+  const cycleFraction = ageDays / SYNODIC_MONTH_DAYS;
+  const phaseAngleDeg = cycleFraction * 360.0;
+  const illuminationPct = Math.round(((1.0 - Math.cos(cycleFraction * Math.PI * 2.0)) * 0.5) * 1000) / 10;
+  const lunarDay = Math.min(30, Math.max(1, Math.floor(ageDays) + 1));
+  const isWaxing = cycleFraction < 0.5;
+
+  let phaseId = 'whiro';
+  if (ageDays < 1.8 || ageDays >= 28.2) {
+    phaseId = 'whiro';
+  } else if (ageDays < 6.5) {
+    phaseId = 'tirea';
+  } else if (ageDays < 13.0) {
+    phaseId = 'tangaroa';
+  } else if (ageDays < 17.2) {
+    phaseId = 'rakaunui';
+  } else if (ageDays < 23.5) {
+    phaseId = 'tangaroa';
+  } else {
+    phaseId = 'mutuwhenua';
+  }
+
+  const { phase, index } = getMaramatakaPhase(phaseId);
+  return {
+    phase,
+    index,
+    ageDays: Number(ageDays.toFixed(2)),
+    lunarDay,
+    cycleFraction: Number(cycleFraction.toFixed(4)),
+    phaseAngleDeg: Number(phaseAngleDeg.toFixed(1)),
+    illuminationPct,
+    isWaxing,
+    isoTimestamp: new Date(ms).toISOString()
+  };
+}
+
+export function resolveMaramatakaSelection(selection, dateInput = new Date()) {
+  const key = String(selection || '').trim().toLowerCase();
+  if (key === 'auto') {
+    const est = estimateSynodicLunarState(dateInput);
+    return { ...est, isAuto: true };
+  }
+  const manual = getMaramatakaPhase(selection);
+  return {
+    ...manual,
+    isAuto: false,
+    ageDays: null,
+    lunarDay: null,
+    cycleFraction: null,
+    phaseAngleDeg: null,
+    illuminationPct: null,
+    isWaxing: null,
+    isoTimestamp: new Date().toISOString()
+  };
+}
+
 export const JOURNEY_CHAPTERS = [
   {
     id: '01',
@@ -133,7 +262,7 @@ export const JOURNEY_CHAPTERS = [
       physics: 'Reference frame: measurements depend on observer coupling.',
       psychology: 'Self-model emerging as a predictive anchor in experience.',
       philosophy: 'Subjectivity: the point where perspective localizes.',
-      hindu_buddhist: 'Jiva / five aggregates Mistaken for a fixed owner.',
+      hindu_buddhist: 'Jiva / five aggregates mistaken for a fixed owner.',
       taoist: 'The traveler standing inside the landscape painting.',
       sufi_islamic: 'Nafs: the localized self beginning to notice its mirror.',
       jewish_christian: 'Living soul animated by breath it does not manufacture.',

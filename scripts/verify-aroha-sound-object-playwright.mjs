@@ -219,6 +219,103 @@ try {
     bridge.detachMockTransport();
     return { ok: true, halfShift, breatheActive, resetToMidi };
   });
+    // Verify TinyLev Maramataka lunar phase selector & Moon + step button
+  await page.locator('#btnTinyLevMoonStep').click(); // Whiro -> Tirea (breathe, 150 deg/s)
+  await page.locator('#btnTinyLevMoonStep').click(); // Tirea -> Tangaroa (pulse, 210 deg/s)
+  await page.waitForTimeout(120);
+  const tinyLevLunar = await page.evaluate(() => {
+    const c = window.__arohaTinyLevChoreo;
+    const b = window.__arohaTinyLevBridge;
+    const sel = document.getElementById('selTinyLevLunar');
+    const out = {
+      selected: sel ? sel.value : '',
+      phaseId: c ? c.lunarPhaseId : '',
+      mode: c ? c.mode : '',
+      slewRate: b ? b.maxPhaseRateDegPerSec : 0
+    };
+    if (c) c.setLunarPhase('whiro');
+    return out;
+  });
+    // Verify TinyLev 'Auto: Tonight's Moon' option
+  await page.locator('#selTinyLevLunar').selectOption('auto');
+  await page.waitForTimeout(120);
+  const tinyLevAuto = await page.evaluate(() => {
+    const c = window.__arohaTinyLevChoreo;
+    const sel = document.getElementById('selTinyLevLunar');
+    const info = document.getElementById('tinyLevMoonInfo');
+    const out = {
+      selected: sel ? sel.value : '',
+      autoMoon: Boolean(c && c.autoMoon),
+      hasEst: Boolean(c && c.lastLunarEstimate && c.lastLunarEstimate.lunarDay >= 1),
+      infoText: info ? info.textContent : ''
+    };
+    if (c) c.setLunarPhase('whiro');
+    return out;
+  });
+    // Verify Oxygen 61 MIDI CC triggers (CC114/115/117/113 + Learn pad remapping)
+  const triggerCcGate = await page.evaluate(async () => {
+    const eng = window.__arohaSoundObj;
+    const c = window.__arohaTinyLevChoreo;
+    if (!eng || !c) return { ok: false };
+
+    c.setLunarPhase('whiro');
+    eng.handleMidiMessage([0xB0, 115, 127]); // FF -> Tirea
+    eng.handleMidiMessage([0xB0, 115, 127]); // FF -> Tangaroa
+    const afterFf = c.lunarPhaseId;
+
+    eng.handleMidiMessage([0xB0, 114, 127]); // Rew -> Tirea
+    const afterRew = c.lunarPhaseId;
+
+    eng.handleMidiMessage([0xB0, 117, 127]); // Play -> Auto Tonight's Moon
+    const afterAuto = c.autoMoon;
+
+    c.setMode('midi');
+    eng.handleMidiMessage([0xB0, 113, 127]); // Loop -> breathe
+    const mode1 = c.mode;
+    eng.handleMidiMessage([0xB0, 113, 127]); // Loop -> pulse
+    const mode2 = c.mode;
+
+    // Learn custom pad CC 24 -> choreoCycle and fire it
+    document.getElementById('btnLearnChoreo').click();
+    eng.handleMidiMessage([0xB0, 24, 127]); // learns CC24 AND triggers pulse -> ladder
+    const learnedMode = c.mode;
+    const mappedAction = eng.ccMap[24];
+
+    // Clean up custom test CC from localStorage & reset to Whiro
+    delete eng.ccMap[24];
+    eng._saveCcMap();
+    c.setLunarPhase('whiro');
+
+    return { ok: true, afterFf, afterRew, afterAuto, mode1, mode2, learnedMode, mappedAction };
+  });
+    // Verify Oxygen 61 MIDI CC quick-reference overlay (button, H key, Esc, live Learn)
+  await page.locator('#btnMidiMap').click();
+  await page.waitForTimeout(80);
+  const overlayOpenedByBtn = await page.evaluate(() => {
+    const el = document.getElementById('midiMapOverlay');
+    return Boolean(el && el.classList.contains('open') && el.textContent.includes('CC 73') && el.textContent.includes('CC 114'));
+  });
+
+  // Learn custom CC 29 -> twist while overlay is open and verify live table update
+  await page.evaluate(() => {
+    const eng = window.__arohaSoundObj;
+    eng.midiLearnTarget = 'twist';
+    eng.handleMidiMessage([0xB0, 29, 96]);
+  });
+  await page.waitForTimeout(60);
+  const overlayShowsLearned = await page.evaluate(() => {
+    const el = document.getElementById('midiMapOverlay');
+    return Boolean(el && el.textContent.includes('CC 29'));
+  });
+
+  // Reset defaults & test H key toggle + Escape close
+  await page.locator('#btnResetCcMap').click();
+  await page.keyboard.press('h');
+  const closedByH = await page.evaluate(() => !document.getElementById('midiMapOverlay').classList.contains('open'));
+  await page.keyboard.press('h');
+  const reopenedByH = await page.evaluate(() => document.getElementById('midiMapOverlay').classList.contains('open'));
+  await page.keyboard.press('Escape');
+  const closedByEsc = await page.evaluate(() => !document.getElementById('midiMapOverlay').classList.contains('open'));
   const result = {
     url,
     httpStatus,
@@ -240,7 +337,11 @@ try {
       tinyLevPingTimeoutValid: pingTimeoutOk,
       tinyLevSlewRampValid: (hwGate.midPhase > 5 && hwGate.midPhase < 115 && hwGate.slewCount >= 3),
       oxygen61PanicCcValid: (hwGate.panicOk && hwGate.standbySent),
-      tinyLevChoreoValid: Boolean(choreoProbe.ok && choreoProbe.halfShift > 2.0 && choreoProbe.halfShift < 2.3 && choreoProbe.breatheActive && choreoProbe.resetToMidi)
+      tinyLevChoreoValid: Boolean(choreoProbe.ok && choreoProbe.halfShift > 2.0 && choreoProbe.halfShift < 2.3 && choreoProbe.breatheActive && choreoProbe.resetToMidi),
+      tinyLevMaramatakaValid: (tinyLevLunar.selected === 'tangaroa' && tinyLevLunar.phaseId === 'tangaroa' && tinyLevLunar.mode === 'pulse' && tinyLevLunar.slewRate === 210),
+      tinyLevAutoMoonValid: (tinyLevAuto.selected === 'auto' && tinyLevAuto.autoMoon && tinyLevAuto.hasEst && tinyLevAuto.infoText.includes('%')),
+      oxygen61TriggerCcsValid: Boolean(triggerCcGate.ok && triggerCcGate.afterFf === 'tangaroa' && triggerCcGate.afterRew === 'tirea' && triggerCcGate.afterAuto === true && triggerCcGate.mode1 === 'breathe' && triggerCcGate.mode2 === 'pulse' && triggerCcGate.learnedMode === 'ladder' && triggerCcGate.mappedAction === 'choreoCycle'),
+      midiMapOverlayValid: Boolean(overlayOpenedByBtn && overlayShowsLearned && closedByH && reopenedByH && closedByEsc))
     },
     objCheck,
     serialProbe,

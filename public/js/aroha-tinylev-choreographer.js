@@ -1,4 +1,8 @@
-// AROHA 40 kHz TinyLev Standing-Wave Visualizer & Motion Choreographer
+// AROHA 40 kHz TinyLev Standing-Wave Visualizer & Maramataka Motion Choreographer
+import { MARAMATAKA_PHASES, resolveMaramatakaSelection } from './aroha-journey-chapters.js';
+
+export { MARAMATAKA_PHASES };
+
 export class ArohaTinyLevChoreographer {
   constructor(tinyLevBridge, soundEngine, options = {}) {
     this.bridge = tinyLevBridge;
@@ -9,6 +13,10 @@ export class ArohaTinyLevChoreographer {
     this.halfWaveMm = this.wavelengthMm / 2;                        // ~4.2875 mm
 
     this.mode = 'midi'; // 'midi' | 'breathe' | 'pulse' | 'ladder'
+    this.lunarIndex = 0;
+    this.lunarPhaseId = MARAMATAKA_PHASES[0].id;
+    this.autoMoon = false;
+    this.lastLunarEstimate = null;
     this.rateHz = 0.35;
     this.spanDeg = 90;
     this.centerDeg = 180;
@@ -18,6 +26,11 @@ export class ArohaTinyLevChoreographer {
     this._ladderAccum = 0;
     this.canvas = null;
     this.ctx = null;
+    this.onLunarChange = null;
+  }
+
+  get activeLunarPhase() {
+    return MARAMATAKA_PHASES[this.lunarIndex] || MARAMATAKA_PHASES[0];
   }
 
   get axialShiftMm() {
@@ -29,13 +42,47 @@ export class ArohaTinyLevChoreographer {
     const allowed = ['midi', 'breathe', 'pulse', 'ladder'];
     this.mode = allowed.includes(mode) ? mode : 'midi';
     if (this.bridge) {
-      // Enable MIDI->Phase only when in manual/MIDI mode
       this.bridge.midiLinked = (this.mode === 'midi');
     }
     this._t = 0;
     this._ladderStep = 0;
     this._ladderAccum = 0;
     return this.mode;
+  }
+
+  setLunarPhase(idOrIndex, dateInput = new Date()) {
+    const resolved = resolveMaramatakaSelection(idOrIndex, dateInput);
+    const phase = resolved.phase;
+    this.lunarIndex = resolved.index;
+    this.lunarPhaseId = phase.id;
+    this.autoMoon = Boolean(resolved.isAuto);
+    this.lastLunarEstimate = resolved.isAuto ? resolved : null;
+
+    const cfg = phase.tinyLev || {};
+    if (typeof cfg.centerDeg === 'number') this.centerDeg = cfg.centerDeg;
+    if (typeof cfg.spanDeg === 'number') this.spanDeg = cfg.spanDeg;
+    if (typeof cfg.rateHz === 'number') this.rateHz = cfg.rateHz;
+
+    if (this.bridge && typeof cfg.maxPhaseRateDegPerSec === 'number') {
+      this.bridge.maxPhaseRateDegPerSec = cfg.maxPhaseRateDegPerSec;
+    }
+
+    this.setMode(cfg.mode || 'midi');
+
+    if (this.bridge && this.bridge.connected && this.mode === 'midi') {
+      this.bridge.setTargetPhaseDeg(this.centerDeg);
+    }
+
+    if (this.onLunarChange) this.onLunarChange(resolved);
+    return resolved;
+  }
+
+  setAutoTonightMoon(dateInput = new Date()) {
+    return this.setLunarPhase('auto', dateInput);
+  }
+
+  stepLunarPhase(delta = 1) {
+    return this.setLunarPhase(this.lunarIndex + delta);
   }
 
   attachVisualizerCanvas(canvas) {
@@ -86,14 +133,12 @@ export class ArohaTinyLevChoreographer {
     ctx.fillStyle = '#08101c';
     ctx.fillRect(0, 0, w, h);
 
-    // Plot standing-wave pressure envelope across +-12 mm axial chamber window
     const spanMm = 24.0;
     const phaseRad = ((this.bridge ? this.bridge.phaseDeg : 0) * Math.PI) / 180;
     const k = (2 * Math.PI) / this.wavelengthMm;
     const midY = h * 0.5;
     const ampY = h * 0.36;
 
-    // Center focus crosshair (z = 0 mm)
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -101,7 +146,6 @@ export class ArohaTinyLevChoreographer {
     ctx.lineTo(w * 0.5, h - 2);
     ctx.stroke();
 
-    // Pressure envelope curve |sin(k*z - phase/2)|
     ctx.strokeStyle = (this.bridge && this.bridge.driveEnabled) ? '#f59e0b' : '#38bdf8';
     ctx.lineWidth = 1.6 * dpr;
     ctx.beginPath();
@@ -114,7 +158,6 @@ export class ArohaTinyLevChoreographer {
     }
     ctx.stroke();
 
-    // Highlight calm trapping pressure nodes (where pressure == 0)
     const shiftMm = ((this.bridge ? this.bridge.phaseDeg : 0) / 360) * this.halfWaveMm;
     for (let n = -3; n <= 3; n++) {
       const nodeZ = n * this.halfWaveMm + shiftMm;

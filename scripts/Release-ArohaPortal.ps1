@@ -49,11 +49,14 @@ function Test-VercelPatternMatch {
   param([string]$Pattern, [string]$TestPath)
   if ([string]::IsNullOrWhiteSpace($Pattern)) { return $false }
   if ($Pattern -eq $TestPath) { return $true }
+  if ($Pattern -match '^/js/(:[A-Za-z0-9_]+\*|\(\.\*\)|\*)$' -and $TestPath -like '/js/*') {
+    return $true
+  }
   $rx = $Pattern
   if ($rx -notmatch '[\^\$\(\)\[\]\+\?]') {
     $rx = [regex]::Escape($rx)
-    $rx = $rx -replace '\\:[A-Za-z0-9_]+\\\*', '.*'
-    $rx = $rx -replace '\\:[A-Za-z0-9_]+', '[^/]+'
+    $rx = $rx -replace ':[A-Za-z0-9_]+\\\*', '.*'
+    $rx = $rx -replace ':[A-Za-z0-9_]+', '[^/]+'
     $rx = '^' + $rx + '$'
   } else {
     $rx = $rx -replace ':[A-Za-z0-9_]+\*', '.*'
@@ -159,6 +162,11 @@ $requiredFiles = @(
   'public\aroha_sound_object.html',
   'public\js\aroha-live-bus.js',
   'public\js\aroha-reel-recorder.js',
+  'public\js\aroha-tinylev-choreographer.js',
+  'docs\AROHA_JOURNEY_SOUND_OBJECT_MAP.md',
+  'hardware\tinylev_aroha_frame.scad',
+  'scripts\Generate-TinyLevHardware.ps1',
+  'scripts\Invoke-ArohaSuite.ps1',
   'scripts\Verify-ArohaJourney.ps1',
   'scripts\Verify-ArohaSoundObject.ps1',
   'scripts\Verify-ArohaLiveBus.ps1',

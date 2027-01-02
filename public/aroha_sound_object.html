@@ -441,15 +441,61 @@
   <!-- aroha-reel-rec:end -->
   <!-- aroha-tinylev-choreo:start -->
   <script type="module">
-    import { ArohaTinyLevChoreographer } from './js/aroha-tinylev-choreographer.js';
+    import { ArohaTinyLevChoreographer, MARAMATAKA_PHASES } from './js/aroha-tinylev-choreographer.js';
+    import { ArohaLiveBus } from './js/aroha-live-bus.js';
 
     const bridge = window.__arohaTinyLevBridge;
     const engine = window.__arohaSoundObj;
     const serialBar = document.querySelector('.bar[aria-label="TinyLev 40kHz Web Serial Bridge"]');
+    const midiLog = document.getElementById('midiLog');
+    const bus = new ArohaLiveBus('aroha_live_bus');
+
+    const CHOREO_MODES = ['midi', 'breathe', 'pulse', 'ladder'];
 
     if (bridge && engine && serialBar) {
       const choreo = new ArohaTinyLevChoreographer(bridge, engine);
       window.__arohaTinyLevChoreo = choreo;
+
+      const selLunar = document.createElement('select');
+      selLunar.id = 'selTinyLevLunar';
+      selLunar.setAttribute('aria-label', 'Maramataka lunar phase');
+      selLunar.style.cssText = 'background:#142033;color:#e6edf3;border:1px solid #2b3f5e;border-radius:6px;padding:4px 8px;font-size:12px;';
+
+      const autoOpt = document.createElement('option');
+      autoOpt.value = 'auto';
+      autoOpt.textContent = "Auto: Tonight's Moon";
+      selLunar.appendChild(autoOpt);
+
+      MARAMATAKA_PHASES.forEach((p) => {
+        const o = document.createElement('option');
+        o.value = p.id;
+        o.textContent = `Moon: ${p.name}`;
+        selLunar.appendChild(o);
+      });
+
+      const btnMoonPrev = document.createElement('button');
+      btnMoonPrev.id = 'btnTinyLevMoonPrev';
+      btnMoonPrev.type = 'button';
+      btnMoonPrev.title = 'Previous Maramataka lunar phase (Oxygen 61 Rewind CC114)';
+      btnMoonPrev.textContent = 'Moon \u2212';
+
+      const btnMoonStep = document.createElement('button');
+      btnMoonStep.id = 'btnTinyLevMoonStep';
+      btnMoonStep.type = 'button';
+      btnMoonStep.title = 'Next Maramataka lunar phase (Oxygen 61 FF CC115)';
+      btnMoonStep.textContent = 'Moon +';
+
+      const btnLearnMoon = document.createElement('button');
+      btnLearnMoon.id = 'btnLearnMoon';
+      btnLearnMoon.type = 'button';
+      btnLearnMoon.className = 'learn-btn';
+      btnLearnMoon.title = 'Learn MIDI button to step Maramataka phase +1';
+      btnLearnMoon.textContent = 'Learn Moon';
+
+      const moonInfo = document.createElement('span');
+      moonInfo.id = 'tinyLevMoonInfo';
+      moonInfo.className = 'meta';
+      moonInfo.style.margin = '0';
 
       const selChoreo = document.createElement('select');
       selChoreo.id = 'selTinyLevChoreo';
@@ -467,6 +513,13 @@
         selChoreo.appendChild(o);
       });
 
+      const btnLearnChoreo = document.createElement('button');
+      btnLearnChoreo.id = 'btnLearnChoreo';
+      btnLearnChoreo.type = 'button';
+      btnLearnChoreo.className = 'learn-btn';
+      btnLearnChoreo.title = 'Learn MIDI button to cycle TinyLev motion mode (default Loop CC113)';
+      btnLearnChoreo.textContent = 'Learn Motion';
+
       const nodeCanvas = document.createElement('canvas');
       nodeCanvas.id = 'tinyLevNodeViz';
       nodeCanvas.title = '40 kHz axial pressure envelope (green dot = center trapping node)';
@@ -478,27 +531,125 @@
       shiftLbl.style.margin = '0';
       shiftLbl.textContent = 'Node: +0.00 mm';
 
+      serialBar.appendChild(selLunar);
+      serialBar.appendChild(btnMoonPrev);
+      serialBar.appendChild(btnMoonStep);
+      serialBar.appendChild(btnLearnMoon);
+      serialBar.appendChild(moonInfo);
       serialBar.appendChild(selChoreo);
+      serialBar.appendChild(btnLearnChoreo);
       serialBar.appendChild(nodeCanvas);
       serialBar.appendChild(shiftLbl);
 
       choreo.attachVisualizerCanvas(nodeCanvas);
 
-      selChoreo.onchange = (e) => {
-        const m = choreo.setMode(e.target.value);
+      const syncMotionUi = () => {
+        selChoreo.value = choreo.mode;
         const btnMidiPhase = document.getElementById('btnMidiPhase');
         if (btnMidiPhase) {
-          btnMidiPhase.textContent = `MIDI \u2192 Phase: ${m === 'midi' ? 'On' : 'Off'}`;
-          btnMidiPhase.classList.toggle('active', m === 'midi');
+          btnMidiPhase.textContent = `MIDI \u2192 Phase: ${choreo.mode === 'midi' ? 'On' : 'Off'}`;
+          btnMidiPhase.classList.toggle('active', choreo.mode === 'midi');
         }
       };
+
+      const applyLunar = (selection, broadcast = true, dateInput = new Date()) => {
+        const resolved = choreo.setLunarPhase(selection, dateInput);
+        const phase = resolved.phase;
+        selLunar.value = resolved.isAuto ? 'auto' : phase.id;
+        moonInfo.textContent = resolved.isAuto
+          ? `${phase.name} (Day ${resolved.lunarDay}, ~${resolved.illuminationPct}%)`
+          : phase.name;
+        syncMotionUi();
+        if (broadcast) {
+          bus.publish('maramataka_phase', {
+            selection: resolved.isAuto ? 'auto' : phase.id,
+            phaseId: phase.id,
+            index: resolved.index,
+            isAuto: resolved.isAuto
+          }, 0);
+        }
+        return resolved;
+      };
+
+      const stepLunarDelta = (delta) => {
+        const resolved = choreo.stepLunarPhase(delta);
+        selLunar.value = resolved.phase.id;
+        moonInfo.textContent = resolved.phase.name;
+        syncMotionUi();
+        bus.publish('maramataka_phase', {
+          selection: resolved.phase.id,
+          phaseId: resolved.phase.id,
+          index: resolved.index,
+          isAuto: false
+        }, 0);
+        return resolved;
+      };
+
+      const cycleChoreoMode = () => {
+        const idx = CHOREO_MODES.indexOf(choreo.mode);
+        const next = CHOREO_MODES[(idx + 1) % CHOREO_MODES.length];
+        choreo.setMode(next);
+        syncMotionUi();
+        return next;
+      };
+
+      selLunar.onchange = (e) => applyLunar(e.target.value, true);
+      btnMoonPrev.onclick = () => stepLunarDelta(-1);
+      btnMoonStep.onclick = () => stepLunarDelta(1);
+
+      selChoreo.onchange = (e) => {
+        choreo.setMode(e.target.value);
+        syncMotionUi();
+      };
+
+      btnLearnMoon.onclick = () => {
+        engine.midiLearnTarget = (engine.midiLearnTarget === 'lunarNext') ? null : 'lunarNext';
+        if (midiLog) {
+          midiLog.textContent = engine.midiLearnTarget
+            ? 'Press any MIDI pad/button to map -> Moon +1'
+            : 'MIDI Learn cancelled';
+        }
+      };
+
+      btnLearnChoreo.onclick = () => {
+        engine.midiLearnTarget = (engine.midiLearnTarget === 'choreoCycle') ? null : 'choreoCycle';
+        if (midiLog) {
+          midiLog.textContent = engine.midiLearnTarget
+            ? 'Press any MIDI pad/button to map -> Cycle TinyLev Motion'
+            : 'MIDI Learn cancelled';
+        }
+      };
+
+      // Oxygen 61 hardware CC triggers (CC114 Moon-, CC115 Moon+, CC117 Auto Moon, CC113 Cycle Motion)
+      const prevAction = engine.onActionTrigger;
+      engine.onActionTrigger = (action, cc, val) => {
+        if (prevAction) prevAction(action, cc, val);
+        if (action === 'lunarPrev') {
+          stepLunarDelta(-1);
+        } else if (action === 'lunarNext') {
+          stepLunarDelta(1);
+        } else if (action === 'lunarAuto') {
+          applyLunar('auto', true);
+        } else if (action === 'choreoCycle') {
+          cycleChoreoMode();
+        }
+      };
+
+      bus.subscribe((msg) => {
+        if (msg.type === 'maramataka_phase' && msg.payload) {
+          const nextSel = msg.payload.selection || msg.payload.phaseId;
+          if (nextSel) applyLunar(nextSel, false);
+        }
+      });
 
       const prevPanic = engine.onPanic;
       engine.onPanic = (reason) => {
         if (prevPanic) prevPanic(reason);
-        choreo.setMode('midi');
-        selChoreo.value = 'midi';
+        applyLunar('whiro', false);
       };
+
+      // Initialize with Tonight's Moon synodic estimate
+      applyLunar('auto', false);
 
       const tickChoreo = () => {
         choreo.step();
@@ -509,5 +660,298 @@
     }
   </script>
   <!-- aroha-tinylev-choreo:end -->
+  <!-- aroha-midi-legend:start -->
+  <style>
+    #midiMapOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(3, 6, 12, 0.72);
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
+    }
+    #midiMapOverlay.open { display: flex; }
+    .midi-map-card {
+      width: min(820px, 100%);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: rgba(10, 17, 29, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+      color: #e6edf3;
+    }
+    .midi-map-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .midi-map-cols {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .midi-map-sec h4 {
+      margin: 0 0 7px 0;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+    }
+    .midi-map-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .midi-map-table th,
+    .midi-map-table td {
+      text-align: left;
+      padding: 5px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      vertical-align: middle;
+    }
+    .midi-map-table th { color: #9ab0c8; font-weight: 600; font-size: 11px; }
+    .cc-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      margin: 1px 3px 1px 0;
+      border-radius: 4px;
+      background: #16263d;
+      border: 1px solid #2e4b73;
+      color: #bae6fd;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+    }
+    .cc-pill.custom {
+      background: #17362b;
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+  </style>
+
+  <div id="midiMapOverlay" role="dialog" aria-modal="true" aria-labelledby="midiMapTitle" aria-hidden="true">
+    <div class="midi-map-card">
+      <div class="midi-map-head">
+        <div>
+          <strong id="midiMapTitle" style="font-size:15px;">Oxygen 61 Live MIDI CC Reference</strong>
+          <div id="midiMapDevice" class="meta" style="margin:2px 0 0 0;">Controller: scanning&hellip;</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button id="btnResetCcMap" type="button" title="Restore factory Oxygen 61 CC mappings">Reset Defaults</button>
+          <button id="btnCloseMidiMap" type="button" class="active">Close (H / Esc)</button>
+        </div>
+      </div>
+
+      <div class="midi-map-cols">
+        <div class="midi-map-sec">
+          <h4>Sculpt &amp; Synth Sliders (45 ms CC Slew)</h4>
+          <table class="midi-map-table">
+            <thead>
+              <tr><th>Parameter</th><th>Assigned CCs</th><th>Live</th><th>Map</th></tr>
+            </thead>
+            <tbody id="midiMapSlidersBody"></tbody>
+          </table>
+        </div>
+
+        <div class="midi-map-sec">
+          <h4>Transport Triggers &amp; Fixed Hardware</h4>
+          <table class="midi-map-table">
+            <thead>
+              <tr><th>Action / Hardware</th><th>Assigned CCs</th><th>Map</th></tr>
+            </thead>
+            <tbody id="midiMapTriggersBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="meta" style="margin-top:10px;">
+        Press <strong>H</strong> anywhere (outside inputs) to toggle this map. Click <strong>Learn</strong> on any row, then move a fader or press a pad/transport button on your controller.
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    const engine = window.__arohaSoundObj;
+    const topBar = document.querySelector('.hud .stack .bar');
+    const overlay = document.getElementById('midiMapOverlay');
+    const slidersBody = document.getElementById('midiMapSlidersBody');
+    const triggersBody = document.getElementById('midiMapTriggersBody');
+    const deviceEl = document.getElementById('midiMapDevice');
+    const midiLog = document.getElementById('midiLog');
+
+    const DEFAULT_CC_MAP = {
+      73: 'solidify', 1: 'solidify',
+      75: 'twist',    2: 'twist',
+      72: 'sharpness',3: 'sharpness',
+      91: 'binauralHz', 4: 'binauralHz',
+      7:  'masterVol', 5: 'masterVol',
+      114: 'lunarPrev',
+      115: 'lunarNext',
+      117: 'lunarAuto',
+      113: 'choreoCycle'
+    };
+
+    const SLIDER_ROWS = [
+      { key: 'solidify',   label: 'Presence / Solidify',   fmt: (e) => e.solidify.toFixed(2) },
+      { key: 'twist',      label: 'Helical Twist',         fmt: (e) => e.twist.toFixed(2) },
+      { key: 'sharpness',  label: 'Wave Depth',            fmt: (e) => e.sharpness.toFixed(2) },
+      { key: 'binauralHz', label: 'Stereo Detune (0-12Hz)',fmt: (e) => `${e.binauralHz.toFixed(1)} Hz` },
+      { key: 'masterVol',  label: 'Synth Volume',          fmt: (e) => `${Math.round((e.masterVol / 0.5) * 100)}%` }
+    ];
+
+    const TRIGGER_ROWS = [
+      { key: 'lunarPrev',   label: 'Maramataka Moon \u22121 (Rewind)' },
+      { key: 'lunarNext',   label: 'Maramataka Moon +1 (FF)' },
+      { key: 'lunarAuto',   label: "Auto: Tonight's Moon (Play)" },
+      { key: 'choreoCycle', label: 'Cycle TinyLev Motion (Loop)' }
+    ];
+
+    if (engine && topBar && overlay) {
+      const btnMidiMap = document.createElement('button');
+      btnMidiMap.id = 'btnMidiMap';
+      btnMidiMap.type = 'button';
+      btnMidiMap.setAttribute('aria-expanded', 'false');
+      btnMidiMap.title = 'Toggle Oxygen 61 MIDI CC reference overlay (H)';
+      btnMidiMap.textContent = 'MIDI Map (H)';
+      topBar.appendChild(btnMidiMap);
+
+      const getCcsForTarget = (targetKey) => {
+        const list = [];
+        Object.entries(engine.ccMap || {}).forEach(([ccStr, tgt]) => {
+          if (tgt === targetKey) {
+            const ccNum = Number(ccStr);
+            const isDefault = DEFAULT_CC_MAP[ccNum] === targetKey;
+            list.push({ cc: ccNum, isDefault });
+          }
+        });
+        list.sort((a, b) => a.cc - b.cc);
+        return list;
+      };
+
+      const renderCcPills = (targetKey) => {
+        const ccs = getCcsForTarget(targetKey);
+        if (!ccs.length) return '<span class="meta">Unassigned</span>';
+        return ccs.map((item) =>
+          `<span class="cc-pill${item.isDefault ? '' : ' custom'}">CC ${item.cc}${item.isDefault ? '' : ' *'}</span>`
+        ).join('');
+      };
+
+      const renderMidiMap = () => {
+        deviceEl.textContent = `Controller: ${engine.midiDeviceName || 'None detected'} | Active Learn: ${engine.midiLearnTarget || 'None'}`;
+
+        slidersBody.innerHTML = SLIDER_ROWS.map((row) => `
+          <tr>
+            <td>${row.label}</td>
+            <td>${renderCcPills(row.key)}</td>
+            <td style="font-variant-numeric:tabular-nums;">${row.fmt(engine)}</td>
+            <td><button type="button" class="learn-btn" data-overlay-learn="${row.key}">Learn</button></td>
+          </tr>
+        `).join('');
+
+        const dynamicTriggers = TRIGGER_ROWS.map((row) => `
+          <tr>
+            <td>${row.label}</td>
+            <td>${renderCcPills(row.key)}</td>
+            <td><button type="button" class="learn-btn" data-overlay-learn="${row.key}">Learn</button></td>
+          </tr>
+        `).join('');
+
+        const fixedRows = `
+          <tr>
+            <td>Hardware Panic Mute (Stop / Rec)</td>
+            <td><span class="cc-pill">CC 116</span><span class="cc-pill">CC 118</span></td>
+            <td><span class="meta">Fixed</span></td>
+          </tr>
+          <tr>
+            <td>Sustain Hold (3D Modes + Audio)</td>
+            <td><span class="cc-pill">CC 64</span></td>
+            <td><span class="meta">Fixed</span></td>
+          </tr>
+          <tr>
+            <td>Pitch Bend (&plusmn;2 st / &plusmn;180&deg; Phase)</td>
+            <td><span class="cc-pill">0xE0</span></td>
+            <td><span class="meta">Fixed</span></td>
+          </tr>
+        `;
+
+        triggersBody.innerHTML = dynamicTriggers + fixedRows;
+
+        overlay.querySelectorAll('[data-overlay-learn]').forEach((btn) => {
+          btn.onclick = () => {
+            const target = btn.getAttribute('data-overlay-learn');
+            engine.midiLearnTarget = (engine.midiLearnTarget === target) ? null : target;
+            if (midiLog) {
+              midiLog.textContent = engine.midiLearnTarget
+                ? `Move any MIDI fader/button to map -> ${target}`
+                : 'MIDI Learn cancelled';
+            }
+            renderMidiMap();
+          };
+        });
+      };
+
+      const setOverlayOpen = (open) => {
+        const next = Boolean(open);
+        overlay.classList.toggle('open', next);
+        overlay.setAttribute('aria-hidden', next ? 'false' : 'true');
+        btnMidiMap.classList.toggle('active', next);
+        btnMidiMap.setAttribute('aria-expanded', next ? 'true' : 'false');
+        if (next) renderMidiMap();
+      };
+
+      window.__arohaToggleMidiMap = (forceState) => {
+        const targetState = (typeof forceState === 'boolean') ? forceState : !overlay.classList.contains('open');
+        setOverlayOpen(targetState);
+        return targetState;
+      };
+
+      btnMidiMap.onclick = () => setOverlayOpen(!overlay.classList.contains('open'));
+      document.getElementById('btnCloseMidiMap').onclick = () => setOverlayOpen(false);
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) setOverlayOpen(false);
+      });
+
+      document.getElementById('btnResetCcMap').onclick = () => {
+        engine.ccMap = { ...DEFAULT_CC_MAP };
+        engine.midiLearnTarget = null;
+        try { localStorage.removeItem('aroha_sound_obj_ccmap'); } catch {}
+        if (midiLog) midiLog.textContent = 'Restored factory Oxygen 61 MIDI CC map';
+        renderMidiMap();
+      };
+
+      // Refresh overlay live whenever MIDI messages or state changes occur while open
+      const origHandleMidi = engine.handleMidiMessage.bind(engine);
+      engine.handleMidiMessage = (data) => {
+        origHandleMidi(data);
+        if (overlay.classList.contains('open')) renderMidiMap();
+      };
+
+      // Capture-phase H & Escape handler so H cleanly toggles MIDI Map without triggering A4 note
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA')) return;
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'h') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          setOverlayOpen(!overlay.classList.contains('open'));
+        } else if (e.key === 'Escape' && overlay.classList.contains('open')) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          setOverlayOpen(false);
+        }
+      }, true);
+    }
+  </script>
+  <!-- aroha-midi-legend:end -->
 </body>
 </html>

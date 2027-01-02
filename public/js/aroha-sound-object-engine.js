@@ -140,6 +140,7 @@ void main() {
 
 const MAX_MODES = 6;
 const CC_SLEW_TAU_SEC = 0.045; // 45 ms exponential smoothing for Oxygen 61 faders
+const TRIGGER_ACTIONS = new Set(['lunarPrev', 'lunarNext', 'lunarAuto', 'choreoCycle']);
 
 export class ArohaSoundObjectEngine {
   constructor(canvas) {
@@ -199,6 +200,7 @@ export class ArohaSoundObjectEngine {
     this.onStateChange = null;
     this.onMidiActivity = null;
     this.onPanic = null;
+    this.onActionTrigger = null;
 
     this._simTime = 0;
     this._lastNow = performance.now();
@@ -215,7 +217,11 @@ export class ArohaSoundObjectEngine {
       75: 'twist',    2: 'twist',
       72: 'sharpness',3: 'sharpness',
       91: 'binauralHz', 4: 'binauralHz',
-      7:  'masterVol', 5: 'masterVol'
+      7:  'masterVol', 5: 'masterVol',
+      114: 'lunarPrev',
+      115: 'lunarNext',
+      117: 'lunarAuto',
+      113: 'choreoCycle'
     };
     try {
       const saved = JSON.parse(localStorage.getItem('aroha_sound_obj_ccmap') || 'null');
@@ -489,6 +495,13 @@ export class ArohaSoundObjectEngine {
         if (this.onMidiActivity) this.onMidiActivity(`Learned CC${d1} -> ${assigned}`);
       }
       const target = this.ccMap[d1];
+      if (target && TRIGGER_ACTIONS.has(target)) {
+        if (d2 >= 64) {
+          if (this.onActionTrigger) this.onActionTrigger(target, d1, d2);
+          if (this.onMidiActivity) this.onMidiActivity(`CC${d1} -> ${target}`);
+        }
+        return;
+      }
       if (target) {
         // Apply 45 ms exponential slew smoothing to MIDI CC fader motion
         this.setParam(target, d2 / 127, false);

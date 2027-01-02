@@ -74,7 +74,8 @@ try {
       glError: eng.gl.getError(),
       activeModes: eng.activeModeCount,
       hasTinyLev: Boolean(window.__arohaTinyLevBridge),
-      hasRecorder: Boolean(window.__arohaSoundRecorder)
+      hasRecorder: Boolean(window.__arohaSoundRecorder),
+      hasChoreo: Boolean(window.__arohaTinyLevChoreo)
     };
   });
 
@@ -85,7 +86,7 @@ try {
     offlineJourneyGuideAndRec: Boolean(journeyProbe.guideVisible && journeyProbe.hasRecorder),
     offlineObjectHttp200: (offObject?.status() === 200),
     offlineObjectWebGL2: Boolean(objectProbe.hasWebGL2 && objectProbe.glError === 0 && objectProbe.activeModes >= 3),
-    offlineObjectModules: Boolean(objectProbe.hasTinyLev && objectProbe.hasRecorder)
+    offlineObjectModules: Boolean(objectProbe.hasTinyLev && objectProbe.hasRecorder && objectProbe.hasChoreo)
   };
 
   console.log(JSON.stringify({
