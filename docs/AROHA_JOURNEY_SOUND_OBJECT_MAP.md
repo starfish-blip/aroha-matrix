@@ -109,3 +109,22 @@
   - `.\scripts\Check-ArohaLiveStatus.ps1` — Fast post-deploy DNS, Vercel edge header, MIME, and `/sw.js` precache audit.
   - `.\scripts\Convert-ArohaReelToMp4.ps1` — Local `ffmpeg` conversion of recorded 9:16 `.webm` reels to `1080x1920` H.264/AAC `.mp4`.
 <!-- aroha-maramataka-choreo-doc:end -->
+
+<!-- aroha-tinylev-commissioning:start -->
+## 9. 72-Capsule TinyLev Soldering, Polarity & Commissioning Runbook
+
+1. **Dry-Fit & Polarity Sorting (72 Capsules):**
+   - Inspect all 72 capsules (`36` Top Bowl + `36` Bottom Bowl) before seating. On standard `10 mm` transmitters (TCT40-10T / T40-10 / MA40S4S), the `+` pin is marked by a molded `+` sign, a wider solder ring, or the outer-can ground distinction—verify against your batch datasheet.
+   - Seat all 36 capsules per bowl flush against the `1.725 mm` internal shoulder (`52.0 mm` focal radius) with every `+` pin pointing radially outward toward the Lug 0 alignment notch.
+2. **Concentric Parallel Bus Wiring (Per Bowl):**
+   - Form three concentric rings (`6`, `12`, and `18` capsules) using bare `24-26 AWG` tinned copper wire for the outer `+` ring rail and insulated `26 AWG` jumper arcs for the inner `-` ring rail so `+` and `-` rails never cross uninsulated.
+   - Tie the three `+` rings together into a single `22 AWG` red silicone lead (`OUT1` for Top Bowl, `OUT3` for Bottom Bowl) and the three `-` rings into a single `22 AWG` black silicone lead (`OUT2` for Top Bowl, `OUT4` for Bottom Bowl).
+   - Tack each capsule rim with a tiny dot of hot glue or flexible silicone adhesive on the rear face only after continuity passes.
+3. **Mechanical Frame Assembly:**
+   - Slide the three `87.0 mm` standoff pillars onto `M3 x 105 mm` threaded rods, index the anti-rotation key bosses into the Top and Bottom Bowl lug pockets (aligning both Lug 0 polarity notches on the same vertical axis), and snug M3 washers/nuts evenly.
+4. **Bench Power-Up & First Bead Capture:**
+   - Flash and verify firmware first with `12V` PSU disconnected: `.\scripts\Invoke-ArohaSuite.ps1 -Action bench -ComPort COM4 -Flash -OldBootloader`.
+   - Connect `L298N` (`A0..A3`, common `GND`, `ENA`/`ENB` jumpers fitted), set bench PSU to `9.0V` (`0.5 A` current limit), and open `aroha_sound_object.html`.
+   - Click **Connect Nano** -> **40kHz Drive: On**, hold a `1.5 mm - 2.5 mm` EPS foam bead on an acoustically transparent mesh/tweezer tip at `(0, 0, 0)` using the focal jig, and release gently into the center pressure node.
+   - If the bead locks `~2.1 mm` above or below center focus, flip `OUT3` and `OUT4` (or set `180 deg` phase) so top and bottom hemispheres meet out-of-phase at `(0, 0, 0)`.
+<!-- aroha-tinylev-commissioning:end -->
