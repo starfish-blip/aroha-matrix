@@ -2,6 +2,7 @@
 const CACHE='starmaps13-v7';
 const ASSETS=[
   '/aroha_journey.html',
+  '/aroha_meaning_lab.html',
   '/js/aroha-live-bus.js',
   '/js/aroha-reel-recorder.js',
   '/js/aroha-tinylev-choreographer.js',
@@ -10,6 +11,7 @@ const ASSETS=[
   '/js/aroha-journey-store.js',
   '/js/aroha-trail-buffer.js',
   '/aroha_sound_object.html',
+  '/aroha_meaning_lab.html',
   '/js/aroha-sound-object-engine.js',
   '/js/aroha-tinylev-serial.js','/','/index.html',
   '/js/aroha-live-bus.js',

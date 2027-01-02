@@ -30,6 +30,8 @@ $Allowlist = @(
 
   # AROHA Sound-to-Object + TinyLev 40kHz Firmware, Serial & Choreographer
   'public/aroha_sound_object.html',
+  'public/aroha_meaning_lab.html',
+  'aroha_meaning_lab.html',
   'public/js/aroha-sound-object-engine.js',
   'public/js/aroha-tinylev-serial.js',
   'public/js/aroha-tinylev-choreographer.js',
