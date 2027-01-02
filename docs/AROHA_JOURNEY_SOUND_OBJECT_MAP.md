@@ -36,3 +36,48 @@
 - Full 5-gate local pre-flight: `.\scripts\Release-ArohaPortal.ps1 -Port 8080`
 - Production deploy + live checks: `.\scripts\Release-ArohaPortal.ps1 -Port 8080 -Deploy`
 - Live HTTPS Playwright audit: `.\scripts\Verify-LiveArohaDeploy.ps1 -LiveUrl "https://starmaps13.com"`
+
+<!-- aroha-tinylev-bom-wiring:start -->
+## 5. 72-Capsule 40 kHz TinyLev Bill of Materials (BOM)
+
+| Qty | Component | Specification / Notes |
+| :--- | :--- | :--- |
+| 72 (+4 spares) | 40 kHz Ultrasonic Transducer Capsules | Standard `10.0 mm` open-type transmitters (e.g., TCT40-10T, T40-10, or MA40S4S); verify `+` polarity marking on housing/pin before soldering. |
+| 1 | Arduino Nano (ATmega328P, 16 MHz) | Classic `5V` AVR Nano (Mini-USB or USB-C; ATmega328P / Old Bootloader). Avoid Nano Every (ATmega4809) without rewriting Timer1 registers. |
+| 1 | L298N Dual H-Bridge Driver Module | Standard dual-channel module with onboard `5V` regulator and `ENA` / `ENB` jumper caps fitted. |
+| 1 | Regulated Bench DC Power Supply | `9V` to `12V` DC, current-limited (`>= 1.5 A` rating; typical active draw is about `0.25 A - 0.65 A` depending on supply voltage and capsule batch). |
+| 2 | 3D-Printed Hemisphere Bowls (`tinylev_bowl_print_x2.stl`) | `36` sockets per bowl (`6 + 12 + 18` rings at `52.0 mm` focal radius), PLA or PETG, `0.20 mm` layers, no supports. |
+| 3 | 3D-Printed Standoff Pillars (`tinylev_pillar_print_x3.stl`) | `87.0 mm` lug-to-lug coaxial posts with keyed alignment bosses. |
+| 1 | 3D-Printed Focal Calibration Jig (`tinylev_focal_jig_print_x1.stl`) | Alignment ruler with `lambda/2` (`~4.29 mm`) nodal notches around `(0, 0, 0)`. |
+| 3 sets | M3 Mounting Hardware | `M3 x 105 mm` threaded rods (or long M3 screws) with `6` M3 nuts and `6` washers. |
+| ~3 m | Bus & Hookup Wire | `24-26 AWG` tinned copper wire for parallel ring rails plus `22 AWG` stranded silicone wire for L298N outputs and power. |
+| 1 pack | Levitation Test Media | `1.5 mm - 2.5 mm` expanded polystyrene (EPS) foam beads or micropipette water droplets. |
+
+## 6. L298N Dual H-Bridge & Arduino Nano Wiring Table
+
+| Source Pin | Destination Pin | Signal / Rail | Wiring Notes |
+| :--- | :--- | :--- | :--- |
+| `Arduino Nano A0 (PC0)` | `L298N IN1` | Top Array Phase A (`40 kHz`) | Driven directly by `TIMER1_CAPT_vect` on `PORTC` bit 0. |
+| `Arduino Nano A1 (PC1)` | `L298N IN2` | Top Array Phase B (`40 kHz` inv) | Complementary differential leg for Top Array (`PORTC` bit 1). |
+| `Arduino Nano A2 (PC2)` | `L298N IN3` | Bottom Array Phase A (`40 kHz` shift) | Phase-delayed channel driven by `TIMER1_CAPT` / `TIMER1_COMPB`. |
+| `Arduino Nano A3 (PC3)` | `L298N IN4` | Bottom Array Phase B (`40 kHz` inv) | Complementary differential leg for Bottom Array (`PORTC` bit 3). |
+| `L298N ENA` | `L298N +5V` | Channel A Enable | Keep onboard `ENA` jumper cap installed. |
+| `L298N ENB` | `L298N +5V` | Channel B Enable | Keep onboard `ENB` jumper cap installed. |
+| `L298N OUT1` | `Top Bowl (+) Bus` | Top 36 Capsules Positive | Orient all 36 `+` capsule pins toward the Lug 0 notch. |
+| `L298N OUT2` | `Top Bowl (-) Bus` | Top 36 Capsules Return | Parallel ring bus soldered across rear `-` pins of Top Bowl. |
+| `L298N OUT3` | `Bottom Bowl (+) Bus` | Bottom 36 Capsules Positive | Orient all 36 `+` capsule pins toward the Lug 0 notch. |
+| `L298N OUT4` | `Bottom Bowl (-) Bus` | Bottom 36 Capsules Return | Parallel ring bus soldered across rear `-` pins of Bottom Bowl. |
+| `Bench PSU +9V..+12V` | `L298N +12V (VMS)` | Transducer Drive Supply | Keep `5V-EN` regulator jumper fitted when running `<= 12V`. |
+| `Bench PSU (-)` | `L298N GND` + `Nano GND` | Common System Ground | Tie PSU ground, L298N `GND`, and Nano `GND` together. |
+| `PC USB Port` | `Arduino Nano USB` | `5V` Logic + `115200` Serial | Powers ATmega328P and carries Web Serial `[0xAA, cmd, val]` frames. |
+
+## 7. Pre-Power Multimeter & Commissioning Checklist
+
+1. **Array Shorts & Capacitance Check (Unpowered):** Set multimeter to resistance (`20 k-ohm` range) and probe across `Top Bowl (+)` / `(-)` and `Bottom Bowl (+)` / `(-)`. Because piezo capsules are capacitive, resistance typically climbs above `10 k-ohm` as the meter charges the parallel bank; a reading below `10 ohm` indicates a solder bridge or crushed lead.
+2. **Inter-Array & Frame Isolation (Unpowered):** Confirm open circuit (`OL`) between `Top Bowl` rails and `Bottom Bowl` rails, and verify `OL` between all bus wires and the M3 steel mounting rods.
+3. **36-Capsule Polarity Audit (Unpowered):** Visually verify every capsule in the Top Bowl has its marked `+` pin on the `OUT1` bus, and every capsule in the Bottom Bowl has its `+` pin on the `OUT3` bus.
+4. **Common Ground & L298N Jumpers (Unpowered):** Confirm `< 0.5 ohm` continuity between `Arduino Nano GND`, `L298N GND`, and `Bench PSU (-)`. Verify `ENA`, `ENB`, and `5V-EN` jumper caps are seated.
+5. **USB-Only Logic & `0x04` Ping Check (12V PSU OFF):** Connect only the Nano USB cable to the PC. Run `.\scripts\Test-TinyLevSerialBench.ps1 -ComPort COMx` to confirm round-trip `[0x55, 0x04, ...]` ACKs and verify `0.0V` on `A0`–`A3` in Standby.
+6. **Dry Output Check (`9.0V` Supply, Arrays Disconnected):** Set bench PSU to `9.0V` with a `0.5 A` current limit before connecting `L298N +12V`. Briefly toggle `40kHz Drive` on in `aroha_sound_object.html` and check for `~4.0V - 4.5V` AC RMS (`40.0 kHz` on a scope/counter) across `OUT1-OUT2` and `OUT3-OUT4` (the L298N bipolar output stage typically drops `~1.8V - 2.5V` from the rail).
+7. **First Bead Capture (`9V` -> `11V`):** Return to `Standby`, connect the Top and Bottom array leads, activate `40kHz Drive` at `0 deg` phase, and place a `~2 mm` EPS foam bead at `(0, 0, 0)` using the calibration jig. If the bead snaps to an off-center node `~2.1 mm` above or below focus, swap `OUT3` and `OUT4` (or set `180 deg` phase) to align acoustic phase polarity.
+<!-- aroha-tinylev-bom-wiring:end -->

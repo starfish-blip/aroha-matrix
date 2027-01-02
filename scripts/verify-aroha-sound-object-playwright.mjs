@@ -204,6 +204,21 @@ try {
     bridge.detachMockTransport();
     return { midPhase, slewCount: slewPkts.length, panicOk, standbySent };
   });
+    // Verify TinyLev 40 kHz node choreographer & axial mm displacement
+  const choreoProbe = await page.evaluate(async () => {
+    const bridge = window.__arohaTinyLevBridge;
+    const choreo = window.__arohaTinyLevChoreo;
+    if (!bridge || !choreo) return { ok: false };
+    bridge.attachMockTransport(() => {});
+    await bridge.setPhaseDeg(180, true);
+    const halfShift = choreo.axialShiftMm; // ~2.14 mm at 180 deg
+    choreo.setMode('breathe');
+    const breatheActive = (choreo.mode === 'breathe' && bridge.midiLinked === false);
+    window.__arohaSoundObj.handleMidiMessage([0xB0, 116, 127]);
+    const resetToMidi = (choreo.mode === 'midi');
+    bridge.detachMockTransport();
+    return { ok: true, halfShift, breatheActive, resetToMidi };
+  });
   const result = {
     url,
     httpStatus,
@@ -224,7 +239,8 @@ try {
       tinyLevPingButtonUiValid: pingUiOk,
       tinyLevPingTimeoutValid: pingTimeoutOk,
       tinyLevSlewRampValid: (hwGate.midPhase > 5 && hwGate.midPhase < 115 && hwGate.slewCount >= 3),
-      oxygen61PanicCcValid: (hwGate.panicOk && hwGate.standbySent)
+      oxygen61PanicCcValid: (hwGate.panicOk && hwGate.standbySent),
+      tinyLevChoreoValid: Boolean(choreoProbe.ok && choreoProbe.halfShift > 2.0 && choreoProbe.halfShift < 2.3 && choreoProbe.breatheActive && choreoProbe.resetToMidi)
     },
     objCheck,
     serialProbe,

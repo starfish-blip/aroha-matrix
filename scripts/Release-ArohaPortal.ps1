@@ -78,7 +78,8 @@ function Invoke-LiveProbe {
     @{ Path = '/js/aroha-sound-object-engine.js';Expect = 'js'   },
     @{ Path = '/js/aroha-tinylev-serial.js';     Expect = 'js'   },
     @{ Path = '/js/aroha-live-bus.js';           Expect = 'js'   },
-    @{ Path = '/js/aroha-reel-recorder.js';      Expect = 'js'   }
+    @{ Path = '/js/aroha-reel-recorder.js';      Expect = 'js'   },
+    @{ Path = '/js/aroha-tinylev-choreographer.js'; Expect = 'js'   }
   )
 
   $probeErrors = New-Object System.Collections.Generic.List[string]
@@ -138,7 +139,7 @@ if ($RunLiveSmokeOnly) {
     Add-GateResult 'Live MIME & Route Probe' 'FAIL' ($errs -join '; ')
     $OverallFailed = $true
   } else {
-    Add-GateResult 'Live MIME & Route Probe' 'PASS' "All 7 journey/sound-object routes returned 200 with valid MIME on $LiveUrl"
+    Add-GateResult 'Live MIME & Route Probe' 'PASS' "All 8 journey/sound-object routes returned 200 with valid MIME on $LiveUrl"
   }
 
   Write-Host "`n=== Release Gate Summary ===" -ForegroundColor Cyan
@@ -375,7 +376,7 @@ if ($Deploy) {
           Add-GateResult 'Live MIME & Route Probe' 'FAIL' ($liveErrs -join '; ')
           $OverallFailed = $true
         } else {
-          Add-GateResult 'Live MIME & Route Probe' 'PASS' "All 7 journey/sound-object routes returned 200 with valid MIME on $LiveUrl"
+          Add-GateResult 'Live MIME & Route Probe' 'PASS' "All 8 journey/sound-object routes returned 200 with valid MIME on $LiveUrl"
         }
       }
     }

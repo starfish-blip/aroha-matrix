@@ -439,5 +439,75 @@
     }
   </script>
   <!-- aroha-reel-rec:end -->
+  <!-- aroha-tinylev-choreo:start -->
+  <script type="module">
+    import { ArohaTinyLevChoreographer } from './js/aroha-tinylev-choreographer.js';
+
+    const bridge = window.__arohaTinyLevBridge;
+    const engine = window.__arohaSoundObj;
+    const serialBar = document.querySelector('.bar[aria-label="TinyLev 40kHz Web Serial Bridge"]');
+
+    if (bridge && engine && serialBar) {
+      const choreo = new ArohaTinyLevChoreographer(bridge, engine);
+      window.__arohaTinyLevChoreo = choreo;
+
+      const selChoreo = document.createElement('select');
+      selChoreo.id = 'selTinyLevChoreo';
+      selChoreo.setAttribute('aria-label', 'TinyLev node choreography');
+      selChoreo.style.cssText = 'background:#142033;color:#e6edf3;border:1px solid #2b3f5e;border-radius:6px;padding:4px 8px;font-size:12px;';
+      [
+        ['midi', 'Motion: MIDI / Manual'],
+        ['breathe', 'Motion: Breathing Sine'],
+        ['pulse', 'Motion: FFT Audio Pulse'],
+        ['ladder', 'Motion: Node Ladder']
+      ].forEach(([val, label]) => {
+        const o = document.createElement('option');
+        o.value = val;
+        o.textContent = label;
+        selChoreo.appendChild(o);
+      });
+
+      const nodeCanvas = document.createElement('canvas');
+      nodeCanvas.id = 'tinyLevNodeViz';
+      nodeCanvas.title = '40 kHz axial pressure envelope (green dot = center trapping node)';
+      nodeCanvas.style.cssText = 'width:150px;height:24px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);display:inline-block;vertical-align:middle;';
+
+      const shiftLbl = document.createElement('span');
+      shiftLbl.id = 'tinyLevShiftMm';
+      shiftLbl.className = 'meta';
+      shiftLbl.style.margin = '0';
+      shiftLbl.textContent = 'Node: +0.00 mm';
+
+      serialBar.appendChild(selChoreo);
+      serialBar.appendChild(nodeCanvas);
+      serialBar.appendChild(shiftLbl);
+
+      choreo.attachVisualizerCanvas(nodeCanvas);
+
+      selChoreo.onchange = (e) => {
+        const m = choreo.setMode(e.target.value);
+        const btnMidiPhase = document.getElementById('btnMidiPhase');
+        if (btnMidiPhase) {
+          btnMidiPhase.textContent = `MIDI \u2192 Phase: ${m === 'midi' ? 'On' : 'Off'}`;
+          btnMidiPhase.classList.toggle('active', m === 'midi');
+        }
+      };
+
+      const prevPanic = engine.onPanic;
+      engine.onPanic = (reason) => {
+        if (prevPanic) prevPanic(reason);
+        choreo.setMode('midi');
+        selChoreo.value = 'midi';
+      };
+
+      const tickChoreo = () => {
+        choreo.step();
+        shiftLbl.textContent = `Node: +${choreo.axialShiftMm.toFixed(2)} mm`;
+        requestAnimationFrame(tickChoreo);
+      };
+      requestAnimationFrame(tickChoreo);
+    }
+  </script>
+  <!-- aroha-tinylev-choreo:end -->
 </body>
 </html>
