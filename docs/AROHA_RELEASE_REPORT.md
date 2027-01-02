@@ -1,8 +1,8 @@
 # AROHA Matrix Release & Commissioning Report
 
-- **Updated (NZDT):** 2027-01-03 07:44:43
-- **Branch / HEAD:** `main` @ `` (Tag: `v2027.01.03-aroha-tinylev` -> `19b01b0`)
-- **Live Re-Audit Exit Code:** `1` (`https://starmaps13.com`)
+- **Updated (NZDT):** 2027-01-03 07:48:59
+- **Branch / HEAD:** `main` @ `f072214` (Tag: `v2027.01.03-aroha-tinylev` -> `19b01b0`)
+- **Live WebGL2 Audit Exit Code:** `1` (`https://starmaps13.com`)
 
 ## Working Tree Summary
 - ` M package.json`
@@ -21,7 +21,7 @@
 | :--- | ---: | :--- |
 
 
-## Live Status & Deploy Audit
+## Live Status & WebGL2 Deploy Audit
 ```text
 
 ```
